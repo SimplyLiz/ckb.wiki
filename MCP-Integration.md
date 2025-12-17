@@ -62,14 +62,14 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 Tools are classified by performance budget.
 
 #### Cheap Tools (P95 < 300ms)
-`findSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `searchSymbols` · `explainSymbol`
+`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol`
 
 - Max 1 hop traversal
 - Max 50 results
 - No callgraph expansion or deep git history
 
 #### Heavy Tools (P95 < 2000ms)
-`traceUsage` · `getArchitectureMap` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol`
+`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol`
 
 - Up to depth 5 traversal
 - Up to 1000 git commits
@@ -104,35 +104,34 @@ Tools are classified by performance budget.
 ### Discovery & Search
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `findSymbols` | Cheap | Fast symbol discovery | v5.2 |
 | `searchSymbols` | Cheap | Search with filtering | v5.1 ✓ |
 | `getSymbol` | Cheap | Get symbol details | v5.1 ✓ |
 
 ### Flow & Runtime
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `traceUsage` | Heavy | How is this reached? | v5.2 |
-| `listEntrypoints` | Cheap | System entrypoints | v5.2 |
+| `traceUsage` | Heavy | How is this reached? | v5.2 ✓ |
+| `listEntrypoints` | Cheap | System entrypoints | v5.2 ✓ |
 | `getCallGraph` | Heavy | Caller/callee graph | v5.1 ✓ |
 
 ### File Navigation
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `explainFile` | Cheap | File orientation | v5.2 |
-| `explainPath` | Cheap | Path role explanation | v5.2 |
+| `explainFile` | Cheap | File orientation | v5.2 ✓ |
+| `explainPath` | Cheap | Path role explanation | v5.2 ✓ |
 
 ### Change Awareness
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `summarizeDiff` | Heavy | What changed? | v5.2 |
+| `summarizeDiff` | Heavy | What changed? | v5.2 ✓ |
 
 ### System Orientation
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `getArchitectureMap` | Heavy | Architecture overview | v5.2 |
-| `getHotspots` | Heavy | Volatile areas | v5.2 |
-| `listKeyConcepts` | Heavy | Domain concepts | v5.2 |
-| `recentlyRelevant` | Heavy | What matters now? | v5.2 |
+| `getArchitecture` | Heavy | Architecture overview | v5.2 ✓ |
+| `getHotspots` | Heavy | Volatile areas | v5.2 ✓ |
+| `listKeyConcepts` | Heavy | Domain concepts | v5.2 ✓ |
+| `recentlyRelevant` | Heavy | What matters now? | v5.2 ✓ |
 | `getModuleOverview` | Heavy | Module statistics | v5.1 ✓ |
 
 ### Symbol Analysis
@@ -152,20 +151,6 @@ Tools are classified by performance budget.
 ---
 
 ## v5.2 New Tools
-
-### findSymbols
-
-Fast symbol discovery without side effects.
-
-**Budget:** Cheap
-
-```json
-{ "query": "auth", "kinds": ["function", "class"], "limit": 20 }
-```
-
-**Ranking signals:** `matchType`, `kind`, `scope`
-
----
 
 ### traceUsage
 
@@ -249,7 +234,7 @@ What changed, what might break?
 
 ---
 
-### getArchitectureMap
+### getArchitecture
 
 Conservative architectural overview.
 
@@ -391,17 +376,17 @@ What should I care about now?
 
 ### New Codebase
 ```
-getStatus() → listKeyConcepts() → getArchitectureMap() → listEntrypoints() → findSymbols()
+getStatus() → listKeyConcepts() → getArchitecture() → listEntrypoints() → searchSymbols()
 ```
 
 ### Bug Investigation
 ```
-findSymbols() → traceUsage() → getCallGraph() → recentlyRelevant()
+searchSymbols() → traceUsage() → getCallGraph() → recentlyRelevant()
 ```
 
 ### Before Changes
 ```
-findSymbols() → explainSymbol() → findReferences() → analyzeImpact() → getHotspots()
+searchSymbols() → explainSymbol() → findReferences() → analyzeImpact() → getHotspots()
 ```
 
 ### Code Review
@@ -411,7 +396,7 @@ summarizeDiff() → getHotspots() → traceUsage()
 
 ### Dead Code
 ```
-findSymbols() → justifySymbol() → explainFile()
+searchSymbols() → justifySymbol() → explainFile()
 ```
 
 ---
@@ -420,7 +405,7 @@ findSymbols() → justifySymbol() → explainFile()
 
 | Code | Fix |
 |------|-----|
-| `SYMBOL_NOT_FOUND` | Use findSymbols() first |
+| `SYMBOL_NOT_FOUND` | Use searchSymbols() first |
 | `BACKEND_UNAVAILABLE` | Check getStatus() |
 | `INDEX_STALE` | Run scip-go |
 | `QUERY_TIMEOUT` | Add scope/limit |
@@ -445,17 +430,18 @@ findSymbols() → justifySymbol() → explainFile()
 ### v5.1 ✓
 `searchSymbols`, `getSymbol`, `findReferences`, `explainSymbol`, `justifySymbol`, `getCallGraph`, `getModuleOverview`, `analyzeImpact`, `getStatus`, `doctor`
 
-### v5.2 MVP (Phase 1)
-`findSymbols`, `explainFile`, `traceUsage`
+### v5.2 ✓ (Complete)
+All v5.2 tools are now implemented:
 
-### v5.2.1 (Phase 2)
-`listEntrypoints`, `summarizeDiff`
+**Phase 1:** `explainFile`, `traceUsage`, `listEntrypoints`
 
-### v5.2.2 (Phase 3)
-`getHotspots`, `getArchitectureMap`
+**Phase 2:** `summarizeDiff`
 
-### v5.2.3 (Phase 4)
-`explainPath`, `listKeyConcepts`, `recentlyRelevant`
+**Phase 3:** `getHotspots`, `getArchitecture`
+
+**Phase 4:** `explainPath`, `listKeyConcepts`, `recentlyRelevant`
+
+**Total: 19 MCP tools available**
 
 ---
 

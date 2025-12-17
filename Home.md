@@ -136,9 +136,10 @@ All caches invalidate automatically when code changes.
 - **[[Quick Start]]** - Step-by-step installation for Windows, macOS, and Linux (beginner-friendly)
 - [[User Guide]] - Getting started, CLI commands, best practices
 - [[API Reference]] - HTTP API documentation
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (19 tools available)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options
-- [[MCP Integration]] - Claude Desktop / AI assistant setup
+- [[Performance]] - Latency targets and benchmarks
 - [[Contributing]] - Development guidelines
 
 ## Installation
