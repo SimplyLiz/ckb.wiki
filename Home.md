@@ -229,17 +229,42 @@ ckb mcp
 
 CKB exposes code intelligence through the Model Context Protocol:
 
-| Category | Tools |
-|----------|-------|
-| **Discovery** | `searchSymbols`, `getSymbol`, `explainSymbol` |
-| **Navigation** | `getCallGraph`, `findReferences`, `traceUsage` |
-| **Understanding** | `explainFile`, `explainPath`, `listKeyConcepts` |
-| **Architecture** | `getArchitecture`, `getModuleOverview`, `getModuleResponsibilities` |
-| **Risk Assessment** | `analyzeImpact`, `getHotspots`, `justifySymbol` |
-| **Change Awareness** | `summarizeDiff`, `recentlyRelevant` |
-| **Ownership** | `getOwnership` |
-| **Decisions** | `recordDecision`, `getDecisions`, `annotateModule` |
-| **System** | `getStatus`, `doctor`, `listEntrypoints`, `refreshArchitecture` |
+### v5.1 — Core Navigation
+| Tool | Purpose |
+|------|---------|
+| `searchSymbols` | Find symbols by name with filtering |
+| `getSymbol` | Get symbol details |
+| `findReferences` | Find all usages |
+| `explainSymbol` | AI-friendly symbol explanation |
+| `justifySymbol` | Keep/investigate/remove verdict |
+| `getCallGraph` | Caller/callee relationships |
+| `getModuleOverview` | Module statistics |
+| `analyzeImpact` | Change risk analysis |
+| `getStatus` | System health |
+| `doctor` | Diagnostics |
+
+### v5.2 — Discovery & Flow
+| Tool | Purpose |
+|------|---------|
+| `traceUsage` | How is this symbol reached? |
+| `listEntrypoints` | System entrypoints (API, CLI, jobs) |
+| `explainFile` | File-level orientation |
+| `explainPath` | Why does this path exist? |
+| `summarizeDiff` | What changed, what might break? |
+| `getArchitecture` | Module dependency overview |
+| `getHotspots` | Volatile areas with trends |
+| `listKeyConcepts` | Domain concepts in codebase |
+| `recentlyRelevant` | What matters now? |
+
+### v6.0 — Architectural Memory
+| Tool | Purpose |
+|------|---------|
+| `getOwnership` | Who owns this code? |
+| `getModuleResponsibilities` | What does this module do? |
+| `recordDecision` | Create an ADR |
+| `getDecisions` | Query architectural decisions |
+| `annotateModule` | Add module metadata |
+| `refreshArchitecture` | Rebuild architectural model |
 
 ## Interfaces
 
