@@ -36,6 +36,7 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Tips for Better Results](#tips-for-better-results) — Get more from your prompts
 - [When CKB Can't Help](#when-ckb-cant-help) — Know the limits
 - [Troubleshooting](#troubleshooting) — Fix common issues
+- [[Practical Limits]] — Accuracy notes, blind spots, validation tips
 
 ---
 

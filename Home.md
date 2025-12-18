@@ -172,10 +172,11 @@ Identify volatile areas before they become problems:
 - **Code reviewers** - See the full picture of changes
 - **Tech leads** - Track architectural health over time
 
-## Quick Links
+## Table of Contents
 
 - **[[Quick Start]]** - Step-by-step installation for Windows, macOS, and Linux
 - **[[Prompt Cookbook]]** - Real prompts for real problems (start here if you're new!)
+- [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
 - [[API Reference]] - HTTP API documentation
 - [[MCP Integration]] - Claude Desktop / AI assistant setup (25 tools available)
