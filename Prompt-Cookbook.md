@@ -6,6 +6,39 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 
 ---
 
+## Table of Contents
+
+### Getting Started
+- [Why This Matters](#why-this-matters) — What CKB gives you that plain AI doesn't
+- [Quick Reference](#quick-reference) — One-line prompts for common tasks
+
+### Core Recipes
+- [Find the Symbol](#find-the-symbol) — Search by name, filter by kind/scope
+- [Trace Request Flow](#trace-request-flow-from-entrypoints) — How is this code reached?
+- [Bug Investigation](#bug-investigation) — Debug errors, find root causes
+- [Understand a File or Path](#understand-a-file-or-path) — What is this file for?
+- [Blast Radius / Impact](#blast-radius--impact-analysis) — Is this change safe?
+- [Summarize PR Diff](#summarize-pr-diff-by-risk) — Review by risk, not lines changed
+- [Dead Code Cleanup](#dead-code-cleanup) — Keep or remove?
+- [Onboarding a Module](#onboarding-to-an-unfamiliar-module) — Learn unfamiliar code fast
+
+### Workflow Sequences
+- [New Codebase Ramp-Up](#new-codebase-ramp-up) — First day orientation
+- [Bug Investigation Flow](#bug-investigation-1) — Systematic debugging
+- [Before Making Changes](#before-making-changes) — Pre-change checklist
+- [Code Review](#code-review) — Risk-focused review
+- [Dead Code Check](#dead-code-sanity-check) — Safe removal workflow
+- [Module Ownership](#understanding-module-ownership) — Who owns what
+- [Recording Decisions](#recording-design-decisions) — Create ADRs
+
+### Reference
+- [More Recipes](#more-recipes) — Quick prompts for common questions
+- [Tips for Better Results](#tips-for-better-results) — Get more from your prompts
+- [When CKB Can't Help](#when-ckb-cant-help) — Know the limits
+- [Troubleshooting](#troubleshooting) — Fix common issues
+
+---
+
 ## Why This Matters
 
 Without CKB, your AI assistant is guessing. It searches for text patterns, reads random files, and hopes for the best. With CKB, it has actual code intelligence—it knows what calls what, who owns what, and what's risky to change.
