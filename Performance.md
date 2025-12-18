@@ -1,15 +1,25 @@
 # CKB Performance
 
-Performance characteristics and benchmarks for CKB navigation tools.
+Performance characteristics and benchmarks for CKB tools.
 
 ## Latency Targets
 
 CKB tools are classified by performance budget:
 
+### v5.2 Navigation Tools
+
 | Budget | P95 Target | Tools |
 |--------|------------|-------|
 | **Cheap** | < 300ms | `searchSymbols`, `explainFile`, `listEntrypoints`, `explainPath`, `getSymbol`, `explainSymbol` |
 | **Heavy** | < 2000ms | `traceUsage`, `getArchitecture`, `getHotspots`, `summarizeDiff`, `recentlyRelevant`, `listKeyConcepts`, `analyzeImpact`, `getCallGraph`, `findReferences`, `justifySymbol` |
+
+### v6.0 Architectural Memory Tools
+
+| Budget | P95 Target | Tools |
+|--------|------------|-------|
+| **Cheap** | < 300ms | `getModuleResponsibilities`, `getOwnership`, `recordDecision`, `getDecisions`, `annotateModule` |
+| **Heavy** | < 2000ms | `getArchitecture`, `getHotspots` |
+| **Heavy** | < 30000ms | `refreshArchitecture` |
 
 ## Benchmark Results
 
@@ -43,10 +53,41 @@ Simulated tool processing with multiple items:
 
 | Pipeline | Items | Time | Budget | Headroom |
 |----------|-------|------|--------|----------|
-| PathClassification | 10 paths | 3.0 us | 300ms | 99.999% |
-| DiffProcessing | 50 files | 8.9 us | 2000ms | 99.999% |
-| HotspotProcessing | 50 items | 10.1 us | 2000ms | 99.999% |
-| ConceptExtraction | 10 names | 14.9 us | 2000ms | 99.999% |
+| PathClassification | 10 paths | 3.0 µs | 300ms | 99.999% |
+| DiffProcessing | 50 files | 8.9 µs | 2000ms | 99.999% |
+| HotspotProcessing | 50 items | 10.1 µs | 2000ms | 99.999% |
+| ConceptExtraction | 10 names | 14.9 µs | 2000ms | 99.999% |
+
+### v6.0 Hotspot Benchmarks
+
+| Function | Time | Description |
+|----------|------|-------------|
+| `CalculateInstability` | 0.25 ns | Martin's instability metric |
+| `ComputeCompositeScore` | 0.26 ns | Weighted hotspot score |
+| `NormalizeChurnScore` | 0.25 ns | Churn normalization |
+| `NormalizeCouplingScore` | 0.25 ns | Coupling normalization |
+| `NormalizeComplexityScore` | 0.26 ns | Complexity normalization |
+| `CalculateTrend` | 295 ns | Trend analysis (30 snapshots) |
+
+| Pipeline | Items | Time | Budget | Headroom |
+|----------|-------|------|--------|----------|
+| HotspotScoring | 100 files | 69 ns | 2000ms | 99.999% |
+| TrendAnalysis | 50 files × 10 snapshots | 5.7 µs | 2000ms | 99.999% |
+
+### v6.0 Ownership Benchmarks
+
+| Function | Time | Description |
+|----------|------|-------------|
+| `normalizeAuthorKey` | 10 ns | Author key normalization |
+| `BlameOwnershipToOwners` | 47 ns | Convert blame to owners |
+| `CodeownersToOwners` | 56 ns | Convert CODEOWNERS to owners |
+| `isBot` | 743 ns | Bot detection (regex) |
+| `matchPattern` | 1.9 µs | Glob pattern matching |
+| `GetOwnersForPath` | 51 µs | Resolve owners for path |
+
+| Pipeline | Items | Time | Budget | Headroom |
+|----------|-------|------|--------|----------|
+| OwnershipResolution | 100 files × 50 rules | 9.2 ms | 300ms | 96.9% |
 
 ## Where Time Actually Goes
 
@@ -61,8 +102,11 @@ This is by design - CKB's value is in orchestrating these I/O operations efficie
 ## Running Benchmarks
 
 ```bash
-# Run all benchmarks
+# Run all query benchmarks
 go test ./internal/query/... -bench=. -benchmem -run=^$
+
+# Run all v6.0 benchmarks
+go test ./internal/hotspots/... ./internal/ownership/... -bench=. -benchmem -run=^$
 
 # Run specific benchmark
 go test ./internal/query/... -bench=BenchmarkClassifyPathRole -benchmem -run=^$

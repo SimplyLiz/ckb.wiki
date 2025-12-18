@@ -140,7 +140,7 @@ Tools are classified by performance budget.
 | `listKeyConcepts` | Heavy | Domain concepts | v5.2 ✓ |
 | `recentlyRelevant` | Heavy | What matters now? | v5.2 ✓ |
 | `getModuleOverview` | Heavy | Module statistics | v5.1 ✓ |
-| `getModuleResponsibilities` | Cheap | Module purpose & capabilities | v6.0 |
+| `getModuleResponsibilities` | Cheap | Module purpose & capabilities | v6.0 ✓ |
 
 ### Symbol Analysis
 | Tool | Budget | Purpose | Status |
@@ -153,15 +153,15 @@ Tools are classified by performance budget.
 ### Ownership (v6.0)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `getOwnership` | Cheap | Who owns this code? | v6.0 |
+| `getOwnership` | Cheap | Who owns this code? | v6.0 ✓ |
 
 ### Architectural Decisions (v6.0)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `recordDecision` | Cheap | Create an ADR | v6.0 |
-| `getDecisions` | Cheap | Query ADRs | v6.0 |
-| `annotateModule` | Cheap | Add module metadata | v6.0 |
-| `refreshArchitecture` | Heavy | Rebuild architectural model | v6.0 |
+| `recordDecision` | Cheap | Create an ADR | v6.0 ✓ |
+| `getDecisions` | Cheap | Query ADRs | v6.0 ✓ |
+| `annotateModule` | Cheap | Add module metadata | v6.0 ✓ |
+| `refreshArchitecture` | Heavy | Rebuild architectural model | v6.0 ✓ |
 
 ### System
 | Tool | Budget | Purpose | Status |
@@ -634,7 +634,9 @@ All v5.2 tools are now implemented:
 
 **Phase 4:** `explainPath`, `listKeyConcepts`, `recentlyRelevant`
 
-### v6.0 (Architectural Memory)
+### v6.0 ✓ (Complete - Architectural Memory)
+All v6.0 tools are implemented:
+
 **Phase 1:** `getArchitecture` (enhanced), `refreshArchitecture`
 
 **Phase 2:** `getOwnership`

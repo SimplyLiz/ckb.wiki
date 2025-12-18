@@ -472,7 +472,7 @@ Configuration can be overridden with environment variables:
 
 ```json
 {
-  "version": 5,
+  "version": 6,
   "backends": {
     "scip": { "enabled": true },
     "lsp": { "enabled": false },
@@ -485,7 +485,7 @@ Configuration can be overridden with environment variables:
 
 ```json
 {
-  "version": 5,
+  "version": 6,
   "backends": {
     "scip": {
       "enabled": true,
@@ -510,7 +510,7 @@ Configuration can be overridden with environment variables:
 
 ```json
 {
-  "version": 5,
+  "version": 6,
   "budget": {
     "maxModules": 20,
     "maxSymbolsPerModule": 10,
@@ -524,6 +524,82 @@ Configuration can be overridden with environment variables:
   }
 }
 ```
+
+### v6.0 Architectural Memory Configuration
+
+```json
+{
+  "version": 6,
+  "ownership": {
+    "enabled": true,
+    "codeownersPath": ".github/CODEOWNERS",
+    "gitBlameEnabled": true,
+    "timeDecayHalfLife": 90
+  },
+  "decisions": {
+    "enabled": true,
+    "directories": ["docs/decisions", "docs/adr"]
+  },
+  "modules": {
+    "detectStrategy": "auto",
+    "declarationFile": "MODULES.toml"
+  }
+}
+```
+
+## MODULES.toml Format (v6.0)
+
+The `MODULES.toml` file allows you to explicitly declare module boundaries and metadata. Place this file in your repository root.
+
+### Basic Structure
+
+```toml
+# MODULES.toml - Explicit module declarations for CKB
+
+[modules.internal/api]
+responsibility = "HTTP API handlers and middleware"
+owner = "@api-team"
+tags = ["core", "api"]
+public = ["Handler", "Router", "Middleware"]
+internal = ["helper*", "private*"]
+
+[modules.internal/storage]
+responsibility = "Database operations and persistence"
+owner = "@platform-team"
+tags = ["core", "database"]
+public = ["Repository", "Query", "Transaction"]
+
+[modules.internal/auth]
+responsibility = "Authentication and authorization"
+owner = "@security-team"
+tags = ["security", "core"]
+public = ["Authenticator", "Authorizer", "Token*"]
+```
+
+### Module Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `responsibility` | string | One-sentence description of what the module does |
+| `owner` | string | Primary owner (@team or @username) |
+| `tags` | string[] | Classification tags for filtering |
+| `public` | string[] | Glob patterns for public exports |
+| `internal` | string[] | Glob patterns for internal-only symbols |
+
+### Benefits of Explicit Declaration
+
+1. **Higher confidence** - Declared modules have confidence 1.0 vs 0.5-0.7 for inferred
+2. **Preserved on refresh** - Declared data is never overwritten by inference
+3. **Better ownership** - Explicit owners override git-blame heuristics
+4. **Clearer boundaries** - Public/internal patterns define module contracts
+
+### Detection Priority
+
+CKB uses this priority when determining module information:
+
+1. **MODULES.toml** (confidence: 1.0) - Explicit declarations
+2. **README.md / doc comments** (confidence: 0.8-0.9) - Extracted documentation
+3. **Inference** (confidence: 0.5-0.7) - Heuristics from code structure
 
 ## Validation
 
@@ -539,3 +615,4 @@ This checks:
 - Required fields
 - Value ranges
 - Backend availability
+- MODULES.toml syntax (v6.0)
