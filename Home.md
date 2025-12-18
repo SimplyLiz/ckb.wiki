@@ -175,6 +175,7 @@ Identify volatile areas before they become problems:
 ## Quick Links
 
 - **[[Quick Start]]** - Step-by-step installation for Windows, macOS, and Linux
+- **[[Prompt Cookbook]]** - Real prompts for real problems (start here if you're new!)
 - [[User Guide]] - Getting started, CLI commands, best practices
 - [[API Reference]] - HTTP API documentation
 - [[MCP Integration]] - Claude Desktop / AI assistant setup (25 tools available)
