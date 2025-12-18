@@ -210,6 +210,214 @@ Response:
 }
 ```
 
+### Ownership & Architecture
+
+#### `GET /ownership`
+Get ownership for a file path or module.
+
+**Query Parameters:**
+- `path` - File path to query ownership for
+- `moduleId` - Module ID to query ownership for (alternative to path)
+- `includeHistory` - Include ownership change history (true/false)
+
+```bash
+# Get ownership for a file
+curl "http://localhost:8080/ownership?path=internal/api/handler.go"
+
+# Get ownership for a module
+curl "http://localhost:8080/ownership?moduleId=internal/api"
+
+# Include ownership history
+curl "http://localhost:8080/ownership?path=internal/api/handler.go&includeHistory=true"
+```
+
+Response:
+```json
+{
+  "path": "internal/api/handler.go",
+  "owners": [
+    {
+      "identity": "@api-team",
+      "scope": "maintainer",
+      "source": "codeowners",
+      "confidence": 1.0
+    },
+    {
+      "identity": "alice@example.com",
+      "scope": "reviewer",
+      "source": "git-blame",
+      "confidence": 0.79,
+      "weightedLines": 0.35
+    }
+  ],
+  "suggestedReviewers": ["@api-team", "alice@example.com"],
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+#### `GET /responsibilities/:moduleId`
+Get responsibilities for a module.
+
+```bash
+curl http://localhost:8080/responsibilities/internal/api
+```
+
+Response:
+```json
+{
+  "moduleId": "internal/api",
+  "summary": "HTTP API handlers and middleware",
+  "capabilities": ["request routing", "authentication", "response formatting"],
+  "keySymbols": ["Handler", "Router", "Middleware"],
+  "confidence": 0.85,
+  "source": "inferred",
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+#### `GET /hotspots`
+Get hotspot analysis with trend data.
+
+**Query Parameters:**
+- `scope` - Module or path to scope analysis
+- `days` - Time window in days (default: 30)
+- `limit` - Maximum results (default: 20)
+
+```bash
+curl "http://localhost:8080/hotspots?scope=internal/query&days=30&limit=20"
+```
+
+Response:
+```json
+{
+  "hotspots": [
+    {
+      "targetId": "internal/query/engine.go",
+      "score": 0.85,
+      "trend": {
+        "direction": "increasing",
+        "velocity": 0.02,
+        "projection30d": 0.91
+      },
+      "metrics": {
+        "churnCommits30d": 12,
+        "churnAuthors30d": 3,
+        "complexityCyclomatic": 25
+      }
+    }
+  ],
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+#### `GET /decisions`
+List or search Architectural Decision Records.
+
+**Query Parameters:**
+- `moduleId` - Filter by affected module
+- `status` - Filter by status (proposed, accepted, deprecated, superseded)
+- `search` - Full-text search in title and content
+
+```bash
+# List all decisions
+curl http://localhost:8080/decisions
+
+# Filter by module
+curl "http://localhost:8080/decisions?moduleId=internal/api"
+
+# Search decisions
+curl "http://localhost:8080/decisions?search=caching"
+```
+
+Response:
+```json
+{
+  "decisions": [
+    {
+      "id": "ADR-001",
+      "title": "Use SCIP for code indexing",
+      "status": "accepted",
+      "createdAt": "2024-12-01T10:00:00Z",
+      "affectedModules": ["internal/backends/scip"]
+    }
+  ],
+  "total": 1,
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+#### `POST /decisions`
+Create a new Architectural Decision Record.
+
+```bash
+curl -X POST http://localhost:8080/decisions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Use Redis for caching",
+    "context": "We need distributed caching for multi-instance deployments...",
+    "decision": "We will use Redis as our caching layer...",
+    "consequences": ["Requires Redis infrastructure", "Enables horizontal scaling"],
+    "affectedModules": ["internal/cache"],
+    "status": "proposed"
+  }'
+```
+
+Response:
+```json
+{
+  "id": "ADR-002",
+  "path": "~/.ckb/repos/<hash>/decisions/ADR-002-use-redis-for-caching.md",
+  "status": "created",
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+#### `POST /refresh`
+Refresh the architectural model.
+
+**Request Body:**
+```json
+{
+  "scope": "all",
+  "force": false,
+  "dryRun": false
+}
+```
+
+**Scope options:** `all`, `modules`, `ownership`, `hotspots`, `responsibilities`
+
+```bash
+# Refresh everything
+curl -X POST http://localhost:8080/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"scope": "all"}'
+
+# Refresh only ownership
+curl -X POST http://localhost:8080/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"scope": "ownership"}'
+
+# Dry run
+curl -X POST http://localhost:8080/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"scope": "all", "dryRun": true}'
+```
+
+Response:
+```json
+{
+  "status": "completed",
+  "changes": {
+    "modules": 5,
+    "ownership": 12,
+    "hotspots": 8,
+    "responsibilities": 5
+  },
+  "duration": "2.5s",
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
 ### Cache Operations
 
 #### `POST /cache/warm`

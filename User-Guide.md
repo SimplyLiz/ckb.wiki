@@ -77,9 +77,9 @@ CKB queries backends in priority order:
 2. **LSP** - Language server (real-time, may be slower)
 3. **Git** - Fallback for basic operations
 
-### Architectural Memory (v6.0)
+### Architectural Memory
 
-v6.0 introduces persistent knowledge that survives across sessions:
+CKB maintains persistent knowledge that survives across sessions:
 
 - **Module Registry** - Boundaries, responsibilities, and tags for each module
 - **Ownership Registry** - Who owns what code (from CODEOWNERS + git blame)
@@ -247,7 +247,7 @@ ckb diag --out ckb-diagnostic.zip --anonymize
 
 The bundle includes sanitized configuration, doctor output, backend status, and system information. It excludes source code and sensitive credentials.
 
-### `ckb refresh` (v6.0)
+### `ckb refresh`
 
 Refresh the architectural model:
 
@@ -272,7 +272,7 @@ ckb refresh --dry-run
 - `hotspots` - Hotspot snapshots
 - `responsibilities` - Module responsibilities
 
-### `ckb ownership` (v6.0)
+### `ckb ownership`
 
 Query code ownership:
 
@@ -287,7 +287,7 @@ ckb ownership --module internal/api
 ckb ownership internal/api/handler.go --history
 ```
 
-### `ckb decisions` (v6.0)
+### `ckb decisions`
 
 Work with Architectural Decision Records:
 

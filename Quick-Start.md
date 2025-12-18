@@ -247,6 +247,36 @@ ckb arch
 ckb doctor
 ```
 
+### Query Code Ownership
+
+```bash
+# See who owns a file
+ckb ownership internal/api/handler.go
+
+# See who owns a module
+ckb ownership --module internal/api
+```
+
+### Work with Architectural Decisions
+
+```bash
+# List all decisions
+ckb decisions
+
+# Search decisions
+ckb decisions --search "caching"
+```
+
+### Refresh Architectural Data
+
+```bash
+# Refresh ownership, hotspots, and module info
+ckb refresh
+
+# Refresh only ownership data
+ckb refresh --scope ownership
+```
+
 ---
 
 ## Using with Claude Code
