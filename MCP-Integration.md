@@ -2,8 +2,6 @@
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
-> **Non-goal:** Code mutation, refactoring, enforcement, or policy
-
 ## Quick Setup
 
 ### Claude Code CLI

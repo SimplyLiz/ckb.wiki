@@ -3,6 +3,8 @@
 A language-agnostic codebase comprehension layer that orchestrates multiple code intelligence backends (SCIP, LSP, Git) and provides semantically compressed, LLM-optimized views with persistent architectural understanding.
 
 > **v6.5 Theme:** Developer Intelligence — understand *why* code exists, not just *what* it does
+>
+> **Non-goal:** Code mutation, refactoring, enforcement, or policy
 
 ## What is CKB?
 
