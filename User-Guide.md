@@ -77,6 +77,17 @@ CKB queries backends in priority order:
 2. **LSP** - Language server (real-time, may be slower)
 3. **Git** - Fallback for basic operations
 
+### Architectural Memory (v6.0)
+
+v6.0 introduces persistent knowledge that survives across sessions:
+
+- **Module Registry** - Boundaries, responsibilities, and tags for each module
+- **Ownership Registry** - Who owns what code (from CODEOWNERS + git blame)
+- **Hotspot Tracker** - Historical risk tracking with trend analysis
+- **Decision Log** - Architectural Decision Records (ADRs)
+
+This data is stored in `~/.ckb/repos/<repo-hash>/` and persists until explicitly refreshed.
+
 ## CLI Commands
 
 ### `ckb init`
@@ -235,6 +246,64 @@ ckb diag --out ckb-diagnostic.zip --anonymize
 ```
 
 The bundle includes sanitized configuration, doctor output, backend status, and system information. It excludes source code and sensitive credentials.
+
+### `ckb refresh` (v6.0)
+
+Refresh the architectural model:
+
+```bash
+# Refresh everything
+ckb refresh
+
+# Refresh only ownership
+ckb refresh --scope ownership
+
+# Force refresh even if data is fresh
+ckb refresh --force
+
+# Dry run - see what would change
+ckb refresh --dry-run
+```
+
+**Scopes:**
+- `all` - Refresh everything (default)
+- `modules` - Module detection only
+- `ownership` - CODEOWNERS + git blame
+- `hotspots` - Hotspot snapshots
+- `responsibilities` - Module responsibilities
+
+### `ckb ownership` (v6.0)
+
+Query code ownership:
+
+```bash
+# Get ownership for a file
+ckb ownership internal/api/handler.go
+
+# Get ownership for a module
+ckb ownership --module internal/api
+
+# Include ownership history
+ckb ownership internal/api/handler.go --history
+```
+
+### `ckb decisions` (v6.0)
+
+Work with Architectural Decision Records:
+
+```bash
+# List all decisions
+ckb decisions
+
+# Filter by status
+ckb decisions --status accepted
+
+# Search decisions
+ckb decisions --search "caching"
+
+# Create a new decision
+ckb decisions new --title "Use Redis for caching"
+```
 
 ## Working with Responses
 

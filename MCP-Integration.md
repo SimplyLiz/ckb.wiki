@@ -1,7 +1,8 @@
-# CKB MCP Integration Guide (v5.2)
+# CKB MCP Integration Guide (v6.0)
 
-CKB exposes AI-native code navigation capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases.
+CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
+> **v6.0 Theme:** Architectural Memory — persistent understanding of module boundaries, ownership, and design decisions
 > **v5.2 Theme:** Discovery, orientation, and flow comprehension
 > **Non-goal:** Code mutation, refactoring, enforcement, or policy
 
@@ -62,7 +63,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 Tools are classified by performance budget.
 
 #### Cheap Tools (P95 < 300ms)
-`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol`
+`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule`
 
 - Max 1 hop traversal
 - Max 50 results
@@ -74,6 +75,12 @@ Tools are classified by performance budget.
 - Up to depth 5 traversal
 - Up to 1000 git commits
 - Must include `limitations` field
+
+#### Heavy Tools (P95 < 30000ms)
+`refreshArchitecture`
+
+- Synchronous rebuild of architectural model
+- Blocks until complete
 
 ---
 
@@ -129,10 +136,11 @@ Tools are classified by performance budget.
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
 | `getArchitecture` | Heavy | Architecture overview | v5.2 ✓ |
-| `getHotspots` | Heavy | Volatile areas | v5.2 ✓ |
+| `getHotspots` | Heavy | Volatile areas with trends | v6.0 ✓ |
 | `listKeyConcepts` | Heavy | Domain concepts | v5.2 ✓ |
 | `recentlyRelevant` | Heavy | What matters now? | v5.2 ✓ |
 | `getModuleOverview` | Heavy | Module statistics | v5.1 ✓ |
+| `getModuleResponsibilities` | Cheap | Module purpose & capabilities | v6.0 |
 
 ### Symbol Analysis
 | Tool | Budget | Purpose | Status |
@@ -141,6 +149,19 @@ Tools are classified by performance budget.
 | `justifySymbol` | Heavy | Keep/remove verdict | v5.1 ✓ |
 | `findReferences` | Heavy | Find all usages | v5.1 ✓ |
 | `analyzeImpact` | Heavy | Change risk | v5.1 ✓ |
+
+### Ownership (v6.0)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `getOwnership` | Cheap | Who owns this code? | v6.0 |
+
+### Architectural Decisions (v6.0)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `recordDecision` | Cheap | Create an ADR | v6.0 |
+| `getDecisions` | Cheap | Query ADRs | v6.0 |
+| `annotateModule` | Cheap | Add module metadata | v6.0 |
+| `refreshArchitecture` | Heavy | Rebuild architectural model | v6.0 |
 
 ### System
 | Tool | Budget | Purpose | Status |
@@ -391,12 +412,27 @@ searchSymbols() → explainSymbol() → findReferences() → analyzeImpact() →
 
 ### Code Review
 ```
-summarizeDiff() → getHotspots() → traceUsage()
+summarizeDiff() → getHotspots() → getOwnership() → traceUsage()
 ```
 
 ### Dead Code
 ```
 searchSymbols() → justifySymbol() → explainFile()
+```
+
+### Understanding Module Ownership (v6.0)
+```
+getArchitecture() → getOwnership() → getModuleResponsibilities()
+```
+
+### Recording Design Decisions (v6.0)
+```
+getDecisions() → recordDecision() → annotateModule()
+```
+
+### Risk Assessment (v6.0)
+```
+getHotspots() → getOwnership() → summarizeDiff()
 ```
 
 ---
@@ -425,6 +461,163 @@ searchSymbols() → justifySymbol() → explainFile()
 
 ---
 
+## v6.0 Architectural Memory Tools
+
+### getOwnership
+
+Query ownership for a path, module, or symbol.
+
+**Budget:** Cheap
+
+```json
+{ "path": "internal/api/handler.go" }
+// or
+{ "moduleId": "internal/api" }
+// or
+{ "symbolId": "...", "includeHistory": true }
+```
+
+**Output:**
+- `owners`: List of owners with scope (maintainer/reviewer/contributor)
+- `source`: "codeowners" | "git-blame" | "declared"
+- `suggestedReviewers`: Recommended PR reviewers
+- `history`: Ownership changes over time (if `includeHistory: true`)
+
+**Sources:** CODEOWNERS file (confidence: 1.0), git blame (confidence: 0.79)
+
+---
+
+### getModuleResponsibilities
+
+Query what a module is responsible for.
+
+**Budget:** Cheap
+
+```json
+{ "moduleId": "internal/query", "includeSymbols": true }
+```
+
+**Output per module:**
+- `summary`: One-sentence description
+- `capabilities`: What the module provides
+- `keySymbols`: Important exports (if `includeSymbols: true`)
+- `confidence`: How certain we are
+- `source`: "declared" | "inferred" | "llm-generated"
+
+---
+
+### recordDecision
+
+Create an Architectural Decision Record (ADR).
+
+**Budget:** Cheap
+
+```json
+{
+  "title": "Use SCIP for code indexing",
+  "context": "We need fast, accurate symbol resolution...",
+  "decision": "We will use SCIP indexes generated by scip-go...",
+  "consequences": ["Requires index regeneration on code changes", "..."],
+  "affectedModules": ["internal/backends/scip"],
+  "status": "proposed"
+}
+```
+
+**Output:**
+- `id`: Assigned ADR ID (e.g., "ADR-001")
+- `path`: File path to the ADR markdown file
+- `status`: "created" | "updated"
+
+---
+
+### getDecisions
+
+Query architectural decisions.
+
+**Budget:** Cheap
+
+```json
+{ "moduleId": "internal/query", "status": ["accepted"], "search": "caching" }
+```
+
+**Filters:**
+- `moduleId`: ADRs affecting a specific module
+- `status`: Filter by status (proposed/accepted/deprecated/superseded)
+- `search`: Full-text search in title and content
+
+---
+
+### annotateModule
+
+Add or update module metadata.
+
+**Budget:** Cheap
+
+```json
+{
+  "moduleId": "internal/api",
+  "responsibility": "HTTP API handlers and middleware",
+  "owner": "@api-team",
+  "tags": ["core", "api"]
+}
+```
+
+**Output:**
+- `status`: "created" | "updated"
+- `changes`: List of fields that changed
+
+---
+
+### refreshArchitecture
+
+Rebuild the architectural model from sources.
+
+**Budget:** Heavy (up to 30s)
+
+```json
+{ "scope": "all", "force": true, "dryRun": false }
+```
+
+**Scope options:**
+- `all`: Refresh everything
+- `modules`: Only module detection
+- `ownership`: Only CODEOWNERS + git-blame
+- `hotspots`: Only hotspot snapshots
+- `responsibilities`: Only responsibility extraction
+
+**Output:**
+- `status`: "completed" | "skipped"
+- `changes`: Count of updates per category
+- `duration`: Time taken
+
+---
+
+### Enhanced getHotspots (v6.0)
+
+Now includes historical trends and module-level aggregation.
+
+**New fields in response:**
+```json
+{
+  "hotspots": [{
+    "targetId": "internal/query/engine.go",
+    "score": 0.85,
+    "trend": {
+      "direction": "increasing",
+      "velocity": 0.02,
+      "projection30d": 0.91
+    },
+    "metrics": {
+      "churnCommits30d": 12,
+      "churnAuthors30d": 3,
+      "complexityCyclomatic": 25
+    }
+  }]
+}
+```
+
+---
+
 ## Implementation Status
 
 ### v5.1 ✓
@@ -441,7 +634,16 @@ All v5.2 tools are now implemented:
 
 **Phase 4:** `explainPath`, `listKeyConcepts`, `recentlyRelevant`
 
-**Total: 19 MCP tools available**
+### v6.0 (Architectural Memory)
+**Phase 1:** `getArchitecture` (enhanced), `refreshArchitecture`
+
+**Phase 2:** `getOwnership`
+
+**Phase 3:** `getHotspots` (enhanced with trends), `getModuleResponsibilities`
+
+**Phase 4:** `recordDecision`, `getDecisions`, `annotateModule`
+
+**Total: 25 MCP tools available**
 
 ---
 

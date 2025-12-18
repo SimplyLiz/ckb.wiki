@@ -19,7 +19,7 @@ your-repo/
 
 ```json
 {
-  "version": 5,
+  "version": 6,
   "backends": {
     "scip": {
       "enabled": true,
@@ -46,7 +46,29 @@ your-repo/
   },
   "modules": {
     "detectStrategy": "auto",
-    "customRoots": []
+    "customRoots": [],
+    "declarationFile": "MODULES.toml"
+  },
+  "ownership": {
+    "enabled": true,
+    "codeownersPath": ".github/CODEOWNERS",
+    "gitBlameEnabled": true,
+    "timeDecayHalfLife": 90,
+    "excludeBots": true,
+    "botPatterns": ["\\[bot\\]$", "^dependabot", "^renovate"]
+  },
+  "decisions": {
+    "enabled": true,
+    "directories": ["docs/decisions", "docs/adr", "adr", "decisions"],
+    "storePath": "~/.ckb/repos/{repo}/decisions"
+  },
+  "staleness": {
+    "freshDays": 7,
+    "freshCommits": 50,
+    "staleDays": 30,
+    "staleCommits": 200,
+    "obsoleteDays": 90,
+    "obsoleteCommits": 500
   },
   "importScan": {
     "enabled": true,
@@ -88,11 +110,11 @@ your-repo/
 
 ### version
 
-Schema version number. Current version is `5`.
+Schema version number. Current version is `6` (v6.0 Architectural Memory).
 
 ```json
 {
-  "version": 5
+  "version": 6
 }
 ```
 
@@ -208,6 +230,7 @@ Module detection settings.
 |-------|------|---------|-------------|
 | `detectStrategy` | string | "auto" | Detection strategy |
 | `customRoots` | string[] | [] | Additional module roots |
+| `declarationFile` | string | "MODULES.toml" | Path to explicit module declarations (v6.0) |
 
 **Detection Strategies:**
 - `auto`: Detect based on language markers (go.mod, package.json, etc.)
@@ -218,7 +241,98 @@ Module detection settings.
 {
   "modules": {
     "detectStrategy": "auto",
-    "customRoots": ["internal/legacy"]
+    "customRoots": ["internal/legacy"],
+    "declarationFile": "MODULES.toml"
+  }
+}
+```
+
+---
+
+### ownership (v6.0)
+
+Ownership tracking settings.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | bool | true | Enable ownership tracking |
+| `codeownersPath` | string | ".github/CODEOWNERS" | Path to CODEOWNERS file |
+| `gitBlameEnabled` | bool | true | Compute ownership from git blame |
+| `timeDecayHalfLife` | int | 90 | Days for blame time decay |
+| `excludeBots` | bool | true | Exclude bot commits from blame |
+| `botPatterns` | string[] | [...] | Regex patterns to detect bots |
+
+```json
+{
+  "ownership": {
+    "enabled": true,
+    "codeownersPath": ".github/CODEOWNERS",
+    "gitBlameEnabled": true,
+    "timeDecayHalfLife": 90,
+    "excludeBots": true,
+    "botPatterns": ["\\[bot\\]$", "^dependabot", "^renovate"]
+  }
+}
+```
+
+**Ownership Thresholds:**
+| Scope | Threshold |
+|-------|-----------|
+| maintainer | >= 50% weighted contribution |
+| reviewer | >= 20% weighted contribution |
+| contributor | >= 5% weighted contribution |
+
+---
+
+### decisions (v6.0)
+
+Architectural Decision Record settings.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | bool | true | Enable ADR tracking |
+| `directories` | string[] | [...] | Paths to scan for ADR files |
+| `storePath` | string | "~/.ckb/repos/<hash>/decisions" | Where to store new ADRs |
+
+```json
+{
+  "decisions": {
+    "enabled": true,
+    "directories": [
+      "docs/decisions",
+      "docs/adr",
+      "adr",
+      "decisions"
+    ],
+    "storePath": "~/.ckb/repos/{repo}/decisions"
+  }
+}
+```
+
+---
+
+### staleness (v6.0)
+
+Staleness detection thresholds.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `freshDays` | int | 7 | Max age for "fresh" data |
+| `freshCommits` | int | 50 | Max commits for "fresh" |
+| `staleDays` | int | 30 | Age threshold for "stale" |
+| `staleCommits` | int | 200 | Commit threshold for "stale" |
+| `obsoleteDays` | int | 90 | Age threshold for "obsolete" |
+| `obsoleteCommits` | int | 500 | Commit threshold for "obsolete" |
+
+```json
+{
+  "staleness": {
+    "freshDays": 7,
+    "freshCommits": 50,
+    "staleDays": 30,
+    "staleCommits": 200,
+    "obsoleteDays": 90,
+    "obsoleteCommits": 500
   }
 }
 ```

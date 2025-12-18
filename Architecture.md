@@ -2,7 +2,7 @@
 
 ## Overview
 
-CKB (Code Knowledge Backend) is designed as a layered system that abstracts multiple code intelligence backends behind a unified query interface.
+CKB (Code Knowledge Backend) is designed as a layered system that abstracts multiple code intelligence backends behind a unified query interface. v6.0 adds an **Architectural Memory** layer for persistent knowledge.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -22,6 +22,14 @@ CKB (Code Knowledge Backend) is designed as a layered system that abstracts mult
 └─────────────────────────┬───────────────────────────────┘
                           │
 ┌─────────────────────────┼───────────────────────────────┐
+│              Architectural Memory (v6.0)                 │
+│  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌──────┐ │
+│  │  Modules  │  │ Ownership │  │ Hotspots  │  │ ADRs │ │
+│  │  Registry │  │  Registry │  │  Tracker  │  │      │ │
+│  └───────────┘  └───────────┘  └───────────┘  └──────┘ │
+└─────────────────────────┬───────────────────────────────┘
+                          │
+┌─────────────────────────┼───────────────────────────────┐
 │                   Backend Layer                          │
 │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌───────────┐  │
 │  │  SCIP   │  │   LSP   │  │   Git   │  │  (Glean)  │  │
@@ -33,7 +41,9 @@ CKB (Code Knowledge Backend) is designed as a layered system that abstracts mult
 │  ┌────────────────┐  ┌────────────────────────────────┐ │
 │  │    SQLite      │  │         Cache Tiers            │ │
 │  │  (Symbols,     │  │  Query │ View │ Negative       │ │
-│  │   Aliases)     │  │  Cache │ Cache│ Cache          │ │
+│  │   Aliases,     │  │  Cache │ Cache│ Cache          │ │
+│  │   Ownership,   │  │                                │ │
+│  │   Decisions)   │  │                                │ │
 │  └────────────────┘  └────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -94,15 +104,52 @@ Optimizes responses for LLM consumption:
 - File listing, blame, history
 - Always available in git repos
 
-### 4. Storage Layer
+### 4. Architectural Memory Layer (v6.0)
+
+v6.0 introduces persistent architectural knowledge that survives across sessions.
+
+#### Module Registry (`internal/modules/`)
+- Tracks module boundaries from MODULES.toml or inference
+- Stores responsibilities, ownership, and tags
+- Supports declared (explicit) and inferred (automatic) modules
+
+#### Ownership Registry (`internal/ownership/`)
+- Parses CODEOWNERS files (confidence: 1.0)
+- Computes git-blame ownership (confidence: 0.79)
+- Tracks ownership history over time
+- Merges sources with priority: CODEOWNERS > blame > heuristic
+
+#### Hotspot Tracker
+- Stores historical hotspot snapshots (append-only)
+- Computes trends (increasing/stable/decreasing)
+- Projects future scores based on velocity
+
+#### Decision Log (`internal/decisions/`)
+- Parses ADR markdown files
+- Indexes decisions for search
+- Links decisions to affected modules
+
+### 5. Storage Layer
 
 #### SQLite Database (`.ckb/ckb.db`)
 
-**Tables:**
+**Core Tables (v5.x):**
 - `symbol_mappings` - Stable ID to backend ID mappings
 - `symbol_aliases` - Redirect mappings for renamed symbols
 - `modules` - Detected modules cache
 - `dependency_edges` - Module dependency graph
+
+**Architectural Memory Tables (v6.0):**
+- `ownership` - Ownership rules with source and confidence
+- `ownership_history` - Ownership changes over time (append-only)
+- `hotspot_snapshots` - Historical hotspot metrics (append-only)
+- `responsibilities` - Module/file responsibility descriptions
+- `decisions` - ADR metadata (content in markdown files)
+- `module_renames` - Tracks module ID changes across renames
+
+**Full-Text Search:**
+- `decisions_fts` - FTS5 index for decision search
+- `responsibilities_fts` - FTS5 index for responsibility search
 
 #### Cache Tiers
 
@@ -111,6 +158,31 @@ Optimizes responses for LLM consumption:
 | Query Cache | 5 min | headCommit | Frequent queries |
 | View Cache | 1 hour | repoStateId | Expensive computations |
 | Negative Cache | 5-60s | repoStateId | Avoid repeated failures |
+
+#### Persistence Model (v6.0)
+
+```
+~/.ckb/
+├── config.toml              # global config
+└── repos/
+    └── <repo-hash>/
+        ├── ckb.db            # unified SQLite database
+        ├── decisions/        # ADR markdown files (canonical)
+        │   ├── ADR-001-*.md
+        │   └── ...
+        └── index.scip        # SCIP index
+```
+
+**Data Classification:**
+| Data Type | Classification | Rebuild Behavior |
+|-----------|----------------|------------------|
+| Declared modules | Canonical | Preserved |
+| Inferred modules | Derived | Regenerated |
+| CODEOWNERS rules | Canonical | Reparsed from file |
+| Git-blame ownership | Derived | Regenerated |
+| Hotspot snapshots | Derived (append-only) | Kept; new appended |
+| ADR files | Canonical | Never rebuilt |
+| ADR index | Derived | Regenerated from files |
 
 ## Key Subsystems
 
@@ -173,6 +245,42 @@ Ensures identical queries produce identical bytes.
 - Float precision (6 decimals)
 - Consistent sorting (multi-field, stable)
 - Nil/empty field omission
+
+### Ownership Algorithm (v6.0)
+
+Computes code ownership from git blame with time decay.
+
+```
+┌─────────────────────────────────────────┐
+│           Ownership Algorithm           │
+│                                         │
+│  1. Run git blame on file               │
+│  2. Filter out bots + merge commits     │
+│  3. Apply time decay:                   │
+│     weight = 0.5 ^ (age / 90 days)      │
+│  4. Normalize weights to 0-1            │
+│  5. Assign scope:                       │
+│     >= 50% → maintainer                 │
+│     >= 20% → reviewer                   │
+│     >= 5%  → contributor                │
+└─────────────────────────────────────────┘
+```
+
+**Source Priority:**
+1. CODEOWNERS file (confidence: 1.0)
+2. Git blame (confidence: 0.79)
+3. Heuristics (confidence: 0.59)
+
+### Staleness Model (v6.0)
+
+Architectural data can become stale:
+
+| Staleness | Condition | Action |
+|-----------|-----------|--------|
+| fresh | < 7 days, < 50 commits | Use as-is |
+| aging | 7-30 days or 50-200 commits | Use with warning |
+| stale | 30-90 days or 200-500 commits | Suggest refresh |
+| obsolete | > 90 days or > 500 commits | Require refresh |
 
 ### Repository State (`internal/repostate/`)
 

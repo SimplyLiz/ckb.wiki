@@ -2,6 +2,8 @@
 
 A language-agnostic codebase comprehension layer that orchestrates multiple code intelligence backends (SCIP, LSP, Git) and provides semantically compressed, LLM-optimized views.
 
+> **Latest:** v6.0 introduces *Architectural Memory* — persistent knowledge about module boundaries, ownership, responsibilities, and design decisions that survives across sessions.
+
 ## What is CKB?
 
 CKB (Code Knowledge Backend) is the missing link between your codebase and AI assistants. While AI coding tools like Claude, Cursor, and GitHub Copilot are powerful, they struggle with large codebases because they lack deep structural understanding of your code.
@@ -11,6 +13,7 @@ CKB solves this by providing:
 - **A unified query layer** that abstracts away the complexity of different code intelligence tools
 - **Semantic compression** that delivers exactly what an LLM needs without overwhelming its context window
 - **Stable symbol tracking** that survives refactoring, renames, and code moves
+- **Architectural memory** (v6.0) that maintains persistent knowledge about your codebase structure
 
 ## The Problem CKB Solves
 
@@ -114,6 +117,13 @@ Fast responses through intelligent caching:
 
 All caches invalidate automatically when code changes.
 
+### Architectural Memory (v6.0)
+Persistent knowledge that survives across sessions:
+- **Module registry** - Boundaries, responsibilities, and ownership
+- **Ownership tracking** - CODEOWNERS + git-blame integration
+- **Hotspot trends** - Historical risk tracking with predictions
+- **Decision log** - Architectural Decision Records (ADRs)
+
 ## Use Cases
 
 | Use Case | Without CKB | With CKB |
@@ -136,7 +146,7 @@ All caches invalidate automatically when code changes.
 - **[[Quick Start]]** - Step-by-step installation for Windows, macOS, and Linux (beginner-friendly)
 - [[User Guide]] - Getting started, CLI commands, best practices
 - [[API Reference]] - HTTP API documentation
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (19 tools available)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (25 tools available in v6.0)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options
 - [[Performance]] - Latency targets and benchmarks
