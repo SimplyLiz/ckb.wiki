@@ -1,6 +1,6 @@
-# CKB HTTP API
+# CKB HTTP API (v6.1)
 
-REST API for Code Knowledge Backend (CKB) providing codebase comprehension capabilities.
+REST API for Code Knowledge Backend (CKB) providing codebase comprehension capabilities with background job support and CI/CD integration.
 
 ## Quick Start
 
@@ -380,22 +380,23 @@ Refresh the architectural model.
 {
   "scope": "all",
   "force": false,
-  "dryRun": false
+  "dryRun": false,
+  "async": false
 }
 ```
 
 **Scope options:** `all`, `modules`, `ownership`, `hotspots`, `responsibilities`
 
 ```bash
-# Refresh everything
+# Refresh everything (synchronous)
 curl -X POST http://localhost:8080/refresh \
   -H "Content-Type: application/json" \
   -d '{"scope": "all"}'
 
-# Refresh only ownership
+# Refresh asynchronously (v6.1)
 curl -X POST http://localhost:8080/refresh \
   -H "Content-Type: application/json" \
-  -d '{"scope": "ownership"}'
+  -d '{"scope": "all", "async": true}'
 
 # Dry run
 curl -X POST http://localhost:8080/refresh \
@@ -403,7 +404,7 @@ curl -X POST http://localhost:8080/refresh \
   -d '{"scope": "all", "dryRun": true}'
 ```
 
-Response:
+Response (sync):
 ```json
 {
   "status": "completed",
@@ -414,6 +415,191 @@ Response:
     "responsibilities": 5
   },
   "duration": "2.5s",
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+Response (async):
+```json
+{
+  "jobId": "job-abc123",
+  "status": "queued",
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+### Background Jobs (v6.1)
+
+#### `GET /jobs`
+List background jobs with optional filters.
+
+**Query Parameters:**
+- `status` - Filter by status: queued, running, completed, failed, cancelled
+- `type` - Filter by job type (e.g., "refresh-architecture")
+- `limit` - Maximum results (default: 20)
+
+```bash
+# List all jobs
+curl http://localhost:8080/jobs
+
+# List running jobs
+curl "http://localhost:8080/jobs?status=running"
+
+# List refresh jobs
+curl "http://localhost:8080/jobs?type=refresh-architecture&limit=10"
+```
+
+Response:
+```json
+{
+  "jobs": [
+    {
+      "id": "job-abc123",
+      "type": "refresh-architecture",
+      "status": "running",
+      "progress": 45,
+      "createdAt": "2024-12-16T12:00:00Z",
+      "startedAt": "2024-12-16T12:00:01Z"
+    }
+  ],
+  "total": 1,
+  "timestamp": "2024-12-16T12:00:05Z"
+}
+```
+
+#### `GET /jobs/:id`
+Get status and result of a specific job.
+
+```bash
+curl http://localhost:8080/jobs/job-abc123
+```
+
+Response (running):
+```json
+{
+  "id": "job-abc123",
+  "type": "refresh-architecture",
+  "status": "running",
+  "progress": 75,
+  "createdAt": "2024-12-16T12:00:00Z",
+  "startedAt": "2024-12-16T12:00:01Z"
+}
+```
+
+Response (completed):
+```json
+{
+  "id": "job-abc123",
+  "type": "refresh-architecture",
+  "status": "completed",
+  "progress": 100,
+  "createdAt": "2024-12-16T12:00:00Z",
+  "startedAt": "2024-12-16T12:00:01Z",
+  "completedAt": "2024-12-16T12:00:30Z",
+  "result": {
+    "changes": {
+      "modules": 5,
+      "ownership": 12,
+      "hotspots": 8
+    }
+  }
+}
+```
+
+#### `POST /jobs/:id/cancel`
+Cancel a queued or running job.
+
+```bash
+curl -X POST http://localhost:8080/jobs/job-abc123/cancel
+```
+
+Response:
+```json
+{
+  "id": "job-abc123",
+  "cancelled": true,
+  "status": "cancelled",
+  "timestamp": "2024-12-16T12:00:10Z"
+}
+```
+
+### CI/CD Integration (v6.1)
+
+#### `POST /pr/summary`
+Analyze a pull request for risk assessment and reviewer suggestions.
+
+**Request Body:**
+```json
+{
+  "baseBranch": "main",
+  "headBranch": "feature/my-feature",
+  "includeOwnership": true
+}
+```
+
+```bash
+curl -X POST http://localhost:8080/pr/summary \
+  -H "Content-Type: application/json" \
+  -d '{"baseBranch": "main", "includeOwnership": true}'
+```
+
+Response:
+```json
+{
+  "filesChanged": 12,
+  "linesAdded": 450,
+  "linesRemoved": 120,
+  "modulesAffected": ["internal/api", "internal/query"],
+  "hotspotsTouched": [
+    {
+      "path": "internal/query/engine.go",
+      "score": 0.85,
+      "trend": "increasing"
+    }
+  ],
+  "suggestedReviewers": ["@api-team", "alice@example.com"],
+  "riskAssessment": "medium",
+  "riskFactors": [
+    "Touches 2 hotspot files",
+    "Affects 2 modules"
+  ],
+  "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+#### `GET /ownership/drift`
+Compare CODEOWNERS declarations vs actual git-blame ownership.
+
+**Query Parameters:**
+- `scope` - Module or path to analyze (optional)
+- `threshold` - Minimum drift score 0.0-1.0 (default: 0.3)
+- `limit` - Maximum results (default: 20)
+
+```bash
+# Check all files for ownership drift
+curl http://localhost:8080/ownership/drift
+
+# Check specific module
+curl "http://localhost:8080/ownership/drift?scope=internal/api&threshold=0.4"
+```
+
+Response:
+```json
+{
+  "driftedFiles": [
+    {
+      "path": "internal/api/handler.go",
+      "declaredOwner": "@old-team",
+      "actualOwners": [
+        {"identity": "alice@example.com", "contribution": 0.65},
+        {"identity": "bob@example.com", "contribution": 0.25}
+      ],
+      "driftScore": 0.85,
+      "recommendation": "Update CODEOWNERS to reflect actual contributors"
+    }
+  ],
+  "total": 1,
+  "scope": "internal/api",
   "timestamp": "2024-12-16T12:00:00Z"
 }
 ```

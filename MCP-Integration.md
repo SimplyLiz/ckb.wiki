@@ -1,7 +1,8 @@
-# CKB MCP Integration Guide (v6.0)
+# CKB MCP Integration Guide (v6.1)
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
+> **v6.1 Theme:** Production-ready architectural memory with background jobs and CI/CD integration
 > **v6.0 Theme:** Architectural Memory — persistent understanding of module boundaries, ownership, and design decisions
 > **v5.2 Theme:** Discovery, orientation, and flow comprehension
 > **Non-goal:** Code mutation, refactoring, enforcement, or policy
@@ -77,10 +78,11 @@ Tools are classified by performance budget.
 - Must include `limitations` field
 
 #### Heavy Tools (P95 < 30000ms)
-`refreshArchitecture`
+`refreshArchitecture` · `summarizePr` · `getOwnershipDrift`
 
-- Synchronous rebuild of architectural model
-- Blocks until complete
+- `refreshArchitecture`: Supports async mode (v6.1) — returns `jobId` for polling
+- `summarizePr`: Analyze PR changes, suggest reviewers, assess risk
+- `getOwnershipDrift`: Compare CODEOWNERS vs actual git-blame ownership
 
 ---
 
@@ -168,6 +170,19 @@ Tools are classified by performance budget.
 |------|--------|---------|--------|
 | `getStatus` | Cheap | System health | v5.1 ✓ |
 | `doctor` | Cheap | Diagnostics | v5.1 ✓ |
+
+### Background Jobs (v6.1)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `getJobStatus` | Cheap | Query job by ID | v6.1 ✓ |
+| `listJobs` | Cheap | List jobs with filters | v6.1 ✓ |
+| `cancelJob` | Cheap | Cancel queued/running job | v6.1 ✓ |
+
+### CI/CD Integration (v6.1)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `summarizePr` | Heavy | PR risk analysis & reviewers | v6.1 ✓ |
+| `getOwnershipDrift` | Heavy | CODEOWNERS vs actual ownership | v6.1 ✓ |
 
 ---
 
@@ -435,6 +450,16 @@ getDecisions() → recordDecision() → annotateModule()
 getHotspots() → getOwnership() → summarizeDiff()
 ```
 
+### CI/CD Integration (v6.1)
+```
+summarizePr() → getOwnershipDrift() → getHotspots()
+```
+
+### Background Refresh (v6.1)
+```
+refreshArchitecture({ async: true }) → getJobStatus() → [poll until complete]
+```
+
 ---
 
 ## Error Codes
@@ -618,6 +643,142 @@ Now includes historical trends and module-level aggregation.
 
 ---
 
+## v6.1 New Tools
+
+### getJobStatus
+
+Query status and result of a background job.
+
+**Budget:** Cheap
+
+```json
+{ "jobId": "job-abc123" }
+```
+
+**Output:**
+- `id`: Job identifier
+- `type`: Job type (e.g., "refresh-architecture")
+- `status`: "queued" | "running" | "completed" | "failed" | "cancelled"
+- `progress`: 0-100 percentage
+- `result`: Job-specific result (when completed)
+- `error`: Error message (when failed)
+
+---
+
+### listJobs
+
+List jobs with optional filters.
+
+**Budget:** Cheap
+
+```json
+{ "status": "running", "type": "refresh-architecture", "limit": 20 }
+```
+
+**Filters:**
+- `status`: Filter by job status
+- `type`: Filter by job type
+- `limit`: Max results (default: 20)
+
+---
+
+### cancelJob
+
+Cancel a queued or running job.
+
+**Budget:** Cheap
+
+```json
+{ "jobId": "job-abc123" }
+```
+
+**Output:**
+- `cancelled`: true if job was cancelled
+- `status`: Final job status
+
+---
+
+### refreshArchitecture (Enhanced in v6.1)
+
+Now supports async mode for long-running operations.
+
+**Budget:** Heavy (sync) / Cheap (async)
+
+```json
+{ "scope": "all", "force": true, "async": true }
+```
+
+**New async fields:**
+- `async`: Set to `true` to run in background
+- Response includes `jobId` when async
+
+**Usage pattern:**
+```
+1. refreshArchitecture({ async: true }) → { jobId: "..." }
+2. getJobStatus({ jobId }) → { status: "running", progress: 50 }
+3. getJobStatus({ jobId }) → { status: "completed", result: {...} }
+```
+
+---
+
+### summarizePr
+
+Analyze a pull request for risk, affected modules, and suggested reviewers.
+
+**Budget:** Heavy
+
+```json
+{ "baseBranch": "main", "headBranch": "feature/my-feature" }
+// or
+{ "baseBranch": "main" }  // uses current branch as head
+```
+
+**Output:**
+- `filesChanged`: Number of files modified
+- `linesAdded` / `linesRemoved`: Change volume
+- `modulesAffected`: List of affected module IDs
+- `hotspotsTouched`: Hotspots in changed files
+- `suggestedReviewers`: Recommended reviewers from ownership data
+- `riskAssessment`: "low" | "medium" | "high"
+- `riskFactors`: Reasons for the risk level
+
+**Risk factors considered:**
+- Hotspot files touched
+- Number of modules affected
+- Breaking API changes
+- Missing test coverage
+
+---
+
+### getOwnershipDrift
+
+Compare declared ownership (CODEOWNERS) vs actual ownership (git-blame).
+
+**Budget:** Heavy
+
+```json
+{ "scope": "internal/api", "threshold": 0.3, "limit": 20 }
+```
+
+**Parameters:**
+- `scope`: Module or path to analyze (optional, defaults to all)
+- `threshold`: Minimum drift score to include (0.0-1.0, default: 0.3)
+- `limit`: Max results (default: 20)
+
+**Output per drifted file:**
+- `path`: File path
+- `declaredOwner`: Owner from CODEOWNERS
+- `actualOwners`: Top contributors from git-blame
+- `driftScore`: 0.0 (no drift) to 1.0 (complete drift)
+- `recommendation`: Suggested action
+
+**Use cases:**
+- Audit CODEOWNERS accuracy
+- Find stale ownership assignments
+- Identify knowledge silos
+
+---
+
 ## Implementation Status
 
 ### v5.1 ✓
@@ -645,7 +806,16 @@ All v6.0 tools are implemented:
 
 **Phase 4:** `recordDecision`, `getDecisions`, `annotateModule`
 
-**Total: 25 MCP tools available**
+### v6.1 ✓ (Complete - Production Ready)
+All v6.1 tools are implemented:
+
+**Background Jobs:** `getJobStatus`, `listJobs`, `cancelJob`
+
+**Async Operations:** `refreshArchitecture` now supports `async: true` mode
+
+**CI/CD Integration:** `summarizePr`, `getOwnershipDrift`
+
+**Total: 30 MCP tools available**
 
 ---
 

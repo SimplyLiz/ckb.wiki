@@ -355,6 +355,10 @@ CKB reports limitations in analysis:
 }
 ```
 
+## CI/CD Integration
+
+For GitHub Actions workflows, PR analysis, and automated architecture refresh, see the dedicated [[CI/CD Integration]] guide.
+
 ## Best Practices
 
 ### Keep SCIP Index Fresh

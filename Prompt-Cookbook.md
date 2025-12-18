@@ -22,6 +22,8 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Dead Code Cleanup](#dead-code-cleanup) — Keep or remove?
 - [Onboarding a Module](#onboarding-to-an-unfamiliar-module) — Learn unfamiliar code fast
 - [Codebase Improvement Audit](#codebase-improvement-audit) — Get a prioritized cleanup report
+- [CI/CD PR Analysis](#cicd-pr-analysis) — Automated PR risk and reviewer suggestions (v6.1)
+- [Ownership Drift Check](#ownership-drift-check) — CODEOWNERS accuracy audit (v6.1)
 
 ### Workflow Sequences
 - [New Codebase Ramp-Up](#new-codebase-ramp-up) — First day orientation
@@ -31,6 +33,8 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Dead Code Check](#dead-code-sanity-check) — Safe removal workflow
 - [Module Ownership](#understanding-module-ownership) — Who owns what
 - [Recording Decisions](#recording-design-decisions) — Create ADRs
+- [CI/CD Pipeline Integration](#cicd-pipeline-integration) — Automated analysis (v6.1)
+- [Background Refresh](#background-refresh) — Async architecture updates (v6.1)
 
 ### Reference
 - [More Recipes](#more-recipes) — Quick prompts for common questions
@@ -64,6 +68,9 @@ Without CKB, your AI assistant is guessing. It searches for text patterns, reads
 | Find who to ask | "Who owns internal/api?" |
 | See what's volatile | "Show me hotspots in the codebase" |
 | Generate a cleanup plan | "Audit this repo and produce a prioritized improvement report" |
+| Analyze a PR in CI | "Summarize this PR with risk assessment and suggested reviewers" |
+| Check CODEOWNERS accuracy | "Show ownership drift—where CODEOWNERS doesn't match reality" |
+| Run long analysis in background | "Refresh the architecture model asynchronously" |
 
 ---
 
@@ -753,6 +760,165 @@ Estimated cleanup effort: 2-3 hours for high priority items
 
 ---
 
+## CI/CD PR Analysis
+
+### When to use
+- Running automated PR checks in GitHub Actions
+- Getting risk assessment before merge
+- Finding the right reviewers automatically
+- Detecting when PRs touch volatile code
+
+### Prompts
+
+**Full PR analysis:**
+```
+Summarize this PR against main branch. Include:
+- Risk assessment (low/medium/high)
+- Affected modules
+- Hotspots touched
+- Suggested reviewers
+```
+
+**With specific base branch:**
+```
+Analyze the PR from feature/auth to develop. What's the risk level and who should review?
+```
+
+**Hotspot focus:**
+```
+Does this PR touch any hotspots? Which files have been volatile lately?
+```
+
+### What to expect
+
+```
+PR Analysis: feature/new-auth → main
+
+Risk Assessment: MEDIUM
+
+Files Changed: 12
+Lines: +450 / -120
+
+Modules Affected:
+  - internal/auth (primary)
+  - internal/api (secondary)
+
+Hotspots Touched:
+  ⚠️ internal/auth/service.go
+     Score: 0.78, Trend: increasing
+     Modified 8 times in last 30 days
+
+Suggested Reviewers:
+  - @security-team (owns internal/auth)
+  - alice@example.com (recent contributor, 65% of auth changes)
+  - bob@example.com (CODEOWNERS for internal/api)
+
+Risk Factors:
+  - Touches 1 hotspot file
+  - Affects authentication flow (security-sensitive)
+  - 2 modules affected
+
+Recommended Actions:
+  - Request review from @security-team
+  - Run integration tests before merge
+  - Consider splitting into smaller PRs
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| No reviewers suggested | Check if CODEOWNERS exists and is indexed |
+| Risk seems wrong | "Explain why this PR is medium risk" |
+| Missing hotspots | Run `refreshArchitecture` to update hotspot data |
+| Need more detail | "Show me the impact of changes to internal/auth/service.go" |
+
+### Follow-up prompts
+- "Show me the hotspot history for internal/auth/service.go"
+- "What tests cover the changed files?"
+- "Are there any ADRs about authentication I should know about?"
+
+---
+
+## Ownership Drift Check
+
+### When to use
+- Auditing CODEOWNERS accuracy
+- Finding stale ownership assignments
+- Identifying knowledge silos
+- Preparing for team reorganization
+
+### Prompts
+
+**Full drift analysis:**
+```
+Show me ownership drift across the codebase. Where does CODEOWNERS not match who actually works on the code?
+```
+
+**Scoped to a module:**
+```
+Check ownership drift in internal/api. Is the declared owner still the main contributor?
+```
+
+**High-drift only:**
+```
+Show me files where ownership drift is above 50%. These need CODEOWNERS updates.
+```
+
+### What to expect
+
+```
+Ownership Drift Analysis
+
+Scope: all files
+Threshold: 0.3 (30% drift)
+
+High Drift Files (>0.7):
+
+  internal/legacy/handler.go
+  ├── Declared Owner: @old-team
+  ├── Actual Contributors:
+  │   - alice@example.com (72%)
+  │   - bob@example.com (18%)
+  │   - charlie@example.com (10%)
+  ├── Drift Score: 0.89
+  └── Recommendation: Update CODEOWNERS to @alice or create @new-team
+
+  internal/api/middleware.go
+  ├── Declared Owner: @api-team
+  ├── Actual Contributors:
+  │   - dave@example.com (65%)
+  │   - @api-team members (25%)
+  │   - external (10%)
+  ├── Drift Score: 0.72
+  └── Recommendation: Add dave@example.com as co-owner
+
+Medium Drift Files (0.3-0.7):
+  - internal/cache/manager.go (0.45)
+  - internal/query/engine.go (0.38)
+
+Summary:
+  - 2 high drift files (need immediate attention)
+  - 4 medium drift files (review recommended)
+  - CODEOWNERS accuracy: 78%
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| No drift found | Lower threshold: "Show drift above 0.2" |
+| Too many results | Raise threshold: "Show only drift above 0.6" |
+| Missing contributors | Run `refreshArchitecture` to update git-blame data |
+| Want specific file | "Who actually owns internal/api/handler.go?" |
+
+### Follow-up prompts
+- "Show me the git history for internal/legacy/handler.go"
+- "Who should own files that @old-team used to own?"
+- "Create a CODEOWNERS update plan for high-drift files"
+
+---
+
 ## Workflow Sequences
 
 These are the recommended tool sequences for common tasks. You can ask for these explicitly or let CKB chain them automatically.
@@ -892,6 +1058,58 @@ We decided to use Redis for caching. Help me:
 ```
 
 **What you'll learn:** Existing context, and you'll create a permanent record.
+
+---
+
+### CI/CD Pipeline Integration
+
+**The sequence:**
+```
+summarizePr → getOwnershipDrift → getHotspots
+```
+
+**As a prompt:**
+```
+Analyze this PR for our CI pipeline:
+1. Summarize changes with risk assessment
+2. Check if any touched files have ownership drift
+3. Show hotspot data for changed files
+4. Output suggested reviewers
+```
+
+**What you'll learn:** Automated risk assessment, reviewer suggestions, and drift warnings for CI.
+
+**GitHub Actions integration:**
+See `examples/github-actions/pr-analysis.yml` for a complete workflow.
+
+---
+
+### Background Refresh
+
+**The sequence:**
+```
+refreshArchitecture (async: true) → getJobStatus → [poll] → result
+```
+
+**As a prompt:**
+```
+Refresh the architecture model in the background. I'll check status as it runs.
+```
+
+**As explicit commands:**
+```
+1. "Start async architecture refresh"
+2. "Check job status for job-abc123"
+3. "List running jobs"
+4. "Cancel job job-abc123" (if needed)
+```
+
+**What you'll learn:** How to run long operations without blocking.
+
+**Use cases:**
+- Scheduled daily refresh in CI
+- Post-merge architecture update
+- Manual refresh after large refactoring
 
 ---
 

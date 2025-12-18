@@ -138,6 +138,19 @@ Persistent knowledge that survives across sessions:
 - **Hotspot trends** - Historical risk tracking with trend analysis and 30-day projections
 - **Decision log** - Architectural Decision Records (ADRs) with full-text search
 
+### Background Operations (v6.1)
+Long-running operations run asynchronously:
+- **Job queue** - SQLite-backed job persistence in `~/.ckb/jobs.db`
+- **Async refresh** - `refreshArchitecture` with `async: true` returns immediately with `jobId`
+- **Progress tracking** - Poll `getJobStatus` for progress and results
+- **Job management** - List, filter, and cancel running jobs
+
+### CI/CD Integration (v6.1)
+Built for automated pipelines:
+- **PR analysis** - `summarizePr` assesses risk, suggests reviewers, identifies affected modules
+- **Ownership drift** - `getOwnershipDrift` compares CODEOWNERS vs actual contributors
+- **GitHub Actions** - Example workflows in `examples/github-actions/`
+
 ### Ownership Intelligence
 Know who owns what code:
 - Parse CODEOWNERS files automatically
@@ -178,8 +191,9 @@ Identify volatile areas before they become problems:
 - **[[Prompt Cookbook]]** - Real prompts for real problems (start here if you're new!)
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
+- [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (25 tools available)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (30 tools available)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options including MODULES.toml
 - [[Performance]] - Latency targets and benchmarks
@@ -227,7 +241,7 @@ ckb decisions
 ckb mcp
 ```
 
-## MCP Tools (25 Available)
+## MCP Tools (30 Available)
 
 CKB exposes code intelligence through the Model Context Protocol:
 
@@ -267,6 +281,15 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `getDecisions` | Query architectural decisions |
 | `annotateModule` | Add module metadata |
 | `refreshArchitecture` | Rebuild architectural model |
+
+### v6.1 — Production Ready
+| Tool | Purpose |
+|------|---------|
+| `getJobStatus` | Query background job status |
+| `listJobs` | List jobs with filters |
+| `cancelJob` | Cancel queued/running job |
+| `summarizePr` | PR risk analysis & reviewers |
+| `getOwnershipDrift` | CODEOWNERS vs actual ownership |
 
 ## Interfaces
 
