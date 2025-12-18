@@ -21,6 +21,7 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Summarize PR Diff](#summarize-pr-diff-by-risk) — Review by risk, not lines changed
 - [Dead Code Cleanup](#dead-code-cleanup) — Keep or remove?
 - [Onboarding a Module](#onboarding-to-an-unfamiliar-module) — Learn unfamiliar code fast
+- [Codebase Improvement Audit](#codebase-improvement-audit) — Get a prioritized cleanup report
 
 ### Workflow Sequences
 - [New Codebase Ramp-Up](#new-codebase-ramp-up) — First day orientation
@@ -62,6 +63,7 @@ Without CKB, your AI assistant is guessing. It searches for text patterns, reads
 | Find dead code | "Is X still used? Should I keep or remove it?" |
 | Find who to ask | "Who owns internal/api?" |
 | See what's volatile | "Show me hotspots in the codebase" |
+| Generate a cleanup plan | "Audit this repo and produce a prioritized improvement report" |
 
 ---
 
@@ -648,6 +650,109 @@ Entry Points:
 
 ---
 
+## Codebase Improvement Audit
+
+### When to use
+- You want a quick, **evidence-based** cleanup plan (dead folders, duplicated code, dependency bloat, TODO debt)
+- You're preparing for a cleanup sprint or tech-debt week
+- You suspect the repo contains legacy copies, build artifacts, or unused packages
+
+### Prompts
+
+**Safe default (recommended):**
+```
+Audit this repository and produce a prioritized codebase improvement report.
+
+Constraints:
+- Do not modify files.
+- Do not propose refactors unless you can cite specific evidence (paths/symbols/usages).
+
+Output format:
+1. Top 10 findings sorted by impact × confidence
+2. For each: evidence (file paths, counts/sizes, symbols), why it matters, and a safe next action
+3. Confidence: High / Medium / Low
+4. Include a verification step before any destructive action (delete/move)
+
+Focus on: obsolete/duplicate dirs, build artifacts, dependency bloat, TODO clusters, and hotspots.
+```
+
+**Scope it (faster + less noise):**
+```
+Audit only internal/api and internal/query. Ignore build/ and generated artifacts.
+Same output format as above.
+```
+
+**Dependency hygiene:**
+```
+Check go.mod (or package.json / pubspec.yaml) for:
+- Dependencies that should be dev-only
+- Unused packages
+- Heavy optional dependencies
+
+Give a proposed change list (no edits) + expected impact + how to verify.
+```
+
+### What to expect
+
+```
+CKB Codebase Improvement Report
+
+🚨 High Priority: Obsolete / Duplicate Code
+┌─────────────────────────────────────────────────────────────────┐
+│ Issue: obsolete/legacy-api/                                     │
+│ Evidence: 45MB, contains older sources duplicated in internal/  │
+│ Why it matters: Wastes disk, confuses onboarding, risk of       │
+│   accidental edits to dead code                                 │
+│ Confidence: HIGH                                                │
+│                                                                 │
+│ Action: Delete obsolete/legacy-api/ (after verification)        │
+│ Verification:                                                   │
+│   1. rg "obsolete/legacy-api" -n  (expect: no references)       │
+│   2. Confirm newer implementation exists in internal/api/       │
+└─────────────────────────────────────────────────────────────────┘
+
+⚠️ Medium Priority: Dependency Hygiene
+┌─────────────────────────────────────────────────────────────────┐
+│ Issue: testify in dependencies instead of test-only             │
+│ Evidence: go.mod line 45                                        │
+│ Confidence: HIGH                                                │
+│                                                                 │
+│ Action: Move to require block with // test comment              │
+│ Verification: go mod tidy && go test ./...                      │
+└─────────────────────────────────────────────────────────────────┘
+
+📋 Low Priority: TODO Cluster
+┌─────────────────────────────────────────────────────────────────┐
+│ Evidence: 23 TODOs across 7 files, concentrated in:             │
+│   - internal/cache/manager.go (8 TODOs)                         │
+│   - internal/query/engine.go (6 TODOs)                          │
+│ Confidence: MEDIUM (some may be intentional placeholders)       │
+│                                                                 │
+│ Action: Triage into 3 categories (fix now, track, won't fix)    │
+│ Verification: Link actionable TODOs to issues/tickets           │
+└─────────────────────────────────────────────────────────────────┘
+
+Summary: 3 high, 4 medium, 6 low priority findings
+Estimated cleanup effort: 2-3 hours for high priority items
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Too generic | "Only report findings that include file paths + concrete evidence" |
+| Too many findings | "Limit to top 10 by impact × confidence" |
+| Confidence feels low | "Show raw evidence: references/usages/sizes and why confidence is low" |
+| Suggests risky deletes | "Add verification steps and require 'no references found' before delete" |
+
+### Follow-up prompts
+- "For finding #1: show me all references/usages that prove it's safe to remove."
+- "Turn the top 5 findings into a 2-week cleanup plan with milestones."
+- "Which findings touch hotspots (high churn) and should be scheduled carefully?"
+- "Create GitHub issues for the top 3 findings with acceptance criteria."
+
+---
+
 ## Workflow Sequences
 
 These are the recommended tool sequences for common tasks. You can ask for these explicitly or let CKB chain them automatically.
@@ -875,6 +980,17 @@ The UserService.Authenticate is failing. What does it depend on?
 "Use traceUsage to find how this is reached"
 "Use analyzeImpact to assess this change"
 ```
+
+### Always require verification before deletes
+```
+❌ "Delete all unused code"
+✅ "Show me unused code with evidence, and include verification steps before any delete"
+```
+
+Any finding that recommends deletion should include:
+1. Evidence (no references found, no callers, etc.)
+2. A verification command you can run
+3. Confidence level
 
 ---
 
