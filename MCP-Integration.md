@@ -2,15 +2,6 @@
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
-> **v6.5 Theme:** Developer Intelligence — understand *why* code exists, not just *what* it does
-> **v6.4 Theme:** Observed Reality — from "maybe used" to "actually used" via runtime telemetry
-> **v6.3 Theme:** Contract-Aware Impact Analysis — cross-repo intelligence through explicit API boundaries
-> **v6.2.2 Theme:** Tree-sitter Complexity — language-agnostic cyclomatic and cognitive complexity metrics
-> **v6.2.1 Theme:** Daemon Mode — always-on service with scheduler, watcher, and webhooks
-> **v6.2 Theme:** Federation — cross-repository queries and unified organizational visibility
-> **v6.1 Theme:** Production-ready architectural memory with background jobs and CI/CD integration
-> **v6.0 Theme:** Architectural Memory — persistent understanding of module boundaries, ownership, and design decisions
-> **v5.2 Theme:** Discovery, orientation, and flow comprehension
 > **Non-goal:** Code mutation, refactoring, enforcement, or policy
 
 ## Quick Setup
