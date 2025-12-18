@@ -2,7 +2,7 @@
 
 A language-agnostic codebase comprehension layer that orchestrates multiple code intelligence backends (SCIP, LSP, Git) and provides semantically compressed, LLM-optimized views with persistent architectural understanding.
 
-> **v6.4 Theme:** Observed Reality — from "maybe used" to "actually used" via runtime telemetry
+> **v6.5 Theme:** Developer Intelligence — understand *why* code exists, not just *what* it does
 
 ## What is CKB?
 
@@ -194,6 +194,16 @@ Observed reality through OpenTelemetry integration:
 - **Blended confidence** - Combine static analysis with observed reality
 - **Impact enrichment** - Add observed callers to impact analysis
 
+### Developer Intelligence (v6.5)
+Go beyond *what* code does to understand *why* it exists:
+- **Symbol origin** - Who wrote it, when, why, and what issues/PRs are linked
+- **Evolution timeline** - How has this code changed over time
+- **Co-change coupling** - Find files that historically change together
+- **Proactive warnings** - Detect temporary code, single-author risk, high coupling, staleness
+- **LLM export** - Token-efficient codebase summaries with importance ranking
+- **Risk audit** - 8-factor risk scoring (complexity, coverage, bus factor, security, staleness, errors, coupling, churn)
+- **Quick wins** - Find high-impact, low-effort refactoring targets
+
 ### Ownership Intelligence
 Know who owns what code:
 - Parse CODEOWNERS files automatically
@@ -238,7 +248,7 @@ Identify volatile areas before they become problems:
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
 - [[Daemon Mode]] - Always-on service with scheduler, watcher, and webhooks (v6.2.1)
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (54 tools available)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (58 tools available)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
 - [[Performance]] - Latency targets and benchmarks
@@ -286,7 +296,7 @@ ckb decisions
 ckb mcp
 ```
 
-## MCP Tools (54 Available)
+## MCP Tools (58 Available)
 
 CKB exposes code intelligence through the Model Context Protocol:
 
@@ -379,6 +389,14 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `getTelemetryStatus` | Coverage metrics and sync status |
 | `getObservedUsage` | Observed usage data for a symbol |
 | `findDeadCodeCandidates` | Find symbols with zero runtime calls |
+
+### v6.5 — Developer Intelligence
+| Tool | Purpose |
+|------|---------|
+| `explainOrigin` | Why does this code exist? (origin, evolution, warnings) |
+| `analyzeCoupling` | Find files/symbols that change together |
+| `exportForLLM` | LLM-friendly codebase export with importance ranking |
+| `auditRisk` | Multi-signal risk audit (8 weighted factors) |
 
 ## Interfaces
 

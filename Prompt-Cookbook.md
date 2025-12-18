@@ -28,6 +28,10 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Contract Impact Analysis](#contract-impact-analysis) — API change impact (v6.3)
 - [Dead Code with Telemetry](#dead-code-with-telemetry) — Observed usage analysis (v6.4)
 - [Runtime Usage Check](#runtime-usage-check) — Is this actually called? (v6.4)
+- [Understand Why Code Exists](#understand-why-code-exists) — Symbol origin explanation (v6.5)
+- [Find Co-Change Patterns](#find-co-change-patterns) — Files that change together (v6.5)
+- [LLM Codebase Export](#llm-codebase-export) — Token-efficient summaries (v6.5)
+- [Risk Audit and Quick Wins](#risk-audit-and-quick-wins) — Multi-signal risk analysis (v6.5)
 
 ### Workflow Sequences
 - [New Codebase Ramp-Up](#new-codebase-ramp-up) — First day orientation
@@ -39,6 +43,7 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Recording Decisions](#recording-design-decisions) — Create ADRs
 - [CI/CD Pipeline Integration](#cicd-pipeline-integration) — Automated analysis (v6.1)
 - [Background Refresh](#background-refresh) — Async architecture updates (v6.1)
+- [Developer Intelligence](#developer-intelligence) — Understand why code exists (v6.5)
 
 ### Reference
 - [More Recipes](#more-recipes) — Quick prompts for common questions
@@ -79,6 +84,11 @@ Without CKB, your AI assistant is guessing. It searches for text patterns, reads
 | Check API change impact | "What breaks if I change the user.proto contract?" |
 | Find dead code (telemetry) | "Find dead code candidates using runtime telemetry" |
 | Check if code is called | "Is ProcessPayment actually called in production?" |
+| Understand why code exists | "Explain the origin of this function—who wrote it, when, and why" |
+| Find coupled files | "What files typically change together with this one?" |
+| Export for LLM context | "Export the codebase structure in LLM-friendly format" |
+| Find risky code | "Audit this codebase and show me high-risk areas" |
+| Get quick wins | "Find high-impact, low-effort refactoring targets" |
 
 ---
 
@@ -1287,6 +1297,400 @@ Static vs Observed:
 
 ---
 
+## Understand Why Code Exists
+
+### When to use
+- You're looking at unfamiliar code and want to know the backstory
+- You want to understand the original intent, not just what the code does
+- You need to know if code is temporary, experimental, or deprecated
+- You're investigating why something was implemented a certain way
+
+### Prompts
+
+**Explain the origin:**
+```
+Explain the origin of UserService.Authenticate—who wrote it, when, and why?
+```
+
+**Check for warnings:**
+```
+What concerns should I have about internal/legacy/handler.go? Any warnings?
+```
+
+**With full context:**
+```
+I need to modify ProcessPayment. Before I touch it, tell me:
+1. Who originally wrote it and why
+2. How has it evolved over time
+3. Any linked issues or PRs
+4. What files typically change with it
+5. Any warnings I should know about
+```
+
+**Focus on evolution:**
+```
+How has the auth module changed over time? Show me the evolution timeline.
+```
+
+### What to expect
+
+```
+Symbol Origin: UserService.Authenticate
+
+Origin:
+  Commit: abc123
+  Author: alice@example.com
+  Date: 2023-06-15
+  Message: "Add JWT-based authentication"
+  PR: #234 "Implement auth system"
+  Issue: #189 "Need user authentication"
+
+Evolution (8 commits over 18 months):
+  2023-06-15  alice@example.com  Initial implementation
+  2023-08-20  bob@example.com    Add refresh token support
+  2023-11-10  alice@example.com  Fix session timeout bug (#312)
+  2024-02-15  charlie@example.com Add MFA support
+  2024-06-20  dave@example.com   Performance optimization
+  ... 3 more commits
+
+Contributors: 4 unique authors
+Last Modified: 2024-11-01 (2 months ago)
+
+Co-Changes (files that typically change together):
+  - internal/auth/token.go (correlation: 0.85, 7 co-commits)
+  - internal/auth/session.go (correlation: 0.72, 5 co-commits)
+  - internal/api/middleware.go (correlation: 0.68, 4 co-commits)
+
+Warnings:
+  ⚠️ bus_factor: Only 2 primary contributors
+  ⚠️ high_coupling: 3 files with correlation >0.7
+
+References:
+  Issues: #189, #245, #312
+  PRs: #234, #267, #340
+  Docs: docs/auth.md
+
+Usage:
+  Static refs: 45
+  Observed calls: 125k/day (if telemetry enabled)
+  Importance: critical
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| No origin found | File might be untracked or in a shallow clone |
+| Limited history | Increase historyLimit: "Show last 20 changes" |
+| No warnings | Code might be healthy! Or check coupling threshold |
+| Missing PRs/issues | Commit messages might not reference them |
+
+### Follow-up prompts
+- "Why is there a bus factor warning? Who else can I involve?"
+- "Show me the linked issues for this code"
+- "What's the coupling between auth and middleware?"
+
+---
+
+## Find Co-Change Patterns
+
+### When to use
+- You're refactoring and want to know what else might need to change
+- You suspect hidden dependencies between files
+- You want to suggest related files in code reviews
+- You're looking for candidates to extract into a shared module
+
+### Prompts
+
+**Find coupled files:**
+```
+What files typically change together with internal/query/engine.go?
+```
+
+**High correlation only:**
+```
+Find files with strong coupling (>0.7) to the auth module
+```
+
+**Before refactoring:**
+```
+I'm going to refactor PaymentService. What files usually change with it?
+```
+
+**Module-level coupling:**
+```
+What's the coupling between internal/api and internal/auth modules?
+```
+
+### What to expect
+
+```
+Co-Change Analysis: internal/query/engine.go
+
+Analyzed commits: 156 (last 365 days)
+
+Coupled Files:
+
+Strong Coupling (>0.7):
+  ┌─────────────────────────────────────────────────────────┐
+  │ internal/query/types.go                                  │
+  │ ├── Correlation: 0.92                                   │
+  │ ├── Co-commits: 23                                      │
+  │ ├── Shared authors: 4                                   │
+  │ └── Last co-change: 3 days ago                         │
+  ├─────────────────────────────────────────────────────────┤
+  │ internal/backends/orchestrator.go                        │
+  │ ├── Correlation: 0.78                                   │
+  │ ├── Co-commits: 15                                      │
+  │ ├── Shared authors: 3                                   │
+  │ └── Last co-change: 1 week ago                         │
+  └─────────────────────────────────────────────────────────┘
+
+Moderate Coupling (0.5-0.7):
+  - internal/cache/query_cache.go (0.65, 12 co-commits)
+  - internal/compression/budget.go (0.58, 9 co-commits)
+  - internal/query/engine_test.go (0.55, 18 co-commits)
+
+Weak Coupling (0.3-0.5):
+  - internal/api/handler.go (0.42, 6 co-commits)
+  - internal/mcp/server.go (0.38, 5 co-commits)
+
+Summary:
+  Files above threshold: 7
+  Strong: 2, Moderate: 3, Weak: 2
+
+Insights:
+  💡 engine.go and types.go are tightly coupled—consider if they should be merged
+  💡 High coupling with backends/orchestrator suggests shared abstractions
+  💡 Test file co-changes as expected (healthy pattern)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| No coupling found | Extend window: "Check coupling over last 2 years" |
+| Too much coupling | Raise threshold: "Show only correlation >0.6" |
+| Coupling seems wrong | Check if commits are atomic—large commits inflate correlation |
+| Need direction | "Is A coupled to B, or B coupled to A?" (usually symmetric) |
+
+### Follow-up prompts
+- "Should engine.go and types.go be merged?"
+- "Explain why engine and orchestrator are so coupled"
+- "When I change engine.go, should I also review types.go?"
+
+---
+
+## LLM Codebase Export
+
+### When to use
+- You want to give an LLM context about your codebase
+- You need a token-efficient summary of code structure
+- You're generating documentation or READMEs
+- You want to share codebase structure with non-technical stakeholders
+
+### Prompts
+
+**Full export:**
+```
+Export the codebase structure in LLM-friendly format
+```
+
+**Filtered by importance:**
+```
+Export only high-complexity or high-usage symbols—skip the trivial stuff
+```
+
+**Scoped export:**
+```
+Export just the internal/api module with ownership and contracts
+```
+
+**Custom filtering:**
+```
+Export symbols with complexity >10 or calls >1000/day, max 200 symbols
+```
+
+### What to expect
+
+```
+# Codebase: my-project
+# Generated: 2025-12-18T10:00:00Z
+# Symbols: 147 | Files: 42 | Modules: 8
+
+## internal/api/ (owner: @api-team)
+
+  ! handler.go
+      $ Server                  c=5  calls=10k/day ★★★
+      # HandleRequest()         c=12 calls=8k/day  ★★★
+      # ValidateInput()         c=8  calls=8k/day  ★★
+
+  ! middleware.go
+      # AuthMiddleware()        c=15 calls=10k/day ★★★  contract:auth.proto
+      # RateLimiter()           c=8  calls=10k/day ★★
+      # Logger()                c=3  calls=10k/day ★
+
+## internal/auth/ (owner: @security-team)
+
+  ! service.go
+      $ AuthService             c=8  calls=5k/day  ★★★
+      # Authenticate()          c=12 calls=5k/day  ★★★
+      # ValidateToken()         c=6  calls=8k/day  ★★
+
+  ! token.go
+      # GenerateJWT()           c=5  calls=5k/day  ★★
+      # ParseJWT()              c=4  calls=8k/day  ★★
+
+## internal/payments/ (owner: @payments-team)
+
+  ! processor.go
+      $ PaymentProcessor        c=15 calls=2k/day  ★★★  ⚠️ high complexity
+      # ProcessPayment()        c=22 calls=2k/day  ★★★  ⚠️ high complexity
+      # RefundPayment()         c=18 calls=100/day ★★
+
+---
+Legend:
+  !  = file
+  $  = class/struct
+  #  = function/method
+  c  = complexity (cyclomatic)
+  ★  = importance (usage × complexity)
+  contract: = exposes or consumes a contract
+  ⚠️ = warning (high complexity, etc.)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Too many symbols | Add minComplexity or minCalls filter |
+| Missing usage data | Check if telemetry is enabled |
+| No contracts shown | Set includeContracts: true explicitly |
+| Output too long | Set maxSymbols: 100 |
+
+### Follow-up prompts
+- "Now explain the relationship between api and auth modules"
+- "What are the highest complexity functions? They need attention."
+- "Generate a README section describing this architecture"
+
+---
+
+## Risk Audit and Quick Wins
+
+### When to use
+- You want to identify technical debt hotspots
+- You're planning a cleanup sprint and need priorities
+- You need to justify refactoring work to stakeholders
+- You want quick wins that deliver high impact with low effort
+
+### Prompts
+
+**Full risk audit:**
+```
+Audit this codebase and show me high-risk areas
+```
+
+**Focus on specific factor:**
+```
+Show me risky code due to complexity—what's hardest to maintain?
+```
+
+**Get quick wins:**
+```
+Find high-impact, low-effort refactoring targets (quick wins)
+```
+
+**Scoped audit:**
+```
+Audit risk in internal/payments module
+```
+
+**With threshold:**
+```
+Show me code with risk score above 60
+```
+
+### What to expect
+
+```
+Risk Audit Report
+
+Scope: all modules
+Threshold: score ≥ 40
+Analyzed: 234 files, 1,847 symbols
+
+High Risk (score ≥ 70):
+
+  ┌─────────────────────────────────────────────────────────┐
+  │ internal/payments/processor.go                           │
+  │ Risk Score: 85                                           │
+  │                                                          │
+  │ Factor Breakdown:                                        │
+  │   complexity:        92 (weight: 20%) ████████████████░  │
+  │   test_coverage:     75 (weight: 20%) ████████████░░░░   │
+  │   bus_factor:        80 (weight: 15%) ████████████████░  │
+  │   security:          90 (weight: 15%) ██████████████████ │
+  │   staleness:         40 (weight: 10%) ████████░░░░░░░░░  │
+  │   error_rate:        65 (weight: 10%) █████████████░░░░  │
+  │   coupling:          70 (weight: 5%)  ██████████████░░░  │
+  │   churn:             45 (weight: 5%)  █████████░░░░░░░░  │
+  │                                                          │
+  │ Top Factors: complexity, security, bus_factor            │
+  │ Suggestions:                                             │
+  │   - Break ProcessPayment into smaller functions          │
+  │   - Add more contributors to reduce bus factor           │
+  │   - Add test coverage for error paths                   │
+  └─────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────┐
+  │ internal/legacy/handler.go                               │
+  │ Risk Score: 78                                           │
+  │ Top Factors: staleness, bus_factor, test_coverage       │
+  └─────────────────────────────────────────────────────────┘
+
+Medium Risk (40-70): 12 files
+Low Risk (<40): 220 files
+
+Summary:
+  High risk: 2 files
+  Medium risk: 12 files
+  Dominant factors: complexity (35%), test_coverage (28%)
+
+Quick Wins (high impact, low effort):
+
+  1. internal/utils/validator.go
+     Risk: 52, Effort: low
+     Fix: Add tests (1-2 hours)
+     Impact: ★★★ (called 50k/day)
+
+  2. internal/api/errors.go
+     Risk: 48, Effort: low
+     Fix: Reduce cyclomatic complexity
+     Impact: ★★ (core error handling)
+
+  3. internal/cache/ttl.go
+     Risk: 45, Effort: low
+     Fix: Add second contributor
+     Impact: ★★ (used by all caching)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Too many high-risk | Raise threshold: "Show only risk above 70" |
+| No quick wins | Lower effort filter or expand scope |
+| Missing security signals | Check if security patterns are configured |
+| Wrong factor weights | Use factor filter: "Focus on complexity" |
+
+### Follow-up prompts
+- "Explain why processor.go has such high risk"
+- "Create a 2-week plan to address the top 5 risks"
+- "Who owns these high-risk files? Who should fix them?"
+- "Show me the test coverage for processor.go"
+
+---
+
 ## Workflow Sequences
 
 These are the recommended tool sequences for common tasks. You can ask for these explicitly or let CKB chain them automatically.
@@ -1560,6 +1964,65 @@ I want to change ProcessPayment:
 
 ---
 
+### Developer Intelligence (v6.5)
+
+**The sequence:**
+```
+explainOrigin → analyzeCoupling → auditRisk → exportForLLM
+```
+
+**As a prompt:**
+```
+Help me understand this legacy code before I refactor it:
+1. Explain who wrote it, when, and why
+2. Show me what files change together with it
+3. Audit the risk factors
+4. Export a summary I can share with the team
+```
+
+**What you'll learn:** Full context including origin, coupling, risk, and shareable documentation.
+
+---
+
+### Before Risky Refactoring (v6.5)
+
+**The sequence:**
+```
+explainOrigin → analyzeCoupling → analyzeImpact → auditRisk
+```
+
+**As a prompt:**
+```
+I'm about to refactor PaymentProcessor:
+1. Who wrote it and why? Any warnings?
+2. What files typically change with it?
+3. What's the blast radius?
+4. How risky is this change?
+```
+
+**What you'll learn:** Whether you should proceed, with full evidence.
+
+---
+
+### Quick Tech Debt Triage (v6.5)
+
+**The sequence:**
+```
+auditRisk (quickWins: true) → explainOrigin → getOwnership
+```
+
+**As a prompt:**
+```
+I have 2 hours for cleanup. What gives the best ROI?
+1. Find quick wins (high impact, low effort)
+2. For each, explain the origin
+3. Tell me who owns it so I can coordinate
+```
+
+**What you'll learn:** Prioritized cleanup targets with owners.
+
+---
+
 ## More Recipes
 
 ### "Who should I ask about this code?"
@@ -1658,6 +2121,62 @@ Find all functions with zero runtime calls but static references—potential dea
 
 ```
 Compare static callers vs observed callers for ProcessPayment—who's really calling it?
+```
+
+### "Why does this code exist?" (v6.5)
+
+```
+Explain the origin of UserService.Authenticate—who wrote it and why?
+```
+
+```
+What warnings should I know about before modifying ProcessPayment?
+```
+
+```
+How has the auth module evolved over time?
+```
+
+### "What files change together?" (v6.5)
+
+```
+What files typically change together with internal/query/engine.go?
+```
+
+```
+Find files with strong coupling (>0.7) to the payments module
+```
+
+```
+I'm refactoring PaymentService—what else usually needs to change?
+```
+
+### "Where's the tech debt?" (v6.5)
+
+```
+Audit this codebase and show me high-risk areas
+```
+
+```
+Find quick wins—high impact, low effort refactoring targets
+```
+
+```
+Show me code with risk score above 60, sorted by complexity
+```
+
+### "Give me a codebase summary" (v6.5)
+
+```
+Export the codebase structure in LLM-friendly format
+```
+
+```
+Export only the high-complexity functions for review
+```
+
+```
+Generate a token-efficient summary I can paste into Claude
 ```
 
 ---

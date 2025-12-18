@@ -1,7 +1,8 @@
-# CKB MCP Integration Guide (v6.4)
+# CKB MCP Integration Guide (v6.5)
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
+> **v6.5 Theme:** Developer Intelligence — understand *why* code exists, not just *what* it does
 > **v6.4 Theme:** Observed Reality — from "maybe used" to "actually used" via runtime telemetry
 > **v6.3 Theme:** Contract-Aware Impact Analysis — cross-repo intelligence through explicit API boundaries
 > **v6.2.2 Theme:** Tree-sitter Complexity — language-agnostic cyclomatic and cognitive complexity metrics
@@ -69,14 +70,14 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 Tools are classified by performance budget.
 
 #### Cheap Tools (P95 < 300ms)
-`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos` · `daemonStatus` · `listSchedules` · `runSchedule` · `listWebhooks` · `testWebhook` · `webhookDeliveries` · `getFileComplexity` · `listContracts` · `suppressContractEdge` · `verifyContractEdge` · `getContractStats` · `getTelemetryStatus` · `getObservedUsage`
+`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos` · `daemonStatus` · `listSchedules` · `runSchedule` · `listWebhooks` · `testWebhook` · `webhookDeliveries` · `getFileComplexity` · `listContracts` · `suppressContractEdge` · `verifyContractEdge` · `getContractStats` · `getTelemetryStatus` · `getObservedUsage` · `explainOrigin`
 
 - Max 1 hop traversal
 - Max 50 results
 - No callgraph expansion or deep git history
 
 #### Heavy Tools (P95 < 2000ms)
-`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync` · `analyzeContractImpact` · `getContractDependencies` · `findDeadCodeCandidates`
+`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync` · `analyzeContractImpact` · `getContractDependencies` · `findDeadCodeCandidates` · `analyzeCoupling` · `exportForLLM` · `auditRisk`
 
 - Up to depth 5 traversal
 - Up to 1000 git commits
@@ -220,6 +221,14 @@ Tools are classified by performance budget.
 | `getTelemetryStatus` | Cheap | Coverage metrics and sync status | v6.4 ✓ |
 | `getObservedUsage` | Cheap | Usage data for a symbol | v6.4 ✓ |
 | `findDeadCodeCandidates` | Heavy | Find symbols with zero runtime calls | v6.4 ✓ |
+
+### Developer Intelligence (v6.5)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `explainOrigin` | Cheap | Why does this code exist? (origin, evolution, warnings) | v6.5 ✓ |
+| `analyzeCoupling` | Heavy | Find files/symbols that change together | v6.5 ✓ |
+| `exportForLLM` | Heavy | LLM-friendly codebase export | v6.5 ✓ |
+| `auditRisk` | Heavy | Multi-signal risk audit (8 factors) | v6.5 ✓ |
 
 ---
 
@@ -535,6 +544,26 @@ getTelemetryStatus() → [verify coverage is medium+] → findDeadCodeCandidates
 ### Understanding Actual Usage (v6.4)
 ```
 searchSymbols() → getObservedUsage() → analyzeImpact({ includeTelemetry: true })
+```
+
+### Understand Why Code Exists (v6.5)
+```
+searchSymbols() → explainOrigin() → analyzeCoupling() → auditRisk()
+```
+
+### Find Co-Change Patterns (v6.5)
+```
+analyzeCoupling() → getHotspots() → getOwnership()
+```
+
+### LLM Context Generation (v6.5)
+```
+exportForLLM() → [paste to LLM for codebase understanding]
+```
+
+### Risk Audit & Quick Wins (v6.5)
+```
+auditRisk() → auditRisk({ quickWins: true }) → explainOrigin()
 ```
 
 ---
@@ -1574,6 +1603,253 @@ The hotspot scoring formula now includes a usage weight (0.20) when telemetry da
 
 ---
 
+## v6.5 Developer Intelligence Tools
+
+Developer Intelligence tools help understand *why* code exists, not just *what* it does. They combine git history, co-change patterns, and multi-signal risk analysis.
+
+### explainOrigin
+
+Explain why code exists with full context: who wrote it, when, why, and what might be concerning.
+
+**Budget:** Cheap
+
+```json
+{
+  "symbol": "internal/query/engine.go:42",
+  "includeUsage": true,
+  "includeCoChange": true,
+  "historyLimit": 10
+}
+```
+
+**Parameters:**
+- `symbol`: File path, file:line, or symbol name (required)
+- `includeUsage`: Include usage analysis (default: true)
+- `includeCoChange`: Include co-change data (default: true)
+- `historyLimit`: Max history entries (default: 10)
+
+**Output:**
+- `origin`:
+  - `commitSha`: Introducing commit
+  - `author`: Original author
+  - `date`: Creation date
+  - `commitMessage`: Why it was added
+  - `prNumber` / `issueNumber`: Linked references
+- `evolution`:
+  - `totalCommits`: Times modified
+  - `contributors`: Unique contributors
+  - `lastModified`: Most recent change
+  - `timeline`: Significant changes
+- `usage`:
+  - `staticRefs`: Reference count
+  - `observedCalls`: Runtime calls (if telemetry enabled)
+  - `importance`: "low" | "medium" | "high" | "critical"
+- `coChanges`:
+  - Array of files that frequently change together
+  - `file`, `correlation`, `coCommits`
+- `warnings`:
+  - `type`: "temporary_code" | "bus_factor" | "high_coupling" | "stale" | "complex"
+  - `message`: Human-readable description
+  - `severity`: "info" | "warning" | "critical"
+- `references`:
+  - `issues`: Linked GitHub issues
+  - `prs`: Linked pull requests
+  - `jiraTickets`: Linked JIRA tickets
+
+**Warning Types:**
+| Type | Trigger |
+|------|---------|
+| `temporary_code` | Contains TODO, FIXME, HACK, XXX |
+| `bus_factor` | Only 1 contributor |
+| `high_coupling` | ≥5 files with correlation >0.7 |
+| `stale` | Not touched in 12+ months |
+| `complex` | Cyclomatic complexity >20 |
+
+---
+
+### analyzeCoupling
+
+Find files and symbols that historically change together (temporal coupling).
+
+**Budget:** Heavy
+
+```json
+{
+  "target": "internal/query/engine.go",
+  "minCorrelation": 0.3,
+  "windowDays": 365,
+  "limit": 20
+}
+```
+
+**Parameters:**
+- `target`: File or symbol to analyze (required)
+- `minCorrelation`: Minimum correlation threshold (default: 0.3)
+- `windowDays`: Time window in days (default: 365)
+- `limit`: Max results (default: 20)
+
+**Output:**
+- `target`: Analyzed file/symbol
+- `coupledFiles`: Array of coupled files
+  - `file`: File path
+  - `correlation`: Correlation score (0-1)
+  - `coCommits`: Number of commits together
+  - `lastCoChange`: Last time they changed together
+  - `authors`: Shared authors
+- `summary`:
+  - `totalFiles`: Files above threshold
+  - `strongCoupling`: Files with correlation >0.7
+  - `moderateCoupling`: Files with 0.5-0.7
+  - `weakCoupling`: Files with 0.3-0.5
+- `insights`:
+  - Recommendations based on coupling patterns
+  - Example: "Consider extracting shared logic from X and Y"
+
+**Use Cases:**
+- Find hidden dependencies
+- Identify refactoring targets
+- Understand implicit contracts
+- Plan code reviews (suggest reviewing coupled files)
+
+---
+
+### exportForLLM
+
+Export codebase structure in LLM-friendly format with importance ranking.
+
+**Budget:** Heavy
+
+```json
+{
+  "includeUsage": true,
+  "includeOwnership": true,
+  "includeContracts": true,
+  "includeComplexity": true,
+  "minComplexity": 10,
+  "minCalls": 100,
+  "maxSymbols": 500
+}
+```
+
+**Parameters:**
+- `includeUsage`: Include call counts (default: true)
+- `includeOwnership`: Include owners (default: true)
+- `includeContracts`: Include contract info (default: true)
+- `includeComplexity`: Include complexity metrics (default: true)
+- `minComplexity`: Skip symbols below this complexity (default: 0)
+- `minCalls`: Skip symbols below this call count (default: 0)
+- `maxSymbols`: Maximum symbols to include (default: unlimited)
+
+**Output:**
+- `text`: Formatted text output for LLM consumption
+- `metadata`:
+  - `repo`: Repository name
+  - `generated`: Generation timestamp
+  - `symbolCount`: Total symbols exported
+  - `fileCount`: Total files
+  - `moduleCount`: Total modules
+
+**Text Format:**
+```
+# Codebase: my-project
+# Generated: 2025-12-18T10:00:00Z
+# Symbols: 150 | Files: 45 | Modules: 8
+
+## internal/api/ (owner: @api-team)
+
+  ! handler.go
+      $ Server                  c=5  calls=10k/day ★★★
+      # HandleRequest()         c=12 calls=8k/day  ★★★
+      # ValidateInput()         c=8  calls=8k/day  ★★
+
+  ! middleware.go
+      # AuthMiddleware()        c=15 calls=10k/day ★★★  contract:auth.proto
+
+---
+Legend:
+  !  = file
+  $  = class/struct
+  #  = function/method
+  c  = complexity (cyclomatic)
+  ★  = importance (usage × complexity)
+  contract: = exposes or consumes a contract
+```
+
+**Importance Ranking:**
+| Level | Stars | Criteria |
+|-------|-------|----------|
+| Critical | ★★★ | High usage + high complexity |
+| High | ★★ | High usage OR high complexity |
+| Medium | ★ | Moderate usage and complexity |
+| Low | (none) | Low usage and complexity |
+
+---
+
+### auditRisk
+
+Find risky code based on multiple weighted signals.
+
+**Budget:** Heavy
+
+```json
+{
+  "minScore": 40,
+  "limit": 50,
+  "factor": "complexity",
+  "quickWins": false
+}
+```
+
+**Parameters:**
+- `minScore`: Minimum risk score to include (default: 40)
+- `limit`: Max results (default: 50)
+- `factor`: Focus on specific factor (optional)
+- `quickWins`: Return only high-impact, low-effort targets (default: false)
+
+**Output:**
+- `risks`: Array of risky items
+  - `target`: File or symbol path
+  - `score`: Risk score (0-100)
+  - `factors`: Individual factor scores
+    - `complexity`: 0-100 (weight: 20%)
+    - `testCoverage`: 0-100 inverted (weight: 20%)
+    - `busFactor`: 0-100 (weight: 15%)
+    - `securitySensitive`: 0-100 (weight: 15%)
+    - `staleness`: 0-100 (weight: 10%)
+    - `errorRate`: 0-100 (weight: 10%)
+    - `coupling`: 0-100 (weight: 5%)
+    - `churn`: 0-100 (weight: 5%)
+  - `topFactors`: Top 3 contributing factors
+  - `suggestions`: Remediation suggestions
+- `summary`:
+  - `totalAnalyzed`: Files/symbols analyzed
+  - `highRisk`: Count with score ≥70
+  - `mediumRisk`: Count with score 40-70
+  - `factorDistribution`: Breakdown by dominant factor
+- `quickWins`: (when `quickWins: true`)
+  - Items with high risk but low effort to fix
+  - Ranked by impact/effort ratio
+
+**Risk Factor Weights:**
+| Factor | Weight | Description |
+|--------|--------|-------------|
+| Complexity | 20% | Cyclomatic/cognitive complexity |
+| Test Coverage | 20% | Lack of test coverage |
+| Bus Factor | 15% | Single-author code |
+| Security | 15% | Handles auth, crypto, PII |
+| Staleness | 10% | Not touched in 6+ months |
+| Error Rate | 10% | Runtime error frequency |
+| Coupling | 5% | High co-change coupling |
+| Churn | 5% | Frequent modifications |
+
+**Quick Wins Criteria:**
+- High risk score (≥60)
+- Low complexity (easy to fix)
+- High usage (high impact)
+- Clear owner (someone to assign)
+
+---
+
 ## Implementation Status
 
 ### v5.1 ✓
@@ -1661,7 +1937,18 @@ All v6.4 tools are implemented:
 - `analyzeImpact` - Now includes `includeTelemetry` parameter for observed callers
 - `getHotspots` - Now includes `observedUsage` field when telemetry is enabled
 
-**Total: 54 MCP tools available**
+### v6.5 ✓ (Complete - Developer Intelligence)
+All v6.5 tools are implemented:
+
+**Symbol Explanation:** `explainOrigin`
+
+**Co-Change Analysis:** `analyzeCoupling`
+
+**LLM Export:** `exportForLLM`
+
+**Risk Audit:** `auditRisk`
+
+**Total: 58 MCP tools available**
 
 ---
 

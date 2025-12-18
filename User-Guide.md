@@ -524,6 +524,170 @@ ckb dead-code --limit=50
 
 **Important:** Dead code detection is advisory. Always verify before deleting code. See [[Configuration]] for exclusion patterns.
 
+### `ckb explain`
+
+Explain why code exists with full context—origin, evolution, warnings, and related references.
+
+```bash
+# Explain a file
+ckb explain internal/api/handler.go
+
+# Explain a specific line
+ckb explain internal/api/handler.go:42
+
+# Include co-change information
+ckb explain internal/api/handler.go --co-change
+
+# Skip usage analysis for faster response
+ckb explain internal/api/handler.go --no-usage
+
+# Limit history entries
+ckb explain internal/api/handler.go --history-limit=20
+```
+
+**Flags:**
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--co-change` | true | Include co-change coupling data |
+| `--usage` | true | Include usage analysis |
+| `--history-limit` | 10 | Maximum history entries to show |
+
+**Output includes:**
+- Origin (who created it, when, why)
+- Evolution timeline (changes over time)
+- Contributors and bus factor
+- Co-changes (files that change together)
+- Warnings (stale, temporary code, high coupling)
+- References (linked issues, PRs, JIRA tickets)
+
+### `ckb coupling`
+
+Analyze co-change coupling—find files that historically change together.
+
+```bash
+# Analyze coupling for a file
+ckb coupling internal/query/engine.go
+
+# Set minimum correlation threshold
+ckb coupling internal/query/engine.go --min-correlation=0.5
+
+# Extend time window (days)
+ckb coupling internal/query/engine.go --window=730
+
+# Limit results
+ckb coupling internal/query/engine.go --limit=10
+```
+
+**Flags:**
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--min-correlation` | 0.3 | Minimum correlation to include (0-1) |
+| `--window` | 365 | Time window in days |
+| `--limit` | 20 | Maximum results |
+
+**Output includes:**
+- Coupled files with correlation scores
+- Co-commit counts
+- Shared authors
+- Last co-change date
+- Coupling summary (strong/moderate/weak)
+- Insights and recommendations
+
+### `ckb export`
+
+Export codebase structure in LLM-friendly format.
+
+```bash
+# Full export
+ckb export
+
+# Filter by complexity
+ckb export --min-complexity=10
+
+# Filter by usage
+ckb export --min-calls=100
+
+# Limit symbols
+ckb export --max-symbols=200
+
+# Exclude optional data
+ckb export --no-usage --no-ownership
+
+# Output to file
+ckb export --out codebase-summary.txt
+```
+
+**Flags:**
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--usage` | true | Include call counts (requires telemetry) |
+| `--ownership` | true | Include owners |
+| `--contracts` | true | Include contract information |
+| `--complexity` | true | Include complexity metrics |
+| `--min-complexity` | 0 | Skip symbols below this complexity |
+| `--min-calls` | 0 | Skip symbols below this call count |
+| `--max-symbols` | unlimited | Maximum symbols to include |
+| `--out` | stdout | Output file path |
+
+**Output format:**
+```
+# Codebase: my-project
+# Symbols: 150 | Files: 45 | Modules: 8
+
+## internal/api/ (owner: @api-team)
+  ! handler.go
+      $ Server                  c=5  calls=10k/day ★★★
+      # HandleRequest()         c=12 calls=8k/day  ★★★
+```
+
+### `ckb audit`
+
+Audit codebase for risky code based on multiple weighted signals.
+
+```bash
+# Full risk audit
+ckb audit
+
+# Set minimum risk score
+ckb audit --min-score=60
+
+# Focus on specific factor
+ckb audit --factor=complexity
+
+# Get quick wins (high impact, low effort)
+ckb audit --quick-wins
+
+# Limit results
+ckb audit --limit=20
+```
+
+**Flags:**
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--min-score` | 40 | Minimum risk score (0-100) |
+| `--limit` | 50 | Maximum results |
+| `--factor` | all | Focus on specific factor |
+| `--quick-wins` | false | Return only high-impact, low-effort items |
+
+**Risk Factors (weighted):**
+| Factor | Weight | Description |
+|--------|--------|-------------|
+| Complexity | 20% | Cyclomatic/cognitive complexity |
+| Test Coverage | 20% | Lack of test coverage |
+| Bus Factor | 15% | Single-author code |
+| Security | 15% | Handles auth, crypto, PII |
+| Staleness | 10% | Not touched in 6+ months |
+| Error Rate | 10% | Runtime error frequency |
+| Coupling | 5% | High co-change coupling |
+| Churn | 5% | Frequent modifications |
+
+**Output includes:**
+- Risk score per file/symbol
+- Factor breakdown with weights
+- Top contributing factors
+- Remediation suggestions
+- Quick wins (when --quick-wins enabled)
+
 ## Working with Responses
 
 ### Response Structure
@@ -644,4 +808,4 @@ Fix any issues before they impact queries.
 - [[API Reference]] - Detailed API documentation
 - [[Configuration]] - All configuration options, telemetry setup, MODULES.toml format, and ADR workflow
 - [[Architecture]] - How CKB works internally
-- [[MCP Integration]] - AI assistant integration with 54 MCP tools
+- [[MCP Integration]] - AI assistant integration with 58 MCP tools
