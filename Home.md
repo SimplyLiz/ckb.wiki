@@ -1,8 +1,6 @@
 # CKB - Code Knowledge Backend
 
-A language-agnostic codebase comprehension layer that orchestrates multiple code intelligence backends (SCIP, LSP, Git) and provides semantically compressed, LLM-optimized views.
-
-> **Latest:** v6.0 introduces *Architectural Memory* — persistent knowledge about module boundaries, ownership, responsibilities, and design decisions that survives across sessions.
+A language-agnostic codebase comprehension layer that orchestrates multiple code intelligence backends (SCIP, LSP, Git) and provides semantically compressed, LLM-optimized views with persistent architectural understanding.
 
 ## What is CKB?
 
@@ -13,7 +11,7 @@ CKB solves this by providing:
 - **A unified query layer** that abstracts away the complexity of different code intelligence tools
 - **Semantic compression** that delivers exactly what an LLM needs without overwhelming its context window
 - **Stable symbol tracking** that survives refactoring, renames, and code moves
-- **Architectural memory** (v6.0) that maintains persistent knowledge about your codebase structure
+- **Architectural memory** that maintains persistent knowledge about your codebase structure, ownership, and design decisions
 
 ## The Problem CKB Solves
 
@@ -30,6 +28,7 @@ Your codebase has valuable intelligence scattered across:
 - **SCIP indexes** - Precise symbol information, but requires setup
 - **Language servers** - Real-time analysis, but slow for large queries
 - **Git** - History and blame, but no semantic understanding
+- **CODEOWNERS** - Ownership rules, but no integration with code intelligence
 
 Each tool speaks a different language. None of them are optimized for AI consumption.
 
@@ -52,6 +51,7 @@ CKB provides:
 ├── 12 direct callers across 4 modules
 ├── Risk score: HIGH (public API, many dependents)
 ├── Affected modules: auth, api, admin, tests
+├── Code owners: @security-team, @api-team
 └── Suggested drilldowns for deeper analysis
 ```
 
@@ -63,6 +63,7 @@ You: "Show me the architecture of this codebase"
 CKB provides:
 ├── Module dependency graph
 ├── Key symbols per module
+├── Module responsibilities and ownership
 ├── Import/export relationships
 └── Compressed to fit LLM context
 ```
@@ -76,7 +77,20 @@ CKB provides:
 ├── All references (not just text matches)
 ├── Cross-module dependencies
 ├── Test coverage of affected code
+├── Hotspot risk assessment
 └── Breaking change warnings
+```
+
+### For Code Review
+
+```
+You: "Who should review changes to internal/api?"
+
+CKB provides:
+├── Primary owners from CODEOWNERS
+├── Recent contributors from git blame
+├── Related architectural decisions
+└── Historical hotspot trends
 ```
 
 ## Key Features
@@ -117,12 +131,26 @@ Fast responses through intelligent caching:
 
 All caches invalidate automatically when code changes.
 
-### Architectural Memory (v6.0)
+### Architectural Memory
 Persistent knowledge that survives across sessions:
-- **Module registry** - Boundaries, responsibilities, and ownership
-- **Ownership tracking** - CODEOWNERS + git-blame integration
-- **Hotspot trends** - Historical risk tracking with predictions
-- **Decision log** - Architectural Decision Records (ADRs)
+- **Module registry** - Boundaries, responsibilities, and tags from `MODULES.toml` or inference
+- **Ownership tracking** - CODEOWNERS integration + git-blame analysis with time decay
+- **Hotspot trends** - Historical risk tracking with trend analysis and 30-day projections
+- **Decision log** - Architectural Decision Records (ADRs) with full-text search
+
+### Ownership Intelligence
+Know who owns what code:
+- Parse CODEOWNERS files automatically
+- Compute ownership from git blame with time decay
+- Track ownership changes over time
+- Suggest reviewers for pull requests
+
+### Hotspot Detection
+Identify volatile areas before they become problems:
+- Track churn metrics over time
+- Compute composite risk scores (churn + coupling + complexity)
+- Detect trends (increasing/stable/decreasing)
+- Project future hotspot scores
 
 ## Use Cases
 
@@ -131,8 +159,10 @@ Persistent knowledge that survives across sessions:
 | Find all callers | Grep + manual filtering | Precise semantic results |
 | Understand function | Read surrounding files | Structured summary with context |
 | Safe refactoring | Hope for the best | Impact analysis + risk score |
-| Code review | Check changed files only | See downstream effects |
+| Code review | Check changed files only | See downstream effects + owners |
 | Onboarding | Read docs + explore | Query architecture instantly |
+| Find code owner | Search CODEOWNERS manually | Query ownership for any path |
+| Track tech debt | Gut feeling | Hotspot trends with data |
 
 ## Who Should Use CKB?
 
@@ -140,15 +170,16 @@ Persistent knowledge that survives across sessions:
 - **Teams with large codebases** - Navigate complexity efficiently
 - **Anyone doing refactoring** - Understand impact before changing
 - **Code reviewers** - See the full picture of changes
+- **Tech leads** - Track architectural health over time
 
 ## Quick Links
 
-- **[[Quick Start]]** - Step-by-step installation for Windows, macOS, and Linux (beginner-friendly)
+- **[[Quick Start]]** - Step-by-step installation for Windows, macOS, and Linux
 - [[User Guide]] - Getting started, CLI commands, best practices
 - [[API Reference]] - HTTP API documentation
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (25 tools available in v6.0)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (25 tools available)
 - [[Architecture]] - System design and components
-- [[Configuration]] - All configuration options
+- [[Configuration]] - All configuration options including MODULES.toml
 - [[Performance]] - Latency targets and benchmarks
 - [[Contributing]] - Development guidelines
 
@@ -184,9 +215,31 @@ ckb refs "symbol-id"
 # Analyze impact
 ckb impact "symbol-id"
 
-# Start HTTP API
-ckb serve --port 8080
+# Query ownership
+ckb ownership internal/api/handler.go
+
+# View architectural decisions
+ckb decisions
+
+# Start MCP server for AI assistants
+ckb mcp
 ```
+
+## MCP Tools (25 Available)
+
+CKB exposes code intelligence through the Model Context Protocol:
+
+| Category | Tools |
+|----------|-------|
+| **Discovery** | `searchSymbols`, `getSymbol`, `explainSymbol` |
+| **Navigation** | `getCallGraph`, `findReferences`, `traceUsage` |
+| **Understanding** | `explainFile`, `explainPath`, `listKeyConcepts` |
+| **Architecture** | `getArchitecture`, `getModuleOverview`, `getModuleResponsibilities` |
+| **Risk Assessment** | `analyzeImpact`, `getHotspots`, `justifySymbol` |
+| **Change Awareness** | `summarizeDiff`, `recentlyRelevant` |
+| **Ownership** | `getOwnership` |
+| **Decisions** | `recordDecision`, `getDecisions`, `annotateModule` |
+| **System** | `getStatus`, `doctor`, `listEntrypoints`, `refreshArchitecture` |
 
 ## Interfaces
 
