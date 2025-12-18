@@ -1,6 +1,8 @@
-# Federation (v6.2)
+# Federation (v6.3)
 
 Federation enables cross-repository queries and unified visibility across multiple codebases. Transform CKB from a single-repo tool into an organizational code intelligence platform.
+
+> **v6.3 Theme:** Contract-Aware Impact Analysis — cross-repo intelligence through explicit API boundaries
 
 ## What is Federation?
 
@@ -652,13 +654,198 @@ ckb federation add platform --repo-id=api --path=/code/new-location
 - **Local only** - Federation currently works with local filesystem paths only
 - **Schema v6+** - Requires all repos to have CKB schema version 6 or higher
 - **Manual sync** - Index must be explicitly synced (no automatic watching)
-- **No cross-repo symbols** - Symbol navigation stays within a single repo
 - **Top 20 hotspots** - Only top 20 hotspots per repo are indexed
 
-## Future (v6.3+)
+---
 
-- Cross-repo dependency tracking
+## Contract-Aware Impact Analysis (v6.3)
+
+v6.3 adds contract detection and cross-repo dependency tracking through explicit API boundaries. This enables answering questions like "What breaks if I change this shared API?"
+
+### Supported Contract Types
+
+| Type | Extensions | Detection |
+|------|------------|-----------|
+| **proto** | `.proto` | Package, imports, services, messages |
+| **openapi** | `.yaml`, `.json` (with openapi/swagger key) | Version, paths, servers |
+
+### Visibility Classification
+
+Contracts are classified by visibility:
+
+| Visibility | Criteria |
+|------------|----------|
+| **public** | Under `api/`, `proto/`, versioned package (`v1`, `v2`), or has service definitions |
+| **internal** | Under `internal/`, `testdata/`, or package name contains "internal" |
+| **unknown** | No clear signals (treated conservatively as public) |
+
+### Evidence Tiers
+
+Contract dependency edges have confidence tiers:
+
+| Tier | Confidence | Source |
+|------|------------|--------|
+| **Declared (tier 1)** | 1.0 | `buf.yaml` deps, proto imports, generated code (`*.pb.go`, `*.pb.ts`) |
+| **Derived (tier 2)** | 0.7-0.9 | Type-matching heuristics, same package references |
+| **Heuristic (tier 3)** | ≤0.5 | File naming patterns (hidden by default) |
+
+### Contract CLI Commands
+
+#### List Contracts
+
+```bash
+# List all contracts in a federation
+ckb contracts list platform
+
+# Filter by repo
+ckb contracts list platform --repo=api
+
+# Filter by type
+ckb contracts list platform --type=proto
+
+# Filter by visibility
+ckb contracts list platform --visibility=public
+
+# JSON output
+ckb contracts list platform --json
+```
+
+#### Analyze Contract Impact
+
+```bash
+# Analyze impact of changing a contract
+ckb contracts impact platform --repo=api --path=proto/api/v1/user.proto
+
+# Include transitive consumers
+ckb contracts impact platform --repo=api --path=proto/api/v1/user.proto --include-transitive
+
+# Include heuristic (tier 3) edges
+ckb contracts impact platform --repo=api --path=proto/api/v1/user.proto --include-heuristic
+
+# Set max depth for transitive analysis
+ckb contracts impact platform --repo=api --path=proto/api/v1/user.proto --max-depth=5
+```
+
+Output includes:
+- **Contract info** - Type, visibility, path
+- **Direct consumers** - Repos that import/use the contract with evidence tier
+- **Transitive consumers** - Repos reached through contract imports (with depth)
+- **Risk assessment** - low/medium/high with risk factors
+- **Ownership** - Who to contact for approval
+
+#### Get Contract Dependencies
+
+```bash
+# Show what contracts a repo depends on
+ckb contracts deps platform --repo=api --direction=dependencies
+
+# Show what repos consume contracts from this repo
+ckb contracts deps platform --repo=api --direction=consumers
+
+# Show both directions (default)
+ckb contracts deps platform --repo=api --direction=both
+```
+
+#### Manage Edges
+
+```bash
+# Suppress a false positive edge
+ckb contracts suppress platform --edge=123 --reason="Not actually used"
+
+# Verify an edge (increase confidence)
+ckb contracts verify platform --edge=123
+```
+
+#### Contract Statistics
+
+```bash
+# Show contract statistics for a federation
+ckb contracts stats platform
+```
+
+Output:
+```
+Contract Statistics:
+  Total contracts:    45
+    Public:           32
+    Internal:         13
+
+By type:
+  proto        38
+  openapi       7
+
+Dependency edges:
+  Total:              123
+    Declared (tier 1): 89
+    Derived (tier 2):  34
+```
+
+### Risk Assessment
+
+Impact analysis computes risk based on:
+
+| Factor | Risk Impact |
+|--------|-------------|
+| Direct consumers > 5 | High |
+| Direct consumers > 2 | Medium |
+| Transitive consumers present | +1 level |
+| Public visibility | +1 level |
+| Has service definitions | +1 level |
+| Versioned (v1, v2) | Indicates stable API |
+
+### MCP Contract Tools
+
+See [[MCP Integration]] for the 6 new contract tools:
+
+- `listContracts` - List contracts in a federation
+- `analyzeContractImpact` - Analyze impact of changing a contract
+- `getContractDependencies` - Get contract dependencies for a repo
+- `suppressContractEdge` - Suppress false positive edges
+- `verifyContractEdge` - Verify an edge
+- `getContractStats` - Get contract statistics
+
+### Workflow: Before Changing a Shared API
+
+```bash
+# 1. Find the contract
+ckb contracts list platform --repo=api --type=proto
+
+# 2. Analyze impact
+ckb contracts impact platform --repo=api --path=proto/api/v1/user.proto
+
+# 3. Contact owners listed in output
+
+# 4. Make change and re-sync
+ckb federation sync platform
+```
+
+### Proto Import Graph
+
+For protobuf contracts, CKB builds an import graph that enables transitive consumer detection:
+
+```
+api-service/proto/user.proto
+    ↓ imported by
+gateway/proto/gateway.proto
+    ↓ imported by
+web-app/generated/api.ts
+```
+
+When `user.proto` changes, both `gateway` and `web-app` are identified as affected.
+
+---
+
+## Related: Runtime Telemetry (v6.4)
+
+v6.4 adds runtime telemetry integration for observed usage analysis. While not federation-specific, telemetry data can enhance contract impact analysis by showing which contracts are actually called at runtime. See [[Configuration]] for telemetry setup.
+
+---
+
+## Future
+
 - Remote federation (HTTPS endpoints)
 - Team dashboards
 - Automatic sync triggers
-- Symbol resolution across repos
+- GraphQL contract support
+- AsyncAPI contract support
+- Telemetry aggregation across federation

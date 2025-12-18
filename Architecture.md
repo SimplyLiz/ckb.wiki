@@ -2,7 +2,15 @@
 
 ## Overview
 
-CKB (Code Knowledge Backend) is designed as a layered system that abstracts multiple code intelligence backends behind a unified query interface. v6.0 adds an **Architectural Memory** layer for persistent knowledge.
+CKB (Code Knowledge Backend) is designed as a layered system that abstracts multiple code intelligence backends behind a unified query interface. The architecture has evolved through several versions:
+
+- **v6.0** — Architectural Memory (persistent knowledge)
+- **v6.1** — Background Jobs & CI/CD Integration
+- **v6.2** — Federation (cross-repo queries)
+- **v6.2.1** — Daemon Mode (always-on service)
+- **v6.2.2** — Tree-sitter Complexity
+- **v6.3** — Contract-Aware Impact Analysis
+- **v6.4** — Runtime Telemetry
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -30,9 +38,21 @@ CKB (Code Knowledge Backend) is designed as a layered system that abstracts mult
 └─────────────────────────┬───────────────────────────────┘
                           │
 ┌─────────────────────────┼───────────────────────────────┐
+│            Cross-Cutting Concerns (v6.1-v6.4)            │
+│  ┌─────────┐ ┌──────────┐ ┌───────────┐ ┌────────────┐ │
+│  │  Jobs   │ │Federation│ │ Complexity│ │ Telemetry  │ │
+│  │ (v6.1)  │ │  (v6.2)  │ │  (v6.2.2) │ │   (v6.4)   │ │
+│  └─────────┘ └──────────┘ └───────────┘ └────────────┘ │
+│  ┌─────────┐ ┌──────────┐ ┌───────────────────────────┐ │
+│  │ Daemon  │ │Contracts │ │      (v6.2.1 Services)    │ │
+│  │ (v6.2.1)│ │  (v6.3)  │ │ Scheduler│Watcher│Webhooks│ │
+│  └─────────┘ └──────────┘ └───────────────────────────┘ │
+└─────────────────────────┬───────────────────────────────┘
+                          │
+┌─────────────────────────┼───────────────────────────────┐
 │                   Backend Layer                          │
 │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌───────────┐  │
-│  │  SCIP   │  │   LSP   │  │   Git   │  │  (Glean)  │  │
+│  │  SCIP   │  │   LSP   │  │   Git   │  │Tree-sitter│  │
 │  └─────────┘  └─────────┘  └─────────┘  └───────────┘  │
 └─────────────────────────┬───────────────────────────────┘
                           │
@@ -41,9 +61,9 @@ CKB (Code Knowledge Backend) is designed as a layered system that abstracts mult
 │  ┌────────────────┐  ┌────────────────────────────────┐ │
 │  │    SQLite      │  │         Cache Tiers            │ │
 │  │  (Symbols,     │  │  Query │ View │ Negative       │ │
-│  │   Aliases,     │  │  Cache │ Cache│ Cache          │ │
-│  │   Ownership,   │  │                                │ │
-│  │   Decisions)   │  │                                │ │
+│  │   Ownership,   │  │  Cache │ Cache│ Cache          │ │
+│  │   Decisions,   │  │                                │ │
+│  │   Telemetry)   │  │                                │ │
 │  └────────────────┘  └────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -446,3 +466,231 @@ Failed queries are cached to avoid repeated failures:
 1. Add table in `internal/storage/schema.go`
 2. Implement cache methods in `internal/storage/cache.go`
 3. Define invalidation triggers
+
+---
+
+## Cross-Cutting Subsystems (v6.1-v6.4)
+
+### Background Jobs (`internal/jobs/`) — v6.1
+
+Async job execution for long-running operations.
+
+```
+┌─────────────────────────────────────────┐
+│            Job Queue                     │
+│                                         │
+│  States: queued → running → completed   │
+│                    ↓                    │
+│                  failed                 │
+│                                         │
+│  Job Types:                             │
+│  - refresh_architecture                 │
+│  - analyze_impact                       │
+│  - federation_sync                      │
+│  - export                               │
+└─────────────────────────────────────────┘
+```
+
+**Features:**
+- SQLite-backed persistence
+- Progress tracking with percentage
+- Cancellation support
+- Result storage
+
+### Federation (`internal/federation/`) — v6.2
+
+Cross-repository query aggregation.
+
+```
+┌─────────────────────────────────────────┐
+│           Federation                     │
+│                                         │
+│  ~/.ckb/federation/<name>/              │
+│  ├── config.toml   (repo list)          │
+│  └── index.db      (aggregated data)    │
+│                                         │
+│  Indexed Data:                          │
+│  - Modules (top N per repo)             │
+│  - Ownership patterns                   │
+│  - Hotspots (top 20 per repo)           │
+│  - Decisions (all)                      │
+│  - Contracts (v6.3)                     │
+└─────────────────────────────────────────┘
+```
+
+**Staleness Model:**
+- fresh: all repos synced < 24h
+- aging: some repos 1-7 days old
+- stale: some repos 7-30 days old
+- obsolete: some repos > 30 days old
+
+### Daemon Mode (`internal/daemon/`) — v6.2.1
+
+Always-on background service.
+
+```
+┌─────────────────────────────────────────┐
+│           Daemon Process                 │
+│                                         │
+│  ┌───────────┐  ┌───────────────────┐  │
+│  │ HTTP API  │  │    Components     │  │
+│  │ :9120     │  │                   │  │
+│  └───────────┘  │  ┌─────────────┐  │  │
+│                 │  │  Scheduler  │  │  │
+│  Storage:       │  │  (cron/int) │  │  │
+│  ~/.ckb/daemon/ │  ├─────────────┤  │  │
+│  ├── daemon.pid │  │   Watcher   │  │  │
+│  ├── daemon.log │  │  (fsnotify) │  │  │
+│  └── daemon.db  │  ├─────────────┤  │  │
+│                 │  │  Webhooks   │  │  │
+│                 │  │  (outbound) │  │  │
+│                 │  └─────────────┘  │  │
+└─────────────────────────────────────────┘
+```
+
+**Scheduler** (`internal/scheduler/`):
+- Cron expressions: `*/5 * * * *`
+- Interval syntax: `every 30m`, `daily at 02:00`
+- Task types: refresh, federation_sync, cleanup, health_check
+
+**Watcher** (`internal/watcher/`):
+- Monitors `.git/HEAD` and `.git/index`
+- Debounced refresh (default 5s)
+- Configurable ignore patterns
+
+**Webhooks** (`internal/webhooks/`):
+- Formats: JSON, Slack, PagerDuty, Discord
+- HMAC-SHA256 signing
+- Exponential backoff retry (5 attempts)
+- Dead letter queue
+
+### Tree-sitter Complexity (`internal/complexity/`) — v6.2.2
+
+Language-agnostic code complexity metrics.
+
+```
+┌─────────────────────────────────────────┐
+│        Complexity Analysis               │
+│                                         │
+│  Supported: Go, JS, TS, Python,         │
+│             Rust, Java, Kotlin          │
+│                                         │
+│  Metrics:                               │
+│  ┌─────────────────────────────────┐   │
+│  │ Cyclomatic = Σ decision points  │   │
+│  │   (if, for, while, switch,      │   │
+│  │    case, &&, ||, catch, ?:)     │   │
+│  ├─────────────────────────────────┤   │
+│  │ Cognitive = Σ (nesting × cost)  │   │
+│  │   Penalizes deep nesting        │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  Integration: feeds getHotspots risk   │
+└─────────────────────────────────────────┘
+```
+
+### Contract Analysis (`internal/federation/contracts/`) — v6.3
+
+Cross-repo API contract tracking.
+
+```
+┌─────────────────────────────────────────┐
+│        Contract Analysis                 │
+│                                         │
+│  Contract Types:                        │
+│  - proto (.proto files)                 │
+│  - openapi (.yaml/.json with openapi)   │
+│                                         │
+│  Visibility Classification:             │
+│  - public: api/, proto/, versioned      │
+│  - internal: internal/, testdata/       │
+│  - unknown: no clear signals            │
+│                                         │
+│  Evidence Tiers:                        │
+│  ┌────────────────────────────────┐    │
+│  │ Tier 1 (declared): buf.yaml,   │    │
+│  │   proto imports, *.pb.go       │    │
+│  │   Confidence: 1.0              │    │
+│  ├────────────────────────────────┤    │
+│  │ Tier 2 (derived): type match,  │    │
+│  │   package refs                 │    │
+│  │   Confidence: 0.7-0.9          │    │
+│  ├────────────────────────────────┤    │
+│  │ Tier 3 (heuristic): naming     │    │
+│  │   patterns (hidden by default) │    │
+│  │   Confidence: ≤0.5             │    │
+│  └────────────────────────────────┘    │
+│                                         │
+│  Risk Assessment:                       │
+│  - Low: ≤2 consumers, internal         │
+│  - Medium: 3-5 consumers               │
+│  - High: >5 consumers, public, services│
+└─────────────────────────────────────────┘
+```
+
+### Runtime Telemetry (`internal/telemetry/`) — v6.4
+
+Observed usage from production runtime.
+
+```
+┌─────────────────────────────────────────┐
+│        Telemetry Integration             │
+│                                         │
+│  Ingest:                                │
+│  ┌─────────────────────────────────┐   │
+│  │ OTLP (/v1/metrics)              │   │
+│  │ JSON (/api/v1/ingest/json)      │   │
+│  └─────────────────────────────────┘   │
+│             │                           │
+│             ▼                           │
+│  ┌─────────────────────────────────┐   │
+│  │ Symbol Matching                 │   │
+│  │                                 │   │
+│  │ Exact:  file + func + line     │   │
+│  │         → confidence 0.95      │   │
+│  │ Strong: file + func            │   │
+│  │         → confidence 0.85      │   │
+│  │ Weak:   namespace + func       │   │
+│  │         → confidence 0.60      │   │
+│  └─────────────────────────────────┘   │
+│             │                           │
+│             ▼                           │
+│  ┌─────────────────────────────────┐   │
+│  │ Storage (SQLite)                │   │
+│  │ - observed_usage table          │   │
+│  │ - Weekly/monthly buckets        │   │
+│  │ - 365-day retention             │   │
+│  └─────────────────────────────────┘   │
+│             │                           │
+│             ▼                           │
+│  ┌─────────────────────────────────┐   │
+│  │ Coverage Model                  │   │
+│  │                                 │   │
+│  │ attribute: % events w/ attrs   │   │
+│  │ match: % matched to symbols    │   │
+│  │ service: % repos w/ telemetry  │   │
+│  │ overall: weighted average      │   │
+│  │                                 │   │
+│  │ Levels:                        │   │
+│  │ high (≥0.8): full features     │   │
+│  │ medium (≥0.6): with warnings   │   │
+│  │ low (≥0.4): usage only         │   │
+│  │ insufficient (<0.4): disabled  │   │
+│  └─────────────────────────────────┘   │
+└─────────────────────────────────────────┘
+```
+
+**Dead Code Detection:**
+- Requires medium+ coverage
+- Only exact/strong matches
+- Confidence capped at 0.90
+- Configurable exclusions (tests, migrations, scheduled jobs)
+
+**Impact Enrichment:**
+- Adds `observedImpact` to `analyzeImpact`
+- Shows observed callers not found in static analysis
+- Comparison: staticOnly vs observedOnly vs both
+
+**Hotspot Enhancement:**
+- Adds `observedUsage` field to hotspots
+- Usage weight (0.20) in scoring formula

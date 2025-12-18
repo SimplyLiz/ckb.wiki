@@ -1,7 +1,11 @@
-# CKB MCP Integration Guide (v6.2)
+# CKB MCP Integration Guide (v6.4)
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
+> **v6.4 Theme:** Observed Reality — from "maybe used" to "actually used" via runtime telemetry
+> **v6.3 Theme:** Contract-Aware Impact Analysis — cross-repo intelligence through explicit API boundaries
+> **v6.2.2 Theme:** Tree-sitter Complexity — language-agnostic cyclomatic and cognitive complexity metrics
+> **v6.2.1 Theme:** Daemon Mode — always-on service with scheduler, watcher, and webhooks
 > **v6.2 Theme:** Federation — cross-repository queries and unified organizational visibility
 > **v6.1 Theme:** Production-ready architectural memory with background jobs and CI/CD integration
 > **v6.0 Theme:** Architectural Memory — persistent understanding of module boundaries, ownership, and design decisions
@@ -65,14 +69,14 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 Tools are classified by performance budget.
 
 #### Cheap Tools (P95 < 300ms)
-`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos`
+`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos` · `daemonStatus` · `listSchedules` · `runSchedule` · `listWebhooks` · `testWebhook` · `webhookDeliveries` · `getFileComplexity` · `listContracts` · `suppressContractEdge` · `verifyContractEdge` · `getContractStats` · `getTelemetryStatus` · `getObservedUsage`
 
 - Max 1 hop traversal
 - Max 50 results
 - No callgraph expansion or deep git history
 
 #### Heavy Tools (P95 < 2000ms)
-`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync`
+`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync` · `analyzeContractImpact` · `getContractDependencies` · `findDeadCodeCandidates`
 
 - Up to depth 5 traversal
 - Up to 1000 git commits
@@ -184,6 +188,38 @@ Tools are classified by performance budget.
 |------|--------|---------|--------|
 | `summarizePr` | Heavy | PR risk analysis & reviewers | v6.1 ✓ |
 | `getOwnershipDrift` | Heavy | CODEOWNERS vs actual ownership | v6.1 ✓ |
+
+### Daemon Mode (v6.2.1)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `daemonStatus` | Cheap | Daemon health and stats | v6.2.1 ✓ |
+| `listSchedules` | Cheap | List scheduled tasks | v6.2.1 ✓ |
+| `runSchedule` | Cheap | Run a schedule immediately | v6.2.1 ✓ |
+| `listWebhooks` | Cheap | List configured webhooks | v6.2.1 ✓ |
+| `testWebhook` | Cheap | Send test webhook | v6.2.1 ✓ |
+| `webhookDeliveries` | Cheap | Get delivery history | v6.2.1 ✓ |
+
+### Tree-sitter Complexity (v6.2.2)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `getFileComplexity` | Cheap | Cyclomatic/cognitive complexity metrics | v6.2.2 ✓ |
+
+### Contract Analysis (v6.3)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `listContracts` | Cheap | List contracts in federation | v6.3 ✓ |
+| `analyzeContractImpact` | Heavy | Analyze impact of contract changes | v6.3 ✓ |
+| `getContractDependencies` | Heavy | Get contract deps for a repo | v6.3 ✓ |
+| `suppressContractEdge` | Cheap | Suppress false positive edge | v6.3 ✓ |
+| `verifyContractEdge` | Cheap | Verify an edge | v6.3 ✓ |
+| `getContractStats` | Cheap | Contract statistics | v6.3 ✓ |
+
+### Runtime Telemetry (v6.4)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `getTelemetryStatus` | Cheap | Coverage metrics and sync status | v6.4 ✓ |
+| `getObservedUsage` | Cheap | Usage data for a symbol | v6.4 ✓ |
+| `findDeadCodeCandidates` | Heavy | Find symbols with zero runtime calls | v6.4 ✓ |
 
 ---
 
@@ -469,6 +505,36 @@ listFederations() → federationStatus() → federationSearchModules() → feder
 ### Organization-Wide Review (v6.2)
 ```
 federationSearchOwnership() → federationSearchDecisions() → federationSync()
+```
+
+### Daemon Monitoring (v6.2.1)
+```
+daemonStatus() → listSchedules() → listWebhooks() → webhookDeliveries()
+```
+
+### Scheduled Automation (v6.2.1)
+```
+listSchedules() → runSchedule() → listJobs() → getJobStatus()
+```
+
+### Contract Impact Analysis (v6.3)
+```
+listContracts() → analyzeContractImpact() → getContractDependencies() → getContractStats()
+```
+
+### Before Changing Shared API (v6.3)
+```
+listContracts() → analyzeContractImpact() → [contact owners] → federationSync()
+```
+
+### Dead Code Detection (v6.4)
+```
+getTelemetryStatus() → [verify coverage is medium+] → findDeadCodeCandidates() → justifySymbol()
+```
+
+### Understanding Actual Usage (v6.4)
+```
+searchSymbols() → getObservedUsage() → analyzeImpact({ includeTelemetry: true })
 ```
 
 ---
@@ -992,6 +1058,522 @@ Sync federation index from repository data.
 
 ---
 
+## v6.2.1 Daemon Mode Tools
+
+The daemon provides an always-on service for continuous code intelligence. See [[Daemon Mode]] for full documentation.
+
+### daemonStatus
+
+Get daemon health and statistics.
+
+**Budget:** Cheap
+
+```json
+{}
+```
+
+**Output:**
+- `running`: Whether daemon is running
+- `pid`: Process ID (when running)
+- `logFile`: Path to log file
+- `dbFile`: Path to database file
+- `pidFile`: Path to PID file
+- `daemonDir`: Daemon storage directory
+- `hint`: Suggested CLI commands
+
+---
+
+### listSchedules
+
+List scheduled tasks with optional filtering.
+
+**Budget:** Cheap
+
+```json
+{ "taskType": "refresh", "enabled": true, "limit": 20 }
+```
+
+**Parameters:**
+- `taskType`: Filter by task type (refresh, federation_sync, cleanup, health_check)
+- `enabled`: Filter by enabled state
+- `limit`: Max results (default: 20)
+
+**Output:**
+- `schedules`: Array of schedule objects with id, taskType, target, schedule, enabled, nextRun, lastRun
+- `totalCount`: Total number of schedules
+
+---
+
+### runSchedule
+
+Run a scheduled task immediately.
+
+**Budget:** Cheap
+
+```json
+{ "scheduleId": "schedule-abc123" }
+```
+
+**Output:**
+- `success`: Whether the trigger succeeded
+- `scheduleId`: The triggered schedule ID
+- `message`: Status message
+
+---
+
+### listWebhooks
+
+List configured webhooks.
+
+**Budget:** Cheap
+
+```json
+{}
+```
+
+**Output:**
+- `webhooks`: Array of webhook summaries with id, url, events, enabled, deliveriesTotal, deliveriesSuccessful
+- `totalCount`: Total number of webhooks
+
+---
+
+### testWebhook
+
+Send a test event to a webhook.
+
+**Budget:** Cheap
+
+```json
+{ "webhookId": "webhook-abc123" }
+```
+
+**Output:**
+- `success`: Whether the test was queued
+- `webhookId`: The tested webhook ID
+- `message`: Status message
+
+---
+
+### webhookDeliveries
+
+Get delivery history for a webhook.
+
+**Budget:** Cheap
+
+```json
+{ "webhookId": "webhook-abc123", "status": "failed", "limit": 20 }
+```
+
+**Parameters:**
+- `webhookId`: Webhook ID (required)
+- `status`: Filter by status (queued, pending, delivered, failed, dead)
+- `limit`: Max results (default: 20)
+
+**Output:**
+- `deliveries`: Array of delivery objects with id, eventType, status, attempts, lastAttemptAt, lastError
+- `totalCount`: Total number of deliveries
+
+---
+
+## v6.2.2 Tree-sitter Complexity Tool
+
+### getFileComplexity
+
+Get code complexity metrics for a source file using tree-sitter parsing.
+
+**Budget:** Cheap
+
+```json
+{
+  "filePath": "internal/query/engine.go",
+  "includeFunctions": true,
+  "limit": 20,
+  "sortBy": "cyclomatic"
+}
+```
+
+**Parameters:**
+- `filePath`: Path to the source file (required)
+- `includeFunctions`: Include per-function breakdown (default: true)
+- `limit`: Maximum functions to return (default: 20)
+- `sortBy`: Sort by "cyclomatic", "cognitive", or "lines" (default: "cyclomatic")
+
+**Output:**
+- `filePath`: Analyzed file path
+- `language`: Detected language
+- `aggregate`:
+  - `totalCyclomatic`: Sum of all function cyclomatic complexity
+  - `totalCognitive`: Sum of all function cognitive complexity
+  - `averageCyclomatic`: Average per function
+  - `averageCognitive`: Average per function
+  - `maxCyclomatic`: Highest cyclomatic in file
+  - `maxCognitive`: Highest cognitive in file
+  - `functionCount`: Number of functions
+  - `lineCount`: Total lines
+- `functions`: Array of function metrics (sorted by `sortBy`)
+  - `name`: Function name
+  - `line`: Start line
+  - `endLine`: End line
+  - `cyclomatic`: Cyclomatic complexity
+  - `cognitive`: Cognitive complexity
+  - `lines`: Lines of code
+  - `parameters`: Parameter count
+
+**Supported Languages:**
+Go, JavaScript, TypeScript, Python, Rust, Java, Kotlin
+
+**Complexity Types:**
+- **Cyclomatic** — Decision points count (if, for, while, switch, &&, ||)
+- **Cognitive** — Nesting-weighted complexity for maintainability assessment
+
+**Integration:** Complexity metrics feed into `getHotspots` risk scoring.
+
+---
+
+## v6.3 Contract-Aware Impact Analysis Tools
+
+Contract analysis enables cross-repo intelligence through explicit API boundaries. See [[Federation]] for full documentation.
+
+### listContracts
+
+List API contracts (protobuf, OpenAPI) in a federation.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform",
+  "repoId": "api",
+  "contractType": "proto",
+  "visibility": "public"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `repoId`: Filter to contracts from this repo
+- `contractType`: Filter by type (proto, openapi)
+- `visibility`: Filter by visibility (public, internal, unknown)
+
+**Output:**
+- `contracts`: Array of contracts with repoId, path, contractType, visibility, confidence
+- `totalCount`: Total number of contracts
+
+---
+
+### analyzeContractImpact
+
+Analyze the impact of changing an API contract.
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "repoId": "api",
+  "path": "proto/api/v1/user.proto",
+  "includeHeuristic": false,
+  "includeTransitive": true,
+  "maxDepth": 3
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `repoId`: Repository containing the contract (required)
+- `path`: Path to the contract file (required)
+- `includeHeuristic`: Include tier 3 edges (default: false)
+- `includeTransitive`: Include transitive consumers (default: true)
+- `maxDepth`: Max depth for transitive analysis (default: 3)
+
+**Output:**
+- `contract`: Contract details (repoId, path, type, visibility)
+- `directConsumers`: Repos that directly use this contract
+  - `repoId`, `tier`, `evidenceType`, `confidence`, `consumerPaths`
+- `transitiveConsumers`: Repos reached through imports
+  - `repoId`, `viaContract`, `depth`
+- `summary`:
+  - `directRepoCount`: Number of direct consumers
+  - `transitiveRepoCount`: Number of transitive consumers
+  - `riskLevel`: "low" | "medium" | "high"
+  - `riskFactors`: Array of risk reasons
+- `ownership`:
+  - `approvalRequired`: Owners who should approve changes
+
+**Risk Levels:**
+- **Low**: ≤2 direct consumers, internal visibility
+- **Medium**: 3-5 direct consumers
+- **High**: >5 direct consumers, public visibility, has services
+
+---
+
+### getContractDependencies
+
+Get contract dependencies for a repository.
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "repoId": "api",
+  "direction": "both",
+  "includeHeuristic": false
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `repoId`: Repository to analyze (required)
+- `direction`: "dependencies", "consumers", or "both" (default: "both")
+- `includeHeuristic`: Include tier 3 edges (default: false)
+
+**Output:**
+- `dependencies`: Contracts this repo depends on
+  - `contract`: Contract details
+  - `tier`: Evidence tier
+  - `confidence`: Confidence score
+- `consumers`: Repos consuming this repo's contracts
+  - `contract`: Contract details
+  - `consumerRepo`: Consumer details with tier and confidence
+
+---
+
+### suppressContractEdge
+
+Suppress a false positive contract dependency edge.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform",
+  "edgeId": 123,
+  "reason": "Not actually used - legacy import"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `edgeId`: Edge ID to suppress (required)
+- `reason`: Reason for suppression
+
+**Output:**
+- `success`: Whether suppression succeeded
+- `edgeId`: The suppressed edge ID
+
+---
+
+### verifyContractEdge
+
+Verify a contract edge, increasing confidence.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform",
+  "edgeId": 123
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `edgeId`: Edge ID to verify (required)
+
+**Output:**
+- `success`: Whether verification succeeded
+- `edgeId`: The verified edge ID
+
+---
+
+### getContractStats
+
+Get contract statistics for a federation.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+
+**Output:**
+- `totalContracts`: Total number of contracts
+- `publicContracts`: Public contracts count
+- `internalContracts`: Internal contracts count
+- `byType`: Breakdown by contract type (proto, openapi)
+- `totalEdges`: Total dependency edges
+- `declaredEdges`: Tier 1 edge count
+- `derivedEdges`: Tier 2 edge count
+
+---
+
+## v6.4 Runtime Telemetry Tools
+
+Telemetry tools enable confident answers to "is this code actually used?" by integrating runtime observability data.
+
+### getTelemetryStatus
+
+Get telemetry coverage metrics and sync status.
+
+**Budget:** Cheap
+
+```json
+{}
+```
+
+**Output:**
+- `enabled`: Whether telemetry is enabled
+- `lastSync`: Last successful sync timestamp
+- `coverage`:
+  - `attribute`: % of events with file_path, namespace, line_number
+  - `match`: % of events matched to symbols (exact + strong)
+  - `service`: % of repos with telemetry data
+  - `overall`: Combined coverage score
+  - `level`: "high" (≥0.8), "medium" (≥0.6), "low" (≥0.4), "insufficient" (<0.4)
+- `unmappedServices`: Services that couldn't be mapped to repos
+- `warnings`: Coverage warnings and recommendations
+
+---
+
+### getObservedUsage
+
+Get runtime observed usage for a symbol.
+
+**Budget:** Cheap
+
+```json
+{
+  "symbolId": "ckb:repo:sym:abc123",
+  "period": "90d",
+  "includeCallers": true
+}
+```
+
+**Parameters:**
+- `symbolId`: Symbol to query (required)
+- `period`: Time period - "7d", "30d", "90d", or "all" (default: "90d")
+- `includeCallers`: Include caller service breakdown (default: false)
+
+**Output:**
+- `symbolId`: Queried symbol
+- `callCount`: Total calls in period
+- `errorCount`: Errors in period
+- `matchQuality`: "exact" | "strong" | "weak"
+- `matchConfidence`: Confidence score (0.60-0.95)
+- `trend`: "increasing" | "stable" | "decreasing"
+- `callers`: Caller breakdown (if includeCallers: true)
+  - `service`: Calling service name
+  - `callCount`: Calls from this service
+  - `lastSeen`: Last call timestamp
+
+**Match Quality Levels:**
+| Quality | Confidence | Criteria |
+|---------|------------|----------|
+| Exact | 0.95 | file_path + function_name + line_number |
+| Strong | 0.85 | file_path + function_name |
+| Weak | 0.60 | namespace + function_name (no file) |
+
+---
+
+### findDeadCodeCandidates
+
+Find symbols that may be dead code based on observed runtime telemetry.
+
+**Budget:** Heavy
+
+```json
+{
+  "repoId": "my-repo",
+  "minConfidence": 0.7,
+  "limit": 100
+}
+```
+
+**Parameters:**
+- `repoId`: Repository to analyze (optional, defaults to current repo)
+- `minConfidence`: Minimum confidence threshold 0-1 (default: 0.7)
+- `limit`: Max candidates to return (default: 100)
+
+**Output:**
+- `candidates`: Array of dead code candidates
+  - `symbolId`: Symbol identifier
+  - `name`: Symbol name
+  - `filePath`: File location
+  - `staticRefs`: Static reference count
+  - `observedCalls`: Runtime call count (always 0 for candidates)
+  - `matchQuality`: How symbol was matched
+  - `confidence`: Confidence score (capped at 0.90)
+  - `reasons`: Factors affecting confidence
+- `summary`:
+  - `totalAnalyzed`: Symbols analyzed
+  - `candidateCount`: Dead code candidates found
+  - `coverageLevel`: Telemetry coverage level
+  - `observationDays`: Days of telemetry data
+- `coverage`: Coverage details
+- `limitations`: Analysis limitations
+
+**Confidence Factors:**
+- Base: exact (0.90), strong (0.80)
+- Coverage adjustment: medium (-0.05), low (N/A - disabled)
+- High static refs: -0.05
+- Short observation: -0.10 (< 90 days)
+- Sampling detected: -0.15
+
+**Requirements:**
+- Coverage level must be "medium" or higher
+- Only exact/strong matches are considered
+- Minimum observation period applies
+
+**Exclusions (configurable):**
+- Test files (`**/test/**`)
+- Migrations (`**/migrations/**`)
+- Functions matching patterns (`*Migration*`, `Test*`, `*Scheduled*`)
+
+---
+
+### Enhanced analyzeImpact (v6.4)
+
+The `analyzeImpact` tool now accepts an optional `includeTelemetry` parameter.
+
+**Additional Parameters:**
+- `includeTelemetry`: Include observed callers in analysis (default: true)
+- `telemetryPeriod`: Time period for telemetry data - "7d", "30d", "90d", or "all" (default: "90d")
+
+**Additional Output (when telemetry enabled and coverage is medium+):**
+- `observedImpact`:
+  - `observedCallers`: Services that call this symbol
+    - `service`: Service name
+    - `repoId`: Mapped repository
+    - `callCount`: Call volume
+    - `lastSeen`: Last call timestamp
+  - `comparison`:
+    - `staticOnly`: Consumers found only via static analysis
+    - `observedOnly`: Callers found only via telemetry
+    - `both`: Present in both static and observed
+  - `coverageContext`: Coverage level and warnings
+
+---
+
+### Enhanced getHotspots (v6.4)
+
+The `getHotspots` tool now includes observed usage data when telemetry is enabled.
+
+**Additional Output:**
+- `hotspots[].observedUsage` (when telemetry enabled):
+  - `callCount90d`: Calls in last 90 days
+  - `trend`: "increasing" | "stable" | "decreasing"
+  - `matchQuality`: "exact" | "strong" | "weak" | "unmatched"
+
+The hotspot scoring formula now includes a usage weight (0.20) when telemetry data is available.
+
+---
+
 ## Implementation Status
 
 ### v5.1 ✓
@@ -1035,7 +1617,51 @@ All v6.2 tools are implemented:
 
 **Cross-Repo Queries:** `federationSearchModules`, `federationSearchOwnership`, `federationGetHotspots`, `federationSearchDecisions`
 
-**Total: 38 MCP tools available**
+### v6.2.1 ✓ (Complete - Daemon Mode)
+All v6.2.1 tools are implemented:
+
+**Daemon Status:** `daemonStatus`
+
+**Scheduler:** `listSchedules`, `runSchedule`
+
+**Webhooks:** `listWebhooks`, `testWebhook`, `webhookDeliveries`
+
+### v6.2.2 ✓ (Complete - Tree-sitter Complexity)
+Language-agnostic complexity metrics via `getFileComplexity` tool:
+
+**Supported Languages:** Go, JavaScript, TypeScript (+ TSX), Python, Rust, Java, Kotlin
+
+**Metrics:**
+- Cyclomatic complexity — decision points analysis
+- Cognitive complexity — nesting-weighted for maintainability
+
+**Integration:** Complexity feeds into `getHotspots` risk scores
+
+### v6.3 ✓ (Complete - Contract-Aware Impact Analysis)
+All v6.3 tools are implemented:
+
+**Contract Detection:** `listContracts`
+
+**Impact Analysis:** `analyzeContractImpact`, `getContractDependencies`
+
+**Edge Management:** `suppressContractEdge`, `verifyContractEdge`
+
+**Statistics:** `getContractStats`
+
+### v6.4 ✓ (Complete - Runtime Telemetry)
+All v6.4 tools are implemented:
+
+**Telemetry Status:** `getTelemetryStatus`
+
+**Usage Display:** `getObservedUsage`
+
+**Dead Code Detection:** `findDeadCodeCandidates`
+
+**Enhanced Tools:**
+- `analyzeImpact` - Now includes `includeTelemetry` parameter for observed callers
+- `getHotspots` - Now includes `observedUsage` field when telemetry is enabled
+
+**Total: 54 MCP tools available**
 
 ---
 

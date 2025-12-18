@@ -2,6 +2,8 @@
 
 A language-agnostic codebase comprehension layer that orchestrates multiple code intelligence backends (SCIP, LSP, Git) and provides semantically compressed, LLM-optimized views with persistent architectural understanding.
 
+> **v6.4 Theme:** Observed Reality — from "maybe used" to "actually used" via runtime telemetry
+
 ## What is CKB?
 
 CKB (Code Knowledge Backend) is the missing link between your codebase and AI assistants. While AI coding tools like Claude, Cursor, and GitHub Copilot are powerful, they struggle with large codebases because they lack deep structural understanding of your code.
@@ -158,6 +160,40 @@ Cross-repository queries and unified visibility:
 - **Stable identity** - UUID-based repo identity survives renames
 - **Staleness propagation** - Federation freshness reflects weakest link
 
+### Daemon Mode (v6.2.1)
+Always-on service for continuous code intelligence:
+- **Background daemon** - Long-running process with HTTP API on port 9120
+- **Job queue** - Async operations with progress tracking and cancellation
+- **Scheduler** - Cron and interval expressions for automated refresh
+- **File watcher** - Git change detection with debounced refresh
+- **Webhooks** - Outbound notifications to Slack, PagerDuty, Discord with retry logic
+
+### Tree-sitter Complexity (v6.2.2)
+Language-agnostic complexity metrics via tree-sitter:
+- **Multi-language support** - Go, JavaScript, TypeScript, Python, Rust, Java, Kotlin
+- **Cyclomatic complexity** - Decision points analysis (if, for, while, switch, &&, ||)
+- **Cognitive complexity** - Nesting-weighted complexity for maintainability assessment
+- **Hotspot integration** - Complexity metrics feed into hotspot risk scores
+
+### Contract-Aware Impact Analysis (v6.3)
+Cross-repo intelligence through explicit API boundaries:
+- **Contract detection** - Automatic discovery of protobuf (`.proto`) and OpenAPI specs
+- **Visibility classification** - Public, internal, or unknown based on paths and metadata
+- **Consumer detection** - Three evidence tiers (declared, derived, heuristic)
+- **Impact analysis** - "What breaks if I change this shared API?"
+- **Risk assessment** - Low/medium/high risk with detailed factors
+- **Transitive analysis** - Follow proto import graphs across repos
+
+### Runtime Telemetry (v6.4)
+Observed reality through OpenTelemetry integration:
+- **OTLP ingest** - Accept metrics from OpenTelemetry Collector
+- **Symbol matching** - Map telemetry to code symbols (exact, strong, weak quality levels)
+- **Coverage tracking** - Know how much of your code is observed
+- **Usage display** - See actual call counts for any symbol
+- **Dead code detection** - Find symbols with zero runtime calls
+- **Blended confidence** - Combine static analysis with observed reality
+- **Impact enrichment** - Add observed callers to impact analysis
+
 ### Ownership Intelligence
 Know who owns what code:
 - Parse CODEOWNERS files automatically
@@ -198,10 +234,11 @@ Identify volatile areas before they become problems:
 - **[[Prompt Cookbook]]** - Real prompts for real problems (start here if you're new!)
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
-- [[Federation]] - Cross-repository queries and unified visibility (v6.2)
+- [[Federation]] - Cross-repository queries, contract analysis, and unified visibility (v6.3)
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (38 tools available)
+- [[Daemon Mode]] - Always-on service with scheduler, watcher, and webhooks (v6.2.1)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (54 tools available)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
 - [[Performance]] - Latency targets and benchmarks
@@ -249,7 +286,7 @@ ckb decisions
 ckb mcp
 ```
 
-## MCP Tools (38 Available)
+## MCP Tools (54 Available)
 
 CKB exposes code intelligence through the Model Context Protocol:
 
@@ -310,6 +347,38 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `federationGetHotspots` | Merged hotspots across repos |
 | `federationSearchDecisions` | Cross-repo decision search |
 | `federationSync` | Sync federation index |
+
+### v6.2.1 — Daemon Mode
+| Tool | Purpose |
+|------|---------|
+| `daemonStatus` | Daemon health and stats |
+| `listSchedules` | List scheduled tasks |
+| `runSchedule` | Run a schedule immediately |
+| `listWebhooks` | List configured webhooks |
+| `testWebhook` | Send test webhook |
+| `webhookDeliveries` | Get delivery history |
+
+### v6.2.2 — Tree-sitter Complexity
+| Tool | Purpose |
+|------|---------|
+| `getFileComplexity` | Cyclomatic/cognitive complexity metrics |
+
+### v6.3 — Contract-Aware Impact Analysis
+| Tool | Purpose |
+|------|---------|
+| `listContracts` | List contracts in federation |
+| `analyzeContractImpact` | Analyze impact of contract changes |
+| `getContractDependencies` | Get contract deps for a repo |
+| `suppressContractEdge` | Suppress false positive edge |
+| `verifyContractEdge` | Verify an edge |
+| `getContractStats` | Contract statistics |
+
+### v6.4 — Runtime Telemetry
+| Tool | Purpose |
+|------|---------|
+| `getTelemetryStatus` | Coverage metrics and sync status |
+| `getObservedUsage` | Observed usage data for a symbol |
+| `findDeadCodeCandidates` | Find symbols with zero runtime calls |
 
 ## Interfaces
 

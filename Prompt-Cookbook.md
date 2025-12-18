@@ -24,6 +24,10 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Codebase Improvement Audit](#codebase-improvement-audit) — Get a prioritized cleanup report
 - [CI/CD PR Analysis](#cicd-pr-analysis) — Automated PR risk and reviewer suggestions (v6.1)
 - [Ownership Drift Check](#ownership-drift-check) — CODEOWNERS accuracy audit (v6.1)
+- [Cross-Repo Search](#cross-repo-search) — Federation queries (v6.2)
+- [Contract Impact Analysis](#contract-impact-analysis) — API change impact (v6.3)
+- [Dead Code with Telemetry](#dead-code-with-telemetry) — Observed usage analysis (v6.4)
+- [Runtime Usage Check](#runtime-usage-check) — Is this actually called? (v6.4)
 
 ### Workflow Sequences
 - [New Codebase Ramp-Up](#new-codebase-ramp-up) — First day orientation
@@ -71,6 +75,10 @@ Without CKB, your AI assistant is guessing. It searches for text patterns, reads
 | Analyze a PR in CI | "Summarize this PR with risk assessment and suggested reviewers" |
 | Check CODEOWNERS accuracy | "Show ownership drift—where CODEOWNERS doesn't match reality" |
 | Run long analysis in background | "Refresh the architecture model asynchronously" |
+| Search across all repos | "Search for auth modules across the platform federation" |
+| Check API change impact | "What breaks if I change the user.proto contract?" |
+| Find dead code (telemetry) | "Find dead code candidates using runtime telemetry" |
+| Check if code is called | "Is ProcessPayment actually called in production?" |
 
 ---
 
@@ -919,6 +927,366 @@ Summary:
 
 ---
 
+## Cross-Repo Search
+
+### When to use
+- Searching for modules across multiple repositories
+- Finding who owns similar code across the organization
+- Looking for patterns or implementations across microservices
+- Understanding organization-wide architecture
+
+### Prompts
+
+**Search modules across repos:**
+```
+Search for authentication modules across the platform federation
+```
+
+**Find ownership patterns:**
+```
+Who owns API code across all repositories in the platform federation?
+```
+
+**Get org-wide hotspots:**
+```
+Show me the hottest files across all repos in our federation. What's volatile organization-wide?
+```
+
+**Search decisions:**
+```
+Find all architectural decisions about caching across the platform federation
+```
+
+### What to expect
+
+```
+Cross-Repo Module Search: "auth"
+Federation: platform
+
+Found 4 modules across 3 repositories:
+
+  api-service/internal/auth
+  ├── Responsibility: JWT validation and session management
+  ├── Owner: @security-team
+  └── Last sync: 2 hours ago
+
+  user-service/internal/auth
+  ├── Responsibility: User authentication and password handling
+  ├── Owner: @security-team
+  └── Last sync: 2 hours ago
+
+  gateway/pkg/auth
+  ├── Responsibility: OAuth2 client implementation
+  ├── Owner: @platform-team
+  └── Last sync: 1 day ago
+
+  admin/internal/auth
+  ├── Responsibility: Admin-specific auth middleware
+  ├── Owner: @admin-team
+  └── Last sync: 3 hours ago
+
+Staleness: fresh (all repos synced within 24h)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Federation not found | "List available federations" |
+| Stale results | "Sync the platform federation" |
+| Too many results | Filter by repo: "Search auth in api-service and user-service only" |
+| Missing repos | Check federation config: "Show repos in platform federation" |
+
+### Follow-up prompts
+- "Compare the auth modules—what's different between api-service and user-service?"
+- "Who's the common owner across auth code?"
+- "Are there any shared contracts between these auth modules?"
+
+---
+
+## Contract Impact Analysis
+
+### When to use
+- Before changing a shared protobuf or OpenAPI contract
+- Understanding who consumes your API
+- Assessing risk of breaking changes
+- Planning API versioning or deprecation
+
+### Prompts
+
+**Analyze contract impact:**
+```
+What breaks if I change the user.proto contract in api-service?
+```
+
+**List contracts:**
+```
+Show me all public API contracts in the platform federation
+```
+
+**Check dependencies:**
+```
+What contracts does the gateway service depend on? What depends on gateway's contracts?
+```
+
+**Before making changes:**
+```
+I need to add a required field to OrderRequest in proto/api/v1/order.proto.
+1. Who consumes this contract?
+2. What's the risk level?
+3. Who should I notify?
+```
+
+### What to expect
+
+```
+Contract Impact Analysis
+
+Contract: api-service/proto/api/v1/user.proto
+Type: proto
+Visibility: public (versioned, has services)
+
+Direct Consumers (3):
+  ┌─────────────────────────────────────────────────────────┐
+  │ gateway                                                  │
+  │ ├── Evidence: proto import in gateway/proto/deps.proto  │
+  │ ├── Tier: declared (confidence: 1.0)                    │
+  │ └── Owner: @platform-team                               │
+  ├─────────────────────────────────────────────────────────┤
+  │ web-app                                                  │
+  │ ├── Evidence: generated types in web-app/src/api/user.ts│
+  │ ├── Tier: declared (confidence: 1.0)                    │
+  │ └── Owner: @frontend-team                               │
+  ├─────────────────────────────────────────────────────────┤
+  │ mobile-app                                               │
+  │ ├── Evidence: type reference in mobile/lib/api.dart     │
+  │ ├── Tier: derived (confidence: 0.85)                    │
+  │ └── Owner: @mobile-team                                 │
+  └─────────────────────────────────────────────────────────┘
+
+Transitive Consumers (1):
+  - analytics (via gateway, depth: 2)
+
+Risk Assessment: HIGH
+Risk Factors:
+  ⚠️ Public contract with 3 direct consumers
+  ⚠️ Has service definitions (UserService)
+  ⚠️ Versioned API (v1) - breaking changes need v2
+
+Approval Required From:
+  - @platform-team (gateway owner)
+  - @frontend-team (web-app owner)
+  - @mobile-team (mobile-app owner)
+
+Recommended Actions:
+  1. Create v2 of the proto if making breaking changes
+  2. Notify all consumer owners before merge
+  3. Coordinate deployment order: api-service first, then consumers
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Contract not found | "List all contracts in api-service" |
+| Missing consumers | "Include heuristic matches for user.proto" |
+| Need more depth | "Show transitive consumers with depth 4" |
+| Wrong visibility | Visibility is inferred—check path conventions |
+
+### Follow-up prompts
+- "Show me the proto import graph for user.proto"
+- "What other contracts does gateway consume?"
+- "Are there any architectural decisions about API versioning?"
+
+---
+
+## Dead Code with Telemetry
+
+### When to use
+- You have runtime telemetry enabled and want high-confidence dead code detection
+- Cleaning up code with actual production usage data
+- Verifying static analysis with observed behavior
+- Finding code that exists but is never called at runtime
+
+### Prompts
+
+**Find dead code candidates:**
+```
+Find dead code candidates using runtime telemetry. Show me functions with zero calls in the last 90 days.
+```
+
+**Check telemetry coverage first:**
+```
+What's our telemetry coverage? Is it good enough for dead code detection?
+```
+
+**Scoped dead code search:**
+```
+Find dead code in internal/legacy using telemetry. What's never called?
+```
+
+**High confidence only:**
+```
+Show me dead code candidates with confidence above 0.8
+```
+
+### What to expect
+
+```
+Dead Code Analysis (Telemetry-Enhanced)
+
+Coverage Status:
+  Overall: 76% (medium)
+  Attribute Coverage: 85%
+  Match Quality: 72%
+  ✓ Coverage sufficient for dead code detection
+
+Dead Code Candidates (3 found):
+
+  ┌─────────────────────────────────────────────────────────┐
+  │ LegacyExporter.Export                                   │
+  │ File: internal/export/v1.go:42                          │
+  │ Static References: 3                                    │
+  │ Observed Calls (90d): 0                                 │
+  │ Match Quality: exact                                    │
+  │ Confidence: 0.87                                        │
+  │ Reasons:                                                │
+  │   ✓ 90+ days observation period                        │
+  │   ✓ Exact telemetry match                              │
+  │   ⚠️ Has static references (test files)                │
+  └─────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────┐
+  │ ValidateV1Request                                       │
+  │ File: internal/api/validate_legacy.go:23                │
+  │ Static References: 1                                    │
+  │ Observed Calls (90d): 0                                 │
+  │ Match Quality: strong                                   │
+  │ Confidence: 0.82                                        │
+  │ Reasons:                                                │
+  │   ✓ 90+ days observation                               │
+  │   ✓ Strong telemetry match                             │
+  │   ✓ Low static reference count                         │
+  └─────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────┐
+  │ FormatOutputV2                                          │
+  │ File: internal/format/output.go:89                      │
+  │ Static References: 5                                    │
+  │ Observed Calls (90d): 0                                 │
+  │ Match Quality: exact                                    │
+  │ Confidence: 0.78                                        │
+  │ Reasons:                                                │
+  │   ✓ 90+ days observation                               │
+  │   ⚠️ Multiple static references                        │
+  │   ⚠️ Sampling may miss low-traffic paths               │
+  └─────────────────────────────────────────────────────────┘
+
+Summary:
+  Analyzed: 1,247 symbols
+  Candidates: 3
+  Observation Period: 120 days
+
+Limitations:
+  - Scheduled jobs may not emit telemetry
+  - Sampling rate: ~10% (low-traffic functions may be missed)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Coverage too low | "What services are unmapped? How do I improve coverage?" |
+| Too many candidates | Raise threshold: "Find dead code with confidence above 0.85" |
+| False positives | Check exclusions: tests, migrations, scheduled jobs should be excluded |
+| No telemetry data | Enable telemetry first—see Configuration guide |
+
+### Follow-up prompts
+- "For LegacyExporter.Export, show me the static references—are they just tests?"
+- "Justify LegacyExporter.Export—should I keep or remove it?"
+- "What replaced LegacyExporter? Is there a V2?"
+
+---
+
+## Runtime Usage Check
+
+### When to use
+- You want to know if a function is actually called in production
+- Validating that a feature is being used
+- Checking call volume before deprecation
+- Understanding which services call a function
+
+### Prompts
+
+**Check if code is used:**
+```
+Is ProcessPayment actually called in production? How often?
+```
+
+**Get usage with callers:**
+```
+Show me runtime usage for UserService.Authenticate. Who's calling it?
+```
+
+**Check before deprecation:**
+```
+I want to deprecate the V1 API. Show me runtime usage for all V1 endpoints.
+```
+
+**Trend analysis:**
+```
+Is usage of LegacyHandler increasing or decreasing?
+```
+
+### What to expect
+
+```
+Runtime Usage: ProcessPayment
+Symbol: ckb:payments:sym:abc123
+
+Observed Calls (90 days): 145,230
+Error Count: 23 (0.02%)
+Match Quality: exact (confidence: 0.95)
+Trend: stable
+
+Callers:
+  ┌────────────────────────────────────────────────┐
+  │ Service          │ Calls    │ Last Seen       │
+  ├──────────────────┼──────────┼─────────────────┤
+  │ api-gateway      │ 98,450   │ 2 minutes ago   │
+  │ checkout-service │ 42,100   │ 5 minutes ago   │
+  │ retry-worker     │ 4,680    │ 1 hour ago      │
+  └────────────────────────────────────────────────┘
+
+Usage Pattern:
+  - Peak hours: 10am-2pm, 6pm-9pm
+  - Weekend drop: ~40%
+  - Consistent daily pattern
+
+Static vs Observed:
+  Static callers found: 5
+  Observed callers: 3
+  Discrepancy: 2 callers in static analysis not seen at runtime
+    - test_payment_handler (test file)
+    - benchmark_payment (benchmark file)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| No usage data | Check telemetry status: "Is telemetry enabled and receiving data?" |
+| Low confidence | Match might be weak—check symbol path and function name |
+| Missing callers | Caller tracking may be disabled—check privacy settings |
+| Trend unclear | Extend period: "Show usage over last 90 days" |
+
+### Follow-up prompts
+- "Why are there 2 callers in static analysis but not in runtime?"
+- "Compare ProcessPayment usage this month vs last month"
+- "What's the error rate trend for ProcessPayment?"
+
+---
+
 ## Workflow Sequences
 
 These are the recommended tool sequences for common tasks. You can ask for these explicitly or let CKB chain them automatically.
@@ -1113,6 +1481,85 @@ Refresh the architecture model in the background. I'll check status as it runs.
 
 ---
 
+### Cross-Repo Investigation (v6.2)
+
+**The sequence:**
+```
+listFederations → federationSearchModules → federationSearchOwnership → federationGetHotspots
+```
+
+**As a prompt:**
+```
+I need to understand auth across all our services:
+1. List available federations
+2. Search for auth modules across repos
+3. Who owns auth code organization-wide?
+4. Are there any auth-related hotspots?
+```
+
+**What you'll learn:** Organization-wide view of a capability.
+
+---
+
+### Before Changing a Contract (v6.3)
+
+**The sequence:**
+```
+listContracts → analyzeContractImpact → getContractDependencies → getOwnership
+```
+
+**As a prompt:**
+```
+I need to change proto/api/v1/user.proto:
+1. List related contracts
+2. Who consumes this contract?
+3. What's the risk level?
+4. Who should approve this change?
+```
+
+**What you'll learn:** Consumer impact, risk assessment, required approvals.
+
+---
+
+### Telemetry-Enhanced Dead Code (v6.4)
+
+**The sequence:**
+```
+getTelemetryStatus → findDeadCodeCandidates → justifySymbol → getObservedUsage
+```
+
+**As a prompt:**
+```
+Help me clean up dead code with confidence:
+1. Check telemetry coverage
+2. Find dead code candidates
+3. For each candidate, justify keep/remove
+4. Show me the observed usage to confirm
+```
+
+**What you'll learn:** High-confidence dead code with production evidence.
+
+---
+
+### Blended Impact Analysis (v6.4)
+
+**The sequence:**
+```
+searchSymbols → analyzeImpact (with telemetry) → getObservedUsage
+```
+
+**As a prompt:**
+```
+I want to change ProcessPayment:
+1. Find the symbol
+2. Analyze impact including observed callers from telemetry
+3. Show me actual runtime usage
+```
+
+**What you'll learn:** Both static and runtime callers, with comparison.
+
+---
+
 ## More Recipes
 
 ### "Who should I ask about this code?"
@@ -1165,6 +1612,52 @@ I'm seeing an error in ProcessPayment. Trace how it's called and show me the rel
 
 ```
 The UserService.Authenticate is failing. What does it depend on?
+```
+
+### "What's happening across all our repos?" (v6.2)
+
+```
+Search for database connection modules across the platform federation
+```
+
+```
+Show me hotspots across all repos—where is the org-wide tech debt?
+```
+
+```
+Find all ADRs about authentication across all repositories
+```
+
+### "Is my API change safe?" (v6.3)
+
+```
+What breaks if I change the order.proto contract?
+```
+
+```
+List all consumers of the UserService proto—direct and transitive
+```
+
+```
+Show me contract statistics for our federation—how many public vs internal APIs?
+```
+
+### "Is this code actually used?" (v6.4)
+
+```
+Check telemetry status—do we have enough coverage for dead code detection?
+```
+
+```
+Show me runtime usage for LegacyHandler over the last 90 days
+```
+
+```
+Find all functions with zero runtime calls but static references—potential dead code
+```
+
+```
+Compare static callers vs observed callers for ProcessPayment—who's really calling it?
 ```
 
 ---

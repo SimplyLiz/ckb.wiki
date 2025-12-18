@@ -350,6 +350,180 @@ ckb federation delete platform --force
 - `repos` - List repositories
 - `sync` - Sync federation index
 
+### `ckb daemon`
+
+Manage the CKB daemon for always-on code intelligence. See [[Daemon Mode]] for full documentation.
+
+```bash
+# Start the daemon
+ckb daemon start [--port=9120] [--bind=localhost] [--foreground]
+
+# Stop the daemon
+ckb daemon stop
+
+# Restart the daemon
+ckb daemon restart
+
+# Check daemon status
+ckb daemon status
+
+# View logs
+ckb daemon logs [--follow] [--lines=100]
+```
+
+**Subcommands:**
+- `start` - Start the daemon process
+- `stop` - Stop the daemon gracefully
+- `restart` - Stop and start the daemon
+- `status` - Show daemon status and statistics
+- `logs` - View daemon log output
+
+### `ckb daemon schedule`
+
+Manage scheduled tasks:
+
+```bash
+# List all schedules
+ckb daemon schedule list
+
+# Run a schedule immediately
+ckb daemon schedule run <schedule-id>
+
+# Enable/disable a schedule
+ckb daemon schedule enable <schedule-id>
+ckb daemon schedule disable <schedule-id>
+```
+
+### `ckb webhooks`
+
+Manage webhook notifications:
+
+```bash
+# List configured webhooks
+ckb webhooks list
+
+# Test a webhook
+ckb webhooks test <webhook-id>
+
+# View delivery history
+ckb webhooks deliveries <webhook-id> [--status=failed]
+
+# Retry failed deliveries
+ckb webhooks retry <webhook-id>
+
+# View dead letter queue
+ckb webhooks dead-letter <webhook-id>
+```
+
+### `ckb contracts`
+
+Manage and analyze API contracts across federations. See [[Federation]] for full documentation.
+
+```bash
+# List all contracts in a federation
+ckb contracts list platform
+
+# Filter by repo, type, or visibility
+ckb contracts list platform --repo=api --type=proto --visibility=public
+
+# Analyze impact of changing a contract
+ckb contracts impact platform --repo=api --path=proto/api/v1/user.proto
+
+# Include transitive consumers and heuristic edges
+ckb contracts impact platform --repo=api --path=proto/api/v1/user.proto --include-transitive --include-heuristic
+
+# Get contract dependencies for a repo
+ckb contracts deps platform --repo=api --direction=dependencies
+ckb contracts deps platform --repo=api --direction=consumers
+ckb contracts deps platform --repo=api --direction=both
+
+# Show contract statistics
+ckb contracts stats platform
+
+# Suppress a false positive edge
+ckb contracts suppress platform --edge=123 --reason="Not actually used"
+
+# Verify an edge (increase confidence)
+ckb contracts verify platform --edge=123
+```
+
+**Subcommands:**
+- `list` - List API contracts in a federation
+- `impact` - Analyze impact of changing a contract
+- `deps` - Get contract dependencies for a repository
+- `stats` - Show contract statistics
+- `suppress` - Suppress a false positive contract edge
+- `verify` - Verify a contract edge
+
+**Supported Contract Types:**
+- `proto` - Protocol Buffers (`.proto` files)
+- `openapi` - OpenAPI/Swagger specifications (`.yaml`, `.json`)
+
+### `ckb telemetry`
+
+Manage and query runtime telemetry data. See [[Configuration]] for telemetry setup.
+
+```bash
+# Check telemetry status and coverage
+ckb telemetry status
+
+# View observed usage for a symbol
+ckb telemetry usage --repo=my-repo --symbol="internal/api/handler.go:HandleRequest"
+
+# List services that couldn't be mapped to repos
+ckb telemetry unmapped
+
+# Test how a service name maps to a repo
+ckb telemetry test-map "my-service-name"
+```
+
+**Subcommands:**
+- `status` - Show telemetry status and coverage metrics
+- `usage` - Show observed usage for a specific symbol
+- `unmapped` - List unmapped services
+- `test-map` - Test service → repo mapping
+
+**Coverage Levels:**
+| Level | Score | Feature Access |
+|-------|-------|----------------|
+| High | ≥ 0.80 | Full: dead code, impact enrichment, usage display |
+| Medium | ≥ 0.60 | Partial: usage display, impact enrichment (with warnings) |
+| Low | ≥ 0.40 | Limited: usage display only (with caveats) |
+| Insufficient | < 0.40 | None: telemetry features disabled |
+
+### `ckb dead-code`
+
+Find potential dead code using runtime telemetry. Requires telemetry to be enabled with medium+ coverage.
+
+```bash
+# Find dead code candidates in current repo
+ckb dead-code
+
+# Find dead code with higher confidence threshold
+ckb dead-code --min-confidence=0.8
+
+# Find dead code in a specific repo
+ckb dead-code --repo=my-repo
+
+# Limit results
+ckb dead-code --limit=50
+```
+
+**Flags:**
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--repo` | current | Repository ID to analyze |
+| `--min-confidence` | 0.7 | Minimum confidence threshold (0-1) |
+| `--limit` | 100 | Maximum candidates to return |
+
+**Output includes:**
+- Symbol name and file path
+- Static reference count
+- Confidence score (capped at 0.90)
+- Coverage context
+
+**Important:** Dead code detection is advisory. Always verify before deleting code. See [[Configuration]] for exclusion patterns.
+
 ## Working with Responses
 
 ### Response Structure
@@ -465,7 +639,9 @@ Fix any issues before they impact queries.
 
 ## Next Steps
 
-- [[Federation]] - Cross-repository queries and unified visibility
+- [[Daemon Mode]] - Always-on service with scheduler, watcher, and webhooks
+- [[Federation]] - Cross-repository queries, contract analysis, and unified visibility
 - [[API Reference]] - Detailed API documentation
-- [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
+- [[Configuration]] - All configuration options, telemetry setup, MODULES.toml format, and ADR workflow
 - [[Architecture]] - How CKB works internally
+- [[MCP Integration]] - AI assistant integration with 54 MCP tools

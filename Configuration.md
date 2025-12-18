@@ -430,6 +430,207 @@ Logging configuration.
 
 ---
 
+### telemetry (v6.4)
+
+Runtime telemetry integration for observed usage and dead code detection.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | bool | false | Enable telemetry features |
+| `service_map` | object | {} | Static service name → repo ID mapping |
+| `service_patterns` | array | [] | Regex patterns for service mapping |
+| `aggregation` | object | {...} | Aggregation settings |
+| `dead_code` | object | {...} | Dead code detection settings |
+| `privacy` | object | {...} | Privacy settings |
+
+#### Service Map
+
+Maps `service.name` from telemetry to repository IDs:
+
+```json
+{
+  "telemetry": {
+    "enabled": true,
+    "service_map": {
+      "api-gateway": "repo-api",
+      "user-service": "repo-users",
+      "payment-service": "repo-payments"
+    }
+  }
+}
+```
+
+#### Service Patterns
+
+Regex patterns for services that follow naming conventions:
+
+```json
+{
+  "telemetry": {
+    "service_patterns": [
+      {
+        "pattern": "^order-.*$",
+        "repo": "repo-orders"
+      },
+      {
+        "pattern": "^inventory-.*$",
+        "repo": "repo-inventory"
+      }
+    ]
+  }
+}
+```
+
+**Resolution Order:**
+1. Exact match in `service_map`
+2. Pattern match in `service_patterns` (first match wins)
+3. Payload override via `ckb_repo_id` attribute in telemetry
+4. Unmapped — logged for review
+
+#### Aggregation Settings
+
+Control how telemetry data is stored:
+
+```json
+{
+  "telemetry": {
+    "aggregation": {
+      "bucket_size": "weekly",
+      "retention_days": 365,
+      "min_calls_to_store": 1
+    }
+  }
+}
+```
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `bucket_size` | string | "weekly" | Aggregation bucket: "weekly" or "monthly" |
+| `retention_days` | int | 365 | Days to retain telemetry data |
+| `min_calls_to_store` | int | 1 | Minimum calls to store (filter noise) |
+
+#### Dead Code Detection Settings
+
+Configure dead code detection behavior:
+
+```json
+{
+  "telemetry": {
+    "dead_code": {
+      "enabled": true,
+      "min_observation_days": 30,
+      "exclude_patterns": [
+        "**/test/**",
+        "**/testdata/**",
+        "**/migrations/**",
+        "**/mocks/**"
+      ],
+      "exclude_functions": [
+        "*Migration*",
+        "Test*",
+        "*Scheduled*",
+        "*Backup*",
+        "*Cron*"
+      ]
+    }
+  }
+}
+```
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | bool | true | Enable dead code detection |
+| `min_observation_days` | int | 30 | Minimum days of data before reporting |
+| `exclude_patterns` | string[] | [...] | Path patterns to exclude |
+| `exclude_functions` | string[] | [...] | Function name patterns to exclude |
+
+#### Privacy Settings
+
+Control telemetry privacy:
+
+```json
+{
+  "telemetry": {
+    "privacy": {
+      "redact_caller_names": false,
+      "log_unmatched_events": true
+    }
+  }
+}
+```
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `redact_caller_names` | bool | false | Redact caller service names in storage |
+| `log_unmatched_events` | bool | true | Log events that couldn't be matched |
+
+#### Full Telemetry Configuration Example
+
+```json
+{
+  "telemetry": {
+    "enabled": true,
+    "service_map": {
+      "api-gateway": "repo-api",
+      "user-service": "repo-users"
+    },
+    "service_patterns": [
+      {
+        "pattern": "^order-.*$",
+        "repo": "repo-orders"
+      }
+    ],
+    "aggregation": {
+      "bucket_size": "weekly",
+      "retention_days": 365,
+      "min_calls_to_store": 1
+    },
+    "dead_code": {
+      "enabled": true,
+      "min_observation_days": 30,
+      "exclude_patterns": ["**/test/**", "**/migrations/**"],
+      "exclude_functions": ["*Migration*", "Test*", "*Scheduled*"]
+    },
+    "privacy": {
+      "redact_caller_names": false,
+      "log_unmatched_events": true
+    }
+  }
+}
+```
+
+#### OTEL Collector Configuration
+
+CKB accepts telemetry via OTLP. Configure your OpenTelemetry Collector:
+
+```yaml
+# otel-collector-config.yaml
+exporters:
+  otlphttp/ckb:
+    endpoint: "http://localhost:9120"
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/ckb]
+```
+
+**Required Metric:** `calls` counter with these attributes:
+- `code.function` (required) - Function name
+- `code.filepath` (recommended) - Source file path
+- `code.namespace` (recommended) - Package/namespace
+- `code.lineno` (optional) - Line number for exact matching
+
+**Resource Attributes:**
+- `service.name` (required) - Maps to repo via service_map
+- `service.version` (optional) - For trend analysis
+
+---
+
 ## CLI Command Flags
 
 Each CLI command has specific flags. Use `--help` to see all options:

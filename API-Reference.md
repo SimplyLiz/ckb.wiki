@@ -1,6 +1,6 @@
-# CKB HTTP API (v6.2)
+# CKB HTTP API (v6.4)
 
-REST API for Code Knowledge Backend (CKB) providing codebase comprehension capabilities with background job support and CI/CD integration.
+REST API for Code Knowledge Backend (CKB) providing codebase comprehension capabilities with background job support, CI/CD integration, and runtime telemetry.
 
 ## Quick Start
 
@@ -797,6 +797,461 @@ Response:
     "skipped": 0,
     "total": 4
   }
+}
+```
+
+### Complexity Analysis (v6.2.2)
+
+Tree-sitter based code complexity metrics.
+
+#### `GET /complexity`
+Get complexity metrics for a source file.
+
+**Query Parameters:**
+- `path` - File path (required)
+- `includeFunctions` - Include per-function breakdown (default: true)
+- `limit` - Maximum functions to return (default: 20)
+- `sortBy` - Sort by: "cyclomatic", "cognitive", or "lines" (default: "cyclomatic")
+
+```bash
+# Get complexity for a file
+curl "http://localhost:8080/complexity?path=internal/query/engine.go"
+
+# Get top 10 most complex functions
+curl "http://localhost:8080/complexity?path=internal/query/engine.go&limit=10&sortBy=cognitive"
+```
+
+Response:
+```json
+{
+  "filePath": "internal/query/engine.go",
+  "language": "go",
+  "aggregate": {
+    "totalCyclomatic": 145,
+    "totalCognitive": 89,
+    "averageCyclomatic": 8.5,
+    "averageCognitive": 5.2,
+    "maxCyclomatic": 25,
+    "maxCognitive": 18,
+    "functionCount": 17,
+    "lineCount": 450
+  },
+  "functions": [
+    {
+      "name": "ExecuteQuery",
+      "line": 42,
+      "endLine": 98,
+      "cyclomatic": 25,
+      "cognitive": 18,
+      "lines": 56,
+      "parameters": 3
+    },
+    {
+      "name": "mergeResults",
+      "line": 120,
+      "endLine": 145,
+      "cyclomatic": 12,
+      "cognitive": 8,
+      "lines": 25,
+      "parameters": 2
+    }
+  ],
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+**Supported Languages:**
+- Go, JavaScript, TypeScript, Python, Rust, Java, Kotlin
+
+**Complexity Types:**
+- **Cyclomatic** — Decision points (if, for, while, switch, &&, ||)
+- **Cognitive** — Nesting-weighted complexity for maintainability
+
+### Contract Analysis (v6.3)
+
+Cross-repo API contract analysis for protobuf and OpenAPI specifications.
+
+#### `GET /federations/:name/contracts`
+List API contracts in a federation.
+
+**Query Parameters:**
+- `repoId` - Filter to contracts from this repo
+- `contractType` - Filter by type: "proto" or "openapi"
+- `visibility` - Filter by visibility: "public", "internal", or "unknown"
+- `limit` - Maximum results (default: 50)
+
+```bash
+# List all contracts
+curl http://localhost:8080/federations/platform/contracts
+
+# Filter by repo and type
+curl "http://localhost:8080/federations/platform/contracts?repoId=api&contractType=proto&visibility=public"
+```
+
+Response:
+```json
+{
+  "contracts": [
+    {
+      "repoId": "api",
+      "path": "proto/api/v1/user.proto",
+      "contractType": "proto",
+      "visibility": "public",
+      "lastModified": "2024-12-15T10:00:00Z"
+    }
+  ],
+  "total": 1,
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `POST /federations/:name/contracts/impact`
+Analyze impact of changing an API contract.
+
+**Request Body:**
+```json
+{
+  "repoId": "api",
+  "path": "proto/api/v1/user.proto",
+  "includeTransitive": true,
+  "includeHeuristic": false,
+  "maxDepth": 3
+}
+```
+
+```bash
+curl -X POST http://localhost:8080/federations/platform/contracts/impact \
+  -H "Content-Type: application/json" \
+  -d '{
+    "repoId": "api",
+    "path": "proto/api/v1/user.proto",
+    "includeTransitive": true
+  }'
+```
+
+Response:
+```json
+{
+  "contract": {
+    "repoId": "api",
+    "path": "proto/api/v1/user.proto",
+    "visibility": "public"
+  },
+  "directConsumers": [
+    {
+      "repoId": "web",
+      "edgeId": 123,
+      "tier": "declared",
+      "confidence": 1.0,
+      "evidence": "proto import in web/proto/deps.proto"
+    }
+  ],
+  "transitiveConsumers": [
+    {
+      "repoId": "mobile",
+      "depth": 2,
+      "path": ["api", "web", "mobile"],
+      "confidence": 0.85
+    }
+  ],
+  "riskAssessment": {
+    "level": "high",
+    "factors": [
+      "Public contract with 3 direct consumers",
+      "Transitive impact reaches 5 repos"
+    ]
+  },
+  "ownership": {
+    "contractOwners": ["@api-team"],
+    "affectedOwners": ["@web-team", "@mobile-team"]
+  },
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /federations/:name/contracts/deps`
+Get contract dependencies for a repository.
+
+**Query Parameters:**
+- `repoId` - Repository to analyze (required)
+- `direction` - "consumers", "dependencies", or "both" (default: "both")
+- `moduleId` - Optional module filter
+- `includeHeuristic` - Include tier 3 heuristic edges (default: false)
+
+```bash
+# Get all contract dependencies
+curl "http://localhost:8080/federations/platform/contracts/deps?repoId=api&direction=both"
+
+# Get only consumers
+curl "http://localhost:8080/federations/platform/contracts/deps?repoId=api&direction=consumers"
+```
+
+Response:
+```json
+{
+  "repoId": "api",
+  "consumers": [
+    {
+      "repoId": "web",
+      "contracts": ["proto/api/v1/user.proto", "proto/api/v1/order.proto"],
+      "tier": "declared",
+      "confidence": 1.0
+    }
+  ],
+  "dependencies": [
+    {
+      "repoId": "common",
+      "contracts": ["proto/common/types.proto"],
+      "tier": "declared",
+      "confidence": 1.0
+    }
+  ],
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /federations/:name/contracts/stats`
+Get contract statistics for a federation.
+
+```bash
+curl http://localhost:8080/federations/platform/contracts/stats
+```
+
+Response:
+```json
+{
+  "totalContracts": 45,
+  "byType": {
+    "proto": 32,
+    "openapi": 13
+  },
+  "byVisibility": {
+    "public": 28,
+    "internal": 12,
+    "unknown": 5
+  },
+  "totalEdges": 156,
+  "edgesByTier": {
+    "declared": 89,
+    "derived": 52,
+    "heuristic": 15
+  },
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `POST /federations/:name/contracts/edges/:edgeId/suppress`
+Suppress a false positive contract dependency edge.
+
+```bash
+curl -X POST http://localhost:8080/federations/platform/contracts/edges/123/suppress \
+  -H "Content-Type: application/json" \
+  -d '{"reason": "Not actually used - legacy import"}'
+```
+
+Response:
+```json
+{
+  "edgeId": 123,
+  "suppressed": true,
+  "reason": "Not actually used - legacy import",
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `POST /federations/:name/contracts/edges/:edgeId/verify`
+Verify a contract dependency edge (increase confidence).
+
+```bash
+curl -X POST http://localhost:8080/federations/platform/contracts/edges/123/verify
+```
+
+Response:
+```json
+{
+  "edgeId": 123,
+  "verified": true,
+  "previousConfidence": 0.7,
+  "newConfidence": 1.0,
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+### Telemetry (v6.4)
+
+Runtime telemetry integration for observed usage and dead code detection.
+
+#### `GET /telemetry/status`
+Get telemetry status and coverage metrics.
+
+```bash
+curl http://localhost:8080/telemetry/status
+```
+
+Response:
+```json
+{
+  "enabled": true,
+  "lastSync": "2024-12-18T10:30:00Z",
+  "coverage": {
+    "attribute": 0.85,
+    "match": 0.72,
+    "service": 0.80,
+    "overall": 0.76,
+    "level": "medium"
+  },
+  "unmappedServices": ["legacy-batch-processor"],
+  "warnings": ["Sampling pattern detected - low-traffic functions may be missed"],
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /telemetry/usage/:symbolId`
+Get observed usage for a symbol.
+
+**Query Parameters:**
+- `period` - Time period: "7d", "30d", "90d", or "all" (default: "90d")
+- `includeCallers` - Include caller breakdown (default: false)
+
+```bash
+curl "http://localhost:8080/telemetry/usage/ckb:repo:sym:abc123?period=30d&includeCallers=true"
+```
+
+Response:
+```json
+{
+  "symbolId": "ckb:repo:sym:abc123",
+  "callCount": 15420,
+  "errorCount": 23,
+  "matchQuality": "exact",
+  "matchConfidence": 0.95,
+  "trend": "stable",
+  "callers": [
+    {
+      "service": "api-gateway",
+      "callCount": 12000,
+      "lastSeen": "2024-12-18T11:59:00Z"
+    },
+    {
+      "service": "web-frontend",
+      "callCount": 3420,
+      "lastSeen": "2024-12-18T11:58:00Z"
+    }
+  ],
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /telemetry/dead-code`
+Find dead code candidates.
+
+**Query Parameters:**
+- `repoId` - Repository ID (optional, defaults to current repo)
+- `minConfidence` - Minimum confidence 0-1 (default: 0.7)
+- `limit` - Maximum results (default: 100)
+
+```bash
+curl "http://localhost:8080/telemetry/dead-code?minConfidence=0.8&limit=50"
+```
+
+Response:
+```json
+{
+  "candidates": [
+    {
+      "symbolId": "ckb:repo:sym:xyz789",
+      "name": "LegacyExporter.Export",
+      "filePath": "internal/export/v1.go",
+      "line": 42,
+      "staticRefs": 3,
+      "observedCalls": 0,
+      "matchQuality": "exact",
+      "confidence": 0.82,
+      "reasons": ["90+ days observation", "exact match"]
+    }
+  ],
+  "summary": {
+    "totalAnalyzed": 1247,
+    "candidateCount": 3,
+    "coverageLevel": "medium",
+    "observationDays": 120
+  },
+  "coverage": {
+    "overall": 0.76,
+    "level": "medium"
+  },
+  "limitations": [
+    "Sampling may cause false positives for low-traffic functions"
+  ],
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /telemetry/unmapped`
+List services that couldn't be mapped to repositories.
+
+```bash
+curl http://localhost:8080/telemetry/unmapped
+```
+
+Response:
+```json
+{
+  "services": [
+    {
+      "name": "legacy-batch-processor",
+      "eventCount": 1500,
+      "lastSeen": "2024-12-18T10:00:00Z"
+    },
+    {
+      "name": "internal-cron-runner",
+      "eventCount": 200,
+      "lastSeen": "2024-12-17T23:00:00Z"
+    }
+  ],
+  "total": 2,
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `POST /v1/metrics`
+OTLP ingest endpoint for OpenTelemetry Collector.
+
+Accepts standard OTLP metrics format. See [[Configuration]] for required attributes.
+
+```bash
+# Configure OTEL Collector to export to this endpoint
+# See Configuration guide for full setup
+```
+
+#### `POST /api/v1/ingest/json`
+Simplified JSON ingest for development/testing.
+
+```bash
+curl -X POST http://localhost:8080/api/v1/ingest/json \
+  -H "Content-Type: application/json" \
+  -d '{
+    "calls": [
+      {
+        "service_name": "api-gateway",
+        "function_name": "HandleRequest",
+        "file_path": "internal/api/handler.go",
+        "namespace": "api",
+        "call_count": 1500,
+        "error_count": 3
+      }
+    ]
+  }'
+```
+
+Response:
+```json
+{
+  "status": "success",
+  "eventsReceived": 1,
+  "eventsMatched": 1,
+  "eventsUnmatched": 0,
+  "timestamp": "2024-12-18T12:00:00Z"
 }
 ```
 
