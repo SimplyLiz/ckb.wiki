@@ -20,9 +20,12 @@ Without CKB, your AI assistant is guessing. It searches for text patterns, reads
 |--------------|------------------------|
 | Find where something is defined | "Search for symbols named X" |
 | Understand how code flows | "Trace how X is reached from entrypoints" |
+| Debug an error | "Trace how X is called and show recent changes nearby" |
 | Know if a change is safe | "What's the impact of changing X?" |
 | Review a PR intelligently | "Summarize the diff and highlight risks" |
 | Learn a new module | "Explain the internal/X module" |
+| Understand a file's purpose | "Explain what this file does and its role" |
+| Find dead code | "Is X still used? Should I keep or remove it?" |
 | Find who to ask | "Who owns internal/api?" |
 | See what's volatile | "Show me hotspots in the codebase" |
 
@@ -142,6 +145,159 @@ Entrypoint types: api, job
 - "Explain the CheckoutHandler file"
 - "What else does OrderService.Complete call?"
 - "Is POST /api/v1/checkout a risky endpoint?"
+
+---
+
+## Bug Investigation
+
+### When to use
+- You're debugging an error and need to find the root cause
+- You see a stack trace and want to understand the flow
+- Something broke and you need to find what changed recently
+- You want to trace back from a symptom to its source
+
+### Prompts
+
+**Trace the error path:**
+```
+I'm seeing an error in FooHandler. Trace how it's reached from entrypoints and show me the call chain.
+```
+
+**Find recent changes:**
+```
+What changed recently near ProcessPayment? Show me hotspots and recent commits in that area.
+```
+
+**Understand dependencies:**
+```
+UserService.Authenticate is failing. What does it depend on? What could cause it to fail?
+```
+
+**Combine tracing with context:**
+```
+This error happens in OrderService.Complete. Show me:
+1. How it's reached from the API
+2. What it calls downstream
+3. Recent changes to this code
+```
+
+### What to expect
+
+```
+Bug Investigation: FooHandler error
+
+Call Path (from entrypoint):
+  POST /api/v1/foo
+  → FooHandler.Handle (internal/api/foo.go:23)
+  → FooService.Process (internal/foo/service.go:45)
+  → Database.Query (internal/storage/db.go:89)  ← error originates here
+
+Dependencies of Database.Query:
+  - ConnectionPool (internal/storage/pool.go)
+  - QueryBuilder (internal/storage/query.go)
+  - Logger (internal/logging/logger.go)
+
+Recent Activity (last 7 days):
+  ⚠️ internal/storage/db.go - 3 commits, 2 authors
+     - abc123: "Optimize query timeout" (2 days ago)
+     - def456: "Add connection retry" (5 days ago)
+
+Hotspot Status: INCREASING (was stable, now volatile)
+
+Suggested Investigation:
+  - Check commit abc123 "Optimize query timeout" - most recent change
+  - Review ConnectionPool for connection issues
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Can't find the symbol | "Search for symbols containing 'Foo'" first |
+| Path seems wrong | Check if you're looking at the right function (overloads?) |
+| No recent changes | Expand time window: "Show changes in last 30 days" |
+| Need more context | "Explain the Database.Query symbol and its callers" |
+
+### Follow-up prompts
+- "Show me the diff for commit abc123"
+- "What tests cover Database.Query?"
+- "Who owns internal/storage? I need to ask them about this."
+
+---
+
+## Understand a File or Path
+
+### When to use
+- You landed on a file and don't know what it's for
+- You want quick orientation before reading code
+- You're trying to understand why a path exists
+- You need to classify: is this core, legacy, glue code, or tests?
+
+### Prompts
+
+**File explanation:**
+```
+Explain what internal/query/engine.go does and what I should read next.
+```
+
+**Path role:**
+```
+Why does internal/legacy/handler.go exist? Is it core, glue, legacy, or test-only?
+```
+
+**Quick orientation:**
+```
+Give me a quick overview of internal/api/middleware.go - key functions, what it imports, what uses it.
+```
+
+### What to expect
+
+```
+File: internal/query/engine.go
+
+Role: core (main query processing logic)
+
+Purpose: Central query engine that coordinates all CKB operations.
+This is the main entry point for query processing.
+
+Key Symbols (top 5):
+  - Engine (struct) - Main query engine type
+  - Engine.Search - Symbol search implementation
+  - Engine.GetReferences - Find all usages
+  - Engine.AnalyzeImpact - Change impact analysis
+  - NewEngine - Constructor
+
+Imports:
+  ← internal/backends (SCIP, LSP, Git adapters)
+  ← internal/cache (query caching)
+  ← internal/compression (response optimization)
+
+Used By:
+  → internal/api (HTTP handlers)
+  → internal/mcp (MCP tool handlers)
+  → internal/cli (CLI commands)
+
+Local Hotspots:
+  Engine.Search - modified 3 times in 30 days
+
+Read Next:
+  - internal/backends/orchestrator.go (how backends are coordinated)
+  - internal/query/types.go (query/response types)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Too high-level | "Show me the signatures of key functions in this file" |
+| File not found | Check the path, or "Search for files named engine.go" |
+| Want more detail | "Explain the Engine.Search function specifically" |
+| Need context | "What module does this file belong to?" |
+
+### Follow-up prompts
+- "Show me how Engine.Search is called"
+- "What's the impact of changing Engine?"
+- "Who owns this file?"
 
 ---
 
@@ -299,6 +455,81 @@ Hotspot Warning:
 
 ---
 
+## Dead Code Cleanup
+
+### When to use
+- You suspect something isn't used anymore
+- You're cleaning up after a migration
+- You want to remove deprecated code safely
+- You're doing a codebase cleanup sprint
+
+### Prompts
+
+**Check if something is used:**
+```
+Is the LegacyAuthenticator still used? Should I keep it or remove it?
+```
+
+**Get a verdict:**
+```
+Justify whether I should keep or remove the ValidateV1 function.
+```
+
+**Find unused code in a module:**
+```
+Are there any unused exports in internal/utils?
+```
+
+**Check deprecated code:**
+```
+What still calls the deprecated ProcessV1 function? Can I remove it?
+```
+
+### What to expect
+
+```
+Symbol: LegacyAuthenticator
+
+Verdict: REMOVE (confidence: 0.92)
+
+Reasoning:
+  - No direct callers found in production code
+  - Only referenced in 2 test files (test-only usage)
+  - Marked @deprecated in documentation
+  - Last modified 8 months ago
+  - Superseded by: Authenticator (new implementation)
+
+References Found:
+  - internal/auth/legacy_test.go:23 (test)
+  - internal/auth/legacy_test.go:45 (test)
+
+Safe to Remove:
+  ✓ No production callers
+  ✓ Tests can be removed with it
+  ⚠️ Check if external packages depend on it (not indexed)
+
+Suggested Actions:
+  1. Remove LegacyAuthenticator and its tests
+  2. Search for string references: "LegacyAuthenticator" in configs
+  3. Check CHANGELOG for migration notes
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Says "keep" but you think it's dead | "Show me ALL references to LegacyAuthenticator, including tests" |
+| Uncertain verdict | "Explain why LegacyAuthenticator might still be needed" |
+| External dependencies | CKB only indexes your repo—check external consumers manually |
+| Want to see the code | "Show me the LegacyAuthenticator symbol details" |
+
+### Follow-up prompts
+- "What replaced LegacyAuthenticator?"
+- "Show me the file where LegacyAuthenticator is defined"
+- "Are there any ADRs about deprecating the legacy auth?"
+
+---
+
 ## Onboarding to an Unfamiliar Module
 
 ### When to use
@@ -383,6 +614,148 @@ Entry Points:
 
 ---
 
+## Workflow Sequences
+
+These are the recommended tool sequences for common tasks. You can ask for these explicitly or let CKB chain them automatically.
+
+### New Codebase Ramp-Up
+
+**The sequence:**
+```
+getStatus → listKeyConcepts → getArchitecture → listEntrypoints → searchSymbols
+```
+
+**As a prompt:**
+```
+I'm new to this codebase. Give me:
+1. System status (is everything working?)
+2. Key domain concepts
+3. Architecture overview (depth 2)
+4. Main entrypoints (API, CLI, jobs)
+5. Then I'll search for specific symbols
+```
+
+**What you'll learn:** Overall health, main concepts, module structure, where requests enter the system.
+
+---
+
+### Bug Investigation
+
+**The sequence:**
+```
+searchSymbols → traceUsage → getCallGraph → recentlyRelevant
+```
+
+**As a prompt:**
+```
+I'm debugging an error in FooHandler. Help me:
+1. Find the FooHandler symbol
+2. Trace how it's reached from entrypoints
+3. Show me its call graph (what it calls, what calls it)
+4. What changed recently in related code?
+```
+
+**What you'll learn:** The exact path to the error, dependencies, and recent changes that might be the cause.
+
+---
+
+### Before Making Changes
+
+**The sequence:**
+```
+searchSymbols → explainSymbol → findReferences → analyzeImpact → getHotspots
+```
+
+**As a prompt:**
+```
+I want to change the authenticate() function. Before I touch it:
+1. Find and explain the symbol
+2. Show me all references (including tests)
+3. Analyze the impact—what breaks if I change this?
+4. Is this a hotspot? How volatile is this area?
+```
+
+**What you'll learn:** Full context of what you're changing, who depends on it, risk level, and recent volatility.
+
+---
+
+### Code Review
+
+**The sequence:**
+```
+summarizeDiff → getHotspots → getOwnership → traceUsage
+```
+
+**As a prompt:**
+```
+Review PR #123 for me:
+1. Summarize the diff by risk level
+2. Does it touch any hotspots?
+3. Who should review these changes?
+4. What execution paths are affected?
+```
+
+**What you'll learn:** Risk assessment, volatility warnings, suggested reviewers, and downstream impact.
+
+---
+
+### Dead Code Sanity Check
+
+**The sequence:**
+```
+searchSymbols → justifySymbol → explainFile
+```
+
+**As a prompt:**
+```
+Is LegacyFoo dead code?
+1. Find the symbol
+2. Justify: keep, investigate, or remove?
+3. Explain the file's role—is it all legacy?
+```
+
+**What you'll learn:** Whether code is safe to remove, with evidence.
+
+---
+
+### Understanding Module Ownership
+
+**The sequence:**
+```
+getArchitecture → getOwnership → getModuleResponsibilities
+```
+
+**As a prompt:**
+```
+I need to understand who owns what:
+1. Show me the module structure
+2. Who owns internal/api?
+3. What is internal/api responsible for?
+```
+
+**What you'll learn:** Module boundaries, ownership, and responsibilities.
+
+---
+
+### Recording Design Decisions
+
+**The sequence:**
+```
+getDecisions → recordDecision → annotateModule
+```
+
+**As a prompt:**
+```
+We decided to use Redis for caching. Help me:
+1. Check if there are existing decisions about caching
+2. Record this new decision as an ADR
+3. Link it to the affected modules
+```
+
+**What you'll learn:** Existing context, and you'll create a permanent record.
+
+---
+
 ## More Recipes
 
 ### "Who should I ask about this code?"
@@ -411,20 +784,6 @@ What files in internal/api have the highest churn?
 
 ```
 Are there any increasing hotspots I should be worried about?
-```
-
-### "Is this code still used?"
-
-```
-Is the LegacyAuthenticator still used? Should I keep it or remove it?
-```
-
-```
-Find dead code in internal/utils
-```
-
-```
-What calls the deprecated ValidateV1 function?
 ```
 
 ### "What decisions led to this?"
