@@ -151,6 +151,13 @@ Built for automated pipelines:
 - **Ownership drift** - `getOwnershipDrift` compares CODEOWNERS vs actual contributors
 - **GitHub Actions** - Example workflows in `examples/github-actions/`
 
+### Federation (v6.2)
+Cross-repository queries and unified visibility:
+- **Multi-repo collections** - Group related repositories into named federations
+- **Cross-repo search** - Search modules, ownership, hotspots, and decisions across repos
+- **Stable identity** - UUID-based repo identity survives renames
+- **Staleness propagation** - Federation freshness reflects weakest link
+
 ### Ownership Intelligence
 Know who owns what code:
 - Parse CODEOWNERS files automatically
@@ -191,11 +198,12 @@ Identify volatile areas before they become problems:
 - **[[Prompt Cookbook]]** - Real prompts for real problems (start here if you're new!)
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
+- [[Federation]] - Cross-repository queries and unified visibility (v6.2)
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (30 tools available)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (38 tools available)
 - [[Architecture]] - System design and components
-- [[Configuration]] - All configuration options including MODULES.toml
+- [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
 - [[Performance]] - Latency targets and benchmarks
 - [[Contributing]] - Development guidelines
 
@@ -241,7 +249,7 @@ ckb decisions
 ckb mcp
 ```
 
-## MCP Tools (30 Available)
+## MCP Tools (38 Available)
 
 CKB exposes code intelligence through the Model Context Protocol:
 
@@ -290,6 +298,18 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `cancelJob` | Cancel queued/running job |
 | `summarizePr` | PR risk analysis & reviewers |
 | `getOwnershipDrift` | CODEOWNERS vs actual ownership |
+
+### v6.2 — Federation
+| Tool | Purpose |
+|------|---------|
+| `listFederations` | List all federations |
+| `federationStatus` | Get federation status |
+| `federationRepos` | List repos in federation |
+| `federationSearchModules` | Cross-repo module search |
+| `federationSearchOwnership` | Cross-repo ownership search |
+| `federationGetHotspots` | Merged hotspots across repos |
+| `federationSearchDecisions` | Cross-repo decision search |
+| `federationSync` | Sync federation index |
 
 ## Interfaces
 

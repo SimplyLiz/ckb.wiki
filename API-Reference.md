@@ -1,4 +1,4 @@
-# CKB HTTP API (v6.1)
+# CKB HTTP API (v6.2)
 
 REST API for Code Knowledge Backend (CKB) providing codebase comprehension capabilities with background job support and CI/CD integration.
 
@@ -601,6 +601,202 @@ Response:
   "total": 1,
   "scope": "internal/api",
   "timestamp": "2024-12-16T12:00:00Z"
+}
+```
+
+### Federation (v6.2)
+
+Cross-repository queries and unified visibility. See [[Federation]] for full documentation.
+
+#### `GET /federations`
+List all available federations.
+
+```bash
+curl http://localhost:8080/federations
+```
+
+Response:
+```json
+{
+  "federations": ["platform", "infrastructure"],
+  "count": 2
+}
+```
+
+#### `GET /federations/:name/status`
+Get detailed status of a federation.
+
+```bash
+curl http://localhost:8080/federations/platform/status
+```
+
+Response:
+```json
+{
+  "name": "platform",
+  "description": "Our microservices platform",
+  "createdAt": "2024-12-18T10:00:00Z",
+  "repoCount": 4,
+  "repos": [
+    {
+      "repoId": "api",
+      "repoUid": "550e8400-e29b-41d4-a716-446655440001",
+      "path": "/code/api-service",
+      "tags": ["backend"]
+    }
+  ],
+  "compatibility": {
+    "compatible": 3,
+    "incompatible": 1
+  }
+}
+```
+
+#### `GET /federations/:name/repos`
+List repositories in a federation.
+
+**Query Parameters:**
+- `includeCompatibility` - Include schema compatibility status (default: false)
+
+```bash
+curl "http://localhost:8080/federations/platform/repos?includeCompatibility=true"
+```
+
+#### `GET /federations/:name/modules`
+Search for modules across all repositories in the federation.
+
+**Query Parameters:**
+- `q` - Search query (FTS)
+- `repos` - Comma-separated repo IDs to filter
+- `tags` - Comma-separated tags to filter
+- `limit` - Maximum results (default: 50)
+
+```bash
+# Find all authentication modules
+curl "http://localhost:8080/federations/platform/modules?q=auth"
+
+# Search in specific repos
+curl "http://localhost:8080/federations/platform/modules?q=handler&repos=api,web"
+```
+
+Response:
+```json
+{
+  "modules": [
+    {
+      "repoId": "api",
+      "moduleId": "internal/auth",
+      "name": "auth",
+      "responsibility": "User authentication and session management",
+      "ownerRef": "@security-team"
+    }
+  ],
+  "total": 1,
+  "staleness": {
+    "overallStaleness": "fresh",
+    "refreshRecommended": false
+  }
+}
+```
+
+#### `GET /federations/:name/ownership`
+Search for ownership patterns across repositories.
+
+**Query Parameters:**
+- `path` - Path glob pattern (e.g., `**/api/**`)
+- `repos` - Comma-separated repo IDs to filter
+- `limit` - Maximum results (default: 50)
+
+```bash
+curl "http://localhost:8080/federations/platform/ownership?path=**/api/**"
+```
+
+#### `GET /federations/:name/hotspots`
+Get merged hotspots across all repositories.
+
+**Query Parameters:**
+- `repos` - Comma-separated repo IDs to filter
+- `top` - Number of top hotspots (default: 20)
+- `minScore` - Minimum score threshold (default: 0.3)
+
+```bash
+curl "http://localhost:8080/federations/platform/hotspots?top=10"
+```
+
+Response:
+```json
+{
+  "hotspots": [
+    {
+      "repoId": "api",
+      "targetId": "internal/query/engine.go",
+      "targetType": "file",
+      "score": 0.85,
+      "churnCommits30d": 15,
+      "complexityCyclomatic": 25.5
+    }
+  ],
+  "total": 10,
+  "staleness": {
+    "overallStaleness": "fresh",
+    "refreshRecommended": false
+  }
+}
+```
+
+#### `GET /federations/:name/decisions`
+Search for architectural decisions across repositories.
+
+**Query Parameters:**
+- `q` - Search query (FTS)
+- `status` - Comma-separated status filter (proposed, accepted, deprecated, superseded)
+- `repos` - Comma-separated repo IDs to filter
+- `module` - Filter by affected module
+- `limit` - Maximum results (default: 50)
+
+```bash
+# Find all accepted authentication decisions
+curl "http://localhost:8080/federations/platform/decisions?q=authentication&status=accepted"
+```
+
+#### `POST /federations/:name/sync`
+Sync federation index from repository data.
+
+**Request Body:**
+```json
+{
+  "force": false,
+  "dryRun": false,
+  "repoIds": ["api", "auth"]
+}
+```
+
+```bash
+curl -X POST http://localhost:8080/federations/platform/sync \
+  -H "Content-Type: application/json" \
+  -d '{"force": true}'
+```
+
+Response:
+```json
+{
+  "results": [
+    {
+      "repoId": "api",
+      "status": "success",
+      "modulesSynced": 5,
+      "ownershipSynced": 12,
+      "hotspotsSynced": 20,
+      "decisionsSynced": 3,
+      "duration": "250ms"
+    }
+  ],
+  "summary": {
+    "success": 4,
+    "failed": 0,
+    "skipped": 0,
+    "total": 4
+  }
 }
 ```
 

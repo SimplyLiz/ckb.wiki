@@ -305,6 +305,51 @@ ckb decisions --search "caching"
 ckb decisions new --title "Use Redis for caching"
 ```
 
+### `ckb federation`
+
+Manage repository federations for cross-repo queries. See [[Federation]] for full documentation.
+
+```bash
+# Create a federation
+ckb federation create platform --description "Our microservices"
+
+# Add repositories
+ckb federation add platform --repo-id=api --path=/code/api-service
+ckb federation add platform --repo-id=auth --path=/code/auth-service
+
+# List federations
+ckb federation list
+
+# Check federation status
+ckb federation status platform
+
+# List repos in federation
+ckb federation repos platform
+
+# Sync federation index
+ckb federation sync platform
+
+# Rename a repo in federation
+ckb federation rename platform old-api api
+
+# Remove a repo from federation
+ckb federation remove platform old-api
+
+# Delete a federation
+ckb federation delete platform --force
+```
+
+**Subcommands:**
+- `create` - Create a new federation
+- `delete` - Delete a federation
+- `list` - List all federations
+- `status` - Show federation status
+- `add` - Add a repository
+- `remove` - Remove a repository
+- `rename` - Rename a repository
+- `repos` - List repositories
+- `sync` - Sync federation index
+
 ## Working with Responses
 
 ### Response Structure
@@ -420,6 +465,7 @@ Fix any issues before they impact queries.
 
 ## Next Steps
 
+- [[Federation]] - Cross-repository queries and unified visibility
 - [[API Reference]] - Detailed API documentation
-- [[Configuration]] - All configuration options
+- [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
 - [[Architecture]] - How CKB works internally

@@ -1,7 +1,8 @@
-# CKB MCP Integration Guide (v6.1)
+# CKB MCP Integration Guide (v6.2)
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
+> **v6.2 Theme:** Federation — cross-repository queries and unified organizational visibility
 > **v6.1 Theme:** Production-ready architectural memory with background jobs and CI/CD integration
 > **v6.0 Theme:** Architectural Memory — persistent understanding of module boundaries, ownership, and design decisions
 > **v5.2 Theme:** Discovery, orientation, and flow comprehension
@@ -64,14 +65,14 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 Tools are classified by performance budget.
 
 #### Cheap Tools (P95 < 300ms)
-`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule`
+`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos`
 
 - Max 1 hop traversal
 - Max 50 results
 - No callgraph expansion or deep git history
 
 #### Heavy Tools (P95 < 2000ms)
-`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol`
+`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync`
 
 - Up to depth 5 traversal
 - Up to 1000 git commits
@@ -460,6 +461,16 @@ summarizePr() → getOwnershipDrift() → getHotspots()
 refreshArchitecture({ async: true }) → getJobStatus() → [poll until complete]
 ```
 
+### Cross-Repo Analysis (v6.2)
+```
+listFederations() → federationStatus() → federationSearchModules() → federationGetHotspots()
+```
+
+### Organization-Wide Review (v6.2)
+```
+federationSearchOwnership() → federationSearchDecisions() → federationSync()
+```
+
 ---
 
 ## Error Codes
@@ -779,6 +790,208 @@ Compare declared ownership (CODEOWNERS) vs actual ownership (git-blame).
 
 ---
 
+## v6.2 Federation Tools
+
+Federation enables cross-repository queries and unified visibility. See [[Federation]] for full documentation.
+
+### listFederations
+
+List all available federations.
+
+**Budget:** Cheap
+
+```json
+{}
+```
+
+**Output:**
+- `federations`: Array of federation names
+- `count`: Total number of federations
+
+---
+
+### federationStatus
+
+Get detailed status of a federation including repos, compatibility, and sync state.
+
+**Budget:** Cheap
+
+```json
+{ "federation": "platform" }
+```
+
+**Output:**
+- `name`: Federation name
+- `description`: Federation description
+- `createdAt`: Creation timestamp
+- `repoCount`: Number of repos
+- `repos`: Array of repo configs
+- `compatibility`: Compatible vs incompatible repo counts
+
+---
+
+### federationRepos
+
+List repositories in a federation with paths, tags, and optional compatibility status.
+
+**Budget:** Cheap
+
+```json
+{ "federation": "platform", "includeCompatibility": true }
+```
+
+**Output:**
+- `repos`: Array of repo configs with UUID, ID, path, tags
+- `count`: Total repos
+- `compatibility`: Optional schema compatibility checks
+
+---
+
+### federationSearchModules
+
+Search for modules across all repositories in a federation.
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "query": "authentication",
+  "repos": ["api", "auth"],
+  "tags": ["security"],
+  "limit": 20
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `query`: FTS search query
+- `repos`: Optional repo ID filter
+- `tags`: Optional tag filter
+- `limit`: Max results (default: 50)
+
+**Output:**
+- `modules`: Array of module results with repoId, moduleId, name, responsibility, owner
+- `total`: Result count
+- `staleness`: Federation-wide staleness info
+
+---
+
+### federationSearchOwnership
+
+Search for ownership patterns across all repositories.
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "path": "**/api/**",
+  "repos": ["api", "web"],
+  "limit": 50
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `path`: Glob pattern to match
+- `repos`: Optional repo ID filter
+- `limit`: Max results (default: 50)
+
+**Output:**
+- `matches`: Array of ownership matches with pattern, owners, scope, source, confidence
+- `total`: Result count
+- `staleness`: Federation-wide staleness info
+
+---
+
+### federationGetHotspots
+
+Get merged hotspots across all repositories in the federation.
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "repos": ["api"],
+  "top": 20,
+  "minScore": 0.3
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `repos`: Optional repo ID filter
+- `top`: Number of top hotspots (default: 20)
+- `minScore`: Minimum score threshold (default: 0.3)
+
+**Output:**
+- `hotspots`: Array of hotspots with repoId, targetId, score, churn, complexity, coupling
+- `total`: Result count
+- `staleness`: Federation-wide staleness info
+
+---
+
+### federationSearchDecisions
+
+Search for architectural decisions (ADRs) across all repositories.
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "query": "database",
+  "status": ["accepted"],
+  "repos": ["api"],
+  "module": "persistence",
+  "limit": 50
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `query`: FTS search query
+- `status`: Status filter (proposed, accepted, deprecated, superseded)
+- `repos`: Optional repo ID filter
+- `module`: Filter by affected module
+- `limit`: Max results (default: 50)
+
+**Output:**
+- `decisions`: Array of decisions with repoId, decisionId, title, status, affectedModules
+- `total`: Result count
+- `staleness`: Federation-wide staleness info
+
+---
+
+### federationSync
+
+Sync federation index from repository data.
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "force": true,
+  "dryRun": false,
+  "repos": ["api"]
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `force`: Force sync even if data is fresh
+- `dryRun`: Preview what would be synced
+- `repos`: Optional specific repos to sync (default: all)
+
+**Output:**
+- `results`: Per-repo sync results with modulesSynced, ownershipSynced, hotspotsSynced, decisionsSynced
+- `summary`: Overall success/failed/skipped counts
+
+---
+
 ## Implementation Status
 
 ### v5.1 ✓
@@ -815,7 +1028,14 @@ All v6.1 tools are implemented:
 
 **CI/CD Integration:** `summarizePr`, `getOwnershipDrift`
 
-**Total: 30 MCP tools available**
+### v6.2 ✓ (Complete - Federation)
+All v6.2 tools are implemented:
+
+**Federation Management:** `listFederations`, `federationStatus`, `federationRepos`, `federationSync`
+
+**Cross-Repo Queries:** `federationSearchModules`, `federationSearchOwnership`, `federationGetHotspots`, `federationSearchDecisions`
+
+**Total: 38 MCP tools available**
 
 ---
 

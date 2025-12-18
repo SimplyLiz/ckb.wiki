@@ -569,40 +569,98 @@ The `MODULES.toml` file allows you to explicitly declare module boundaries and m
 
 > **Note:** Module declarations in MODULES.toml take priority over auto-detection and provide higher confidence scores.
 
-### Basic Structure
+### Schema Version
 
 ```toml
 # MODULES.toml - Explicit module declarations for CKB
+version = 1
+```
 
-[modules.internal/api]
+### Complete Example
+
+```toml
+version = 1
+
+[[module]]
+name = "api"
+path = "internal/api"
 responsibility = "HTTP API handlers and middleware"
 owner = "@api-team"
 tags = ["core", "api"]
-public = ["Handler", "Router", "Middleware"]
-internal = ["helper*", "private*"]
+language = "go"
 
-[modules.internal/storage]
+[module.boundaries]
+exports = ["Handler", "Middleware", "Router"]
+internal = ["internal/api/internal", "internal/api/helpers"]
+allowed_dependencies = ["internal/query", "internal/storage"]
+
+[[module]]
+name = "query"
+path = "internal/query"
+responsibility = "Query engine for code intelligence"
+owner = "@platform-team"
+tags = ["core", "query"]
+
+[[module]]
+name = "storage"
+path = "internal/storage"
 responsibility = "Database operations and persistence"
 owner = "@platform-team"
 tags = ["core", "database"]
-public = ["Repository", "Query", "Transaction"]
 
-[modules.internal/auth]
-responsibility = "Authentication and authorization"
-owner = "@security-team"
-tags = ["security", "core"]
-public = ["Authenticator", "Authorizer", "Token*"]
+[module.boundaries]
+exports = ["Repository", "Query", "Transaction"]
+internal = ["internal/storage/schema"]
 ```
 
 ### Module Fields
 
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `path` | string | **Yes** | Repo-relative path to the module root |
+| `name` | string | No | Human-readable name (defaults to last path segment) |
+| `id` | string | No | Stable module ID (auto-generated if omitted) |
+| `responsibility` | string | No | One-sentence description of what this module does |
+| `owner` | string | No | Primary owner (@team or user@email.com) |
+| `tags` | string[] | No | Classification tags for filtering |
+| `language` | string | No | Primary language (auto-detected if omitted) |
+
+### Boundaries Section
+
+The optional `[module.boundaries]` section defines the module's API surface:
+
 | Field | Type | Description |
 |-------|------|-------------|
-| `responsibility` | string | One-sentence description of what the module does |
-| `owner` | string | Primary owner (@team or @username) |
-| `tags` | string[] | Classification tags for filtering |
-| `public` | string[] | Glob patterns for public exports |
-| `internal` | string[] | Glob patterns for internal-only symbols |
+| `exports` | string[] | Symbol names that form the public API |
+| `internal` | string[] | Paths considered internal/private |
+| `allowed_dependencies` | string[] | Modules this module is allowed to depend on |
+
+### Minimal Example
+
+For simple cases, you only need the `path` field:
+
+```toml
+version = 1
+
+[[module]]
+path = "internal/api"
+
+[[module]]
+path = "internal/query"
+
+[[module]]
+path = "pkg/utils"
+```
+
+### Generated Module IDs
+
+When `id` is not specified, CKB generates a stable ID:
+
+```
+ckb:mod:<hash>
+```
+
+The hash is derived from the normalized module path, ensuring the ID remains stable as long as the path doesn't change.
 
 ### Benefits of Explicit Declaration
 
@@ -610,6 +668,259 @@ public = ["Authenticator", "Authorizer", "Token*"]
 2. **Preserved on refresh** - Declared data is never overwritten by inference
 3. **Better ownership** - Explicit owners override git-blame heuristics
 4. **Clearer boundaries** - Public/internal patterns define module contracts
+5. **Dependency control** - `allowed_dependencies` enables future dependency violation detection
+
+### Validation
+
+Validate your MODULES.toml:
+
+```bash
+ckb doctor
+```
+
+CKB validates:
+- Required `path` field is present
+- Paths exist in the repository
+- TOML syntax is correct
+
+---
+
+## Architectural Decision Records (ADRs)
+
+CKB includes a complete ADR system for documenting architectural decisions. ADRs are stored as markdown files and indexed for search.
+
+### What is an ADR?
+
+An **Architectural Decision Record (ADR)** documents a significant decision made about the system architecture, including:
+- The context and problem being addressed
+- The decision made
+- The consequences of that decision
+- Alternatives that were considered
+
+### ADR Storage Locations
+
+CKB looks for ADRs in these directories (in priority order):
+
+1. `docs/decisions/`
+2. `docs/adr/`
+3. `adr/`
+4. `decisions/`
+5. `doc/adr/`
+6. `doc/decisions/`
+
+When creating new ADRs via the API/MCP, they are stored in:
+- `~/.ckb/repos/<repo-hash>/decisions/` (v6.0 global persistence)
+
+### ADR File Format
+
+ADRs are markdown files with a specific structure:
+
+```markdown
+# ADR-001: Use PostgreSQL for primary database
+
+**Status:** accepted
+
+**Date:** 2024-12-18
+
+**Author:** @platform-team
+
+## Context
+
+We need a primary database for the application. The database must support:
+- ACID transactions
+- Complex queries with JOINs
+- JSON column types for flexible data
+
+## Decision
+
+We will use PostgreSQL 15 as our primary database.
+
+## Consequences
+
+- PostgreSQL provides robust ACID compliance
+- JSON/JSONB columns allow schema flexibility
+- Requires PostgreSQL expertise on the team
+- Need to manage database migrations
+
+## Affected Modules
+
+- internal/storage
+- internal/api
+- cmd/migrate
+
+## Alternatives Considered
+
+- MySQL - Less JSON support, weaker transaction isolation
+- MongoDB - No ACID, eventual consistency concerns
+- SQLite - Not suitable for production multi-user access
+```
+
+### ADR Statuses
+
+| Status | Description |
+|--------|-------------|
+| `proposed` | Under discussion, not yet accepted |
+| `accepted` | Approved and implemented |
+| `deprecated` | No longer recommended, being phased out |
+| `superseded` | Replaced by a newer decision |
+
+### ADR Fields
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| Title | Yes | Short description of the decision (in `# ADR-NNN: Title` format) |
+| Status | Yes | One of: proposed, accepted, deprecated, superseded |
+| Date | No | Decision date (defaults to file modification time) |
+| Author | No | Who made or proposed the decision |
+| Context | Yes | The problem being addressed |
+| Decision | Yes | What was decided |
+| Consequences | Yes | List of effects (positive and negative) |
+| Affected Modules | No | Which modules are impacted |
+| Alternatives Considered | No | Other options that were evaluated |
+| Superseded by | No | ADR ID that replaces this one (if superseded) |
+
+### File Naming Convention
+
+ADR files should follow this naming pattern:
+
+```
+ADR-001-use-postgresql-for-database.md
+adr-002-adopt-hexagonal-architecture.md
+003-implement-caching-layer.md
+```
+
+CKB recognizes patterns:
+- `ADR-NNN-*.md` or `adr-NNN-*.md`
+- `NNN-*.md` (3-4 digit number prefix)
+
+### Creating ADRs
+
+#### Via CLI
+
+```bash
+# Create a new decision (opens in $EDITOR or creates with title)
+ckb decisions new --title "Use Redis for caching"
+
+# List all decisions
+ckb decisions
+
+# Filter by status
+ckb decisions --status accepted
+
+# Search decisions
+ckb decisions --search "caching"
+```
+
+#### Via MCP (recordDecision)
+
+```json
+{
+  "name": "recordDecision",
+  "arguments": {
+    "title": "Use Redis for session caching",
+    "context": "User sessions need fast access with automatic expiration...",
+    "decision": "We will use Redis 7 for session storage...",
+    "consequences": [
+      "Sessions stored in-memory for fast access",
+      "Built-in TTL handles expiration",
+      "Requires Redis infrastructure"
+    ],
+    "affectedModules": ["internal/auth", "internal/session"],
+    "alternatives": [
+      "Database sessions - too slow for auth checks",
+      "JWT only - no server-side revocation"
+    ],
+    "status": "proposed"
+  }
+}
+```
+
+Returns:
+```json
+{
+  "adrId": "ADR-005",
+  "filePath": "~/.ckb/repos/abc123/decisions/adr-005-use-redis-for-session-caching.md",
+  "status": "proposed"
+}
+```
+
+#### Via HTTP API
+
+```bash
+curl -X POST http://localhost:8080/decisions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Use Redis for session caching",
+    "context": "User sessions need fast access...",
+    "decision": "We will use Redis 7...",
+    "consequences": ["Fast access", "Built-in TTL"],
+    "status": "proposed"
+  }'
+```
+
+### Querying ADRs
+
+#### Via MCP (getDecisions)
+
+```json
+{
+  "name": "getDecisions",
+  "arguments": {
+    "status": ["accepted", "proposed"],
+    "search": "database",
+    "affectedModule": "internal/storage",
+    "limit": 10
+  }
+}
+```
+
+#### Via HTTP API
+
+```bash
+# List all decisions
+curl http://localhost:8080/decisions
+
+# Filter by status
+curl "http://localhost:8080/decisions?status=accepted"
+
+# Search
+curl "http://localhost:8080/decisions?search=caching"
+
+# Filter by affected module
+curl "http://localhost:8080/decisions?affectedModule=internal/api"
+```
+
+### ADR Workflow
+
+1. **Propose**: Create ADR with status `proposed`
+2. **Discuss**: Review with team, update context/alternatives
+3. **Accept**: Change status to `accepted`
+4. **Implement**: Build the solution
+5. **Supersede** (if needed): Create new ADR, mark old as `superseded`
+
+### Best Practices
+
+1. **One decision per ADR** - Keep ADRs focused on a single decision
+2. **Include context** - Future readers need to understand why, not just what
+3. **Document alternatives** - Show what was considered and why it was rejected
+4. **Link affected modules** - Helps with impact analysis
+5. **Update status** - Keep ADRs current as decisions evolve
+6. **Don't delete** - Supersede instead; history is valuable
+
+### Integration with Federation
+
+ADRs are indexed in federation for cross-repo search:
+
+```json
+{
+  "name": "federationSearchDecisions",
+  "arguments": {
+    "federation": "platform",
+    "query": "authentication",
+    "status": ["accepted"]
+  }
+}
+```
 
 ---
 
