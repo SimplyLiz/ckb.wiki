@@ -1833,6 +1833,54 @@ We decided to use Redis for caching. Help me:
 
 ---
 
+### Dead Code Detection with ADR Awareness (v6.5)
+
+**The sequence:**
+```
+findDeadCodeCandidates → justifySymbol → [review verdict]
+```
+
+**As a prompt:**
+```
+Find potentially dead code in internal/auth, but respect architectural decisions.
+Show me which symbols have "investigate" verdicts due to ADRs vs "remove-candidate".
+```
+
+**What you'll learn:** The `justifySymbol` tool now shows when code appears unused but is protected by an ADR. Look for:
+- `"verdict": "investigate"` with reasoning like "No callers found, but related to ADR-007: Extension point for plugins"
+- `"relatedDecisions"` array in the response
+
+**Example output:**
+```json
+{
+  "verdict": "investigate",
+  "confidence": 0.75,
+  "reasoning": "No callers found, but related to ADR-007: Plugin extension points",
+  "relatedDecisions": [
+    {"id": "ADR-007", "title": "Plugin extension points", "status": "accepted"}
+  ]
+}
+```
+
+---
+
+### Impact Analysis with Architectural Context (v6.5)
+
+**The sequence:**
+```
+analyzeImpact → [review relatedDecisions] → getDecisions
+```
+
+**As a prompt:**
+```
+Analyze the impact of changing internal/cache/client.go.
+Show me any architectural decisions I should be aware of before making changes.
+```
+
+**What you'll learn:** The `analyzeImpact` response now includes `relatedDecisions` showing ADRs that affect the symbol's module or any impacted modules. Review these before making changes to avoid violating documented design intent.
+
+---
+
 ### CI/CD Pipeline Integration
 
 **The sequence:**

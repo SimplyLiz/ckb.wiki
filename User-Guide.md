@@ -117,6 +117,22 @@ CKB maintains persistent knowledge that survives across sessions:
 
 This data is stored in `~/.ckb/repos/<repo-hash>/` and persists until explicitly refreshed.
 
+#### Annotations (v6.5)
+
+Annotations are metadata you add to modules and decisions. They're consumed by other CKB tools to provide richer context:
+
+| Annotation Type | Created With | Consumed By |
+|-----------------|--------------|-------------|
+| **ADRs** | `ckb decisions create` | `explain`, `justify`, `impact`, `modules` |
+| **Module Metadata** | `ckb modules annotate` | `explain`, `modules`, `responsibilities` |
+
+**Key behavior:**
+- ADRs with `--module` flags automatically surface when querying those modules
+- `justify` won't recommend removing code that has an accepted ADR
+- Module annotations override inferred descriptions with higher confidence
+
+See [ckb decisions](#ckb-decisions) and [ckb modules annotate](#ckb-modules-annotate) for usage.
+
 ## CLI Commands
 
 ### `ckb init`
@@ -318,7 +334,7 @@ ckb ownership internal/api/handler.go --history
 
 ### `ckb decisions`
 
-Work with Architectural Decision Records:
+Work with Architectural Decision Records (ADRs). ADRs document important architectural choices and their rationale.
 
 ```bash
 # List all decisions
@@ -330,8 +346,38 @@ ckb decisions --status accepted
 # Search decisions
 ckb decisions --search "caching"
 
-# Create a new decision
-ckb decisions new --title "Use Redis for caching"
+# Create a new decision (interactive)
+ckb decisions create --interactive
+
+# Create with flags
+ckb decisions create \
+  --title "Use Redis for caching" \
+  --context "User sessions need fast access..." \
+  --decision "We will use Redis with 1-hour TTL" \
+  --consequence "New infrastructure dependency" \
+  --module internal/cache \
+  --alternative "Memcached"
+```
+
+**v6.5 Integration:** Once you create an ADR with `--module`, it automatically appears in:
+- `ckb explain <symbol>` - Shows related ADRs for the symbol's module
+- `ckb justify <symbol>` - Prevents "remove" verdict for intentionally kept code
+- `ckb impact <symbol>` - Lists ADRs for affected modules
+- MCP tools: `explainSymbol`, `justifySymbol`, `analyzeImpact`, `getModuleOverview`
+
+**Example workflow:**
+```bash
+# 1. Record why you're keeping "unused" extension points
+ckb decisions create \
+  --title "Plugin extension points" \
+  --context "Need extensibility for third-party plugins" \
+  --decision "Keep extension interfaces even without current callers" \
+  --module internal/plugins \
+  --status accepted
+
+# 2. Now justifySymbol won't flag plugin interfaces as dead code
+ckb justify internal/plugins/PluginInterface
+# Returns: "investigate" with "related to ADR-001: Plugin extension points"
 ```
 
 ### `ckb federation`
@@ -743,7 +789,7 @@ ckb modules --format=human
 
 #### `ckb modules annotate`
 
-Add or update module metadata:
+Add or update module metadata. Annotations are persisted and used by other CKB tools.
 
 ```bash
 # Add responsibility
@@ -754,7 +800,22 @@ ckb modules annotate internal/api --capabilities="REST,WebSocket" --tags="core,i
 
 # Define API boundaries
 ckb modules annotate internal/api --public-paths="handler.go,routes.go" --internal-paths="helpers.go"
+
+# Full annotation
+ckb modules annotate internal/auth \
+  --responsibility="OAuth2 token validation and session management" \
+  --capabilities="OAuth2,JWT,Sessions" \
+  --tags="security,core"
 ```
+
+**v6.5 Integration:** Annotated modules get richer context in:
+- `ckb modules` / `getModuleOverview` - Shows annotations in output
+- `ckb explain <symbol>` / `explainSymbol` - Includes module annotations
+- `ckb modules responsibilities` / `getModuleResponsibilities` - Declared annotations override inferred with higher confidence
+
+**Declared vs Inferred:**
+- Without annotation: CKB infers responsibility from code (lower confidence)
+- With annotation: Your declared responsibility is used (higher confidence, `source: "declared"`)
 
 #### `ckb modules responsibilities`
 
