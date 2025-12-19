@@ -1,5 +1,34 @@
 # CKB User Guide
 
+## Table of Contents
+
+- [Introduction](#introduction)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Initialize Your Project](#initialize-your-project)
+  - [Verify Setup](#verify-setup)
+- [Core Concepts](#core-concepts)
+  - [Stable Symbol IDs](#stable-symbol-ids)
+  - [Repository State](#repository-state)
+  - [Backend Ladder](#backend-ladder)
+  - [Architectural Memory](#architectural-memory)
+- [CLI Commands](#cli-commands)
+  - [Core Commands](#ckb-init): init, status, doctor, search, refs, impact, symbol, arch
+  - [Server Commands](#ckb-serve): serve, mcp
+  - [Maintenance](#ckb-refresh): refresh, diag
+  - [Organization](#ckb-ownership): ownership, decisions, federation
+  - [Daemon & Scheduling](#ckb-daemon): daemon, webhooks
+  - [Analysis](#ckb-contracts): contracts, telemetry, dead-code, explain, coupling, export, audit
+  - [Advanced](#ckb-modules): modules, justify, callgraph, entrypoints, trace, hotspots, diff-summary, pr-summary, jobs, concepts, recent, complexity
+- [Working with Responses](#working-with-responses)
+- [CI/CD Integration](#cicd-integration)
+- [Best Practices](#best-practices)
+- [Troubleshooting](#troubleshooting)
+- [Next Steps](#next-steps)
+
+---
+
 ## Introduction
 
 CKB (Code Knowledge Backend) is a tool that helps AI assistants understand your codebase. It provides a unified interface to query code intelligence from multiple backends (SCIP, LSP, Git) and returns optimized responses designed for LLM context windows.
