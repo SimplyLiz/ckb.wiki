@@ -4,7 +4,7 @@ A language-agnostic codebase comprehension layer that orchestrates multiple code
 
 > **v6.5 Theme:** Developer Intelligence — understand *why* code exists, not just *what* it does
 >
-> **Non-goal:** Code mutation, refactoring, enforcement, or policy
+> CKB analyzes, indexes, and explains your code but never modifies it. It won't refactor, lint, format, auto-fix, or enforce coding standards. Think of it as a librarian who knows everything about the books but never rewrites them.
 
 ## What is CKB?
 
