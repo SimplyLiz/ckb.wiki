@@ -1,20 +1,30 @@
-# CKB MCP Integration Guide (v6.5)
+# CKB MCP Integration Guide (v7.0)
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
 ## Quick Setup
 
-### Claude Code CLI
+### Automatic (Recommended)
 
 ```bash
-# Add CKB to your project (creates .mcp.json)
-claude mcp add --transport stdio ckb --scope project -- /path/to/ckb mcp
+# Install CKB
+npm install -g @tastehub/ckb
 
-# Or add globally for all projects
-claude mcp add --transport stdio ckb --scope user -- /path/to/ckb mcp
+# Configure for current project
+ckb setup
+
+# Or configure globally for all projects
+ckb setup --global
 
 # Verify configuration
 claude mcp list
+```
+
+### Using npx (No Install)
+
+```bash
+# Run setup without installing
+npx @tastehub/ckb setup
 ```
 
 ### Manual Configuration
@@ -25,10 +35,21 @@ Add to `.mcp.json` in project root:
 {
   "mcpServers": {
     "ckb": {
-      "type": "stdio",
-      "command": "/path/to/ckb",
-      "args": ["mcp"],
-      "env": {}
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp"]
+    }
+  }
+}
+```
+
+Or if you installed globally / built from source:
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "ckb",
+      "args": ["mcp"]
     }
   }
 }
@@ -42,8 +63,8 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 {
   "mcpServers": {
     "ckb": {
-      "command": "/path/to/ckb",
-      "args": ["mcp"],
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp"],
       "cwd": "/path/to/your/repo"
     }
   }
@@ -2031,18 +2052,21 @@ All v6.5 tools are implemented:
 
 ### Server won't start
 ```bash
-which ckb
-echo '{"jsonrpc":"2.0","id":1,"method":"initialize"}' | ckb mcp
+# Check if ckb is available
+npx @tastehub/ckb version
+
+# Test MCP server
+echo '{"jsonrpc":"2.0","id":1,"method":"initialize"}' | npx @tastehub/ckb mcp
 ```
 
 ### No tools available
 ```bash
 ls -la .ckb/
-ckb init
+ckb init   # or: npx @tastehub/ckb init
 ```
 
 ### Stale results
 ```bash
-scip-go --repository-root=.
-ckb doctor
+ckb index   # regenerate SCIP index
+ckb doctor  # check for issues
 ```

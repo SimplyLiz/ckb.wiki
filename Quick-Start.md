@@ -1,10 +1,63 @@
 # CKB Quick Start Guide
 
-Get CKB running in 5 minutes. Just copy and paste the commands for your operating system.
+Get CKB running in under a minute with npm, or build from source if you prefer.
 
 ---
 
-## macOS
+## Recommended: npm Install (All Platforms)
+
+The easiest way to install CKB. Works on macOS, Linux, and Windows.
+
+### Prerequisites
+- Node.js 16+ ([download](https://nodejs.org/))
+- Git
+
+### Install & Setup
+
+```bash
+# Install globally
+npm install -g @tastehub/ckb
+
+# Or run directly without installing
+npx @tastehub/ckb --help
+```
+
+### Set Up Your Project
+
+```bash
+cd /path/to/your/project
+
+# Initialize CKB
+ckb init   # or: npx @tastehub/ckb init
+
+# Generate code index (auto-detects language)
+ckb index  # or: npx @tastehub/ckb index
+
+# Verify it works
+ckb status
+```
+
+### Connect to Claude Code
+
+```bash
+# Auto-configure (creates .mcp.json)
+ckb setup
+
+# Or for global config (all projects)
+ckb setup --global
+```
+
+That's it! Claude Code now has access to CKB's code intelligence tools.
+
+---
+
+## Alternative: Build from Source
+
+If you prefer to build from source or need to modify CKB.
+
+---
+
+## macOS (Build from Source)
 
 ### Step 1: Install Go (if not already installed)
 
@@ -63,7 +116,7 @@ You should see output showing your backends and symbol count.
 
 ---
 
-## Linux (Ubuntu/Debian)
+## Linux (Build from Source)
 
 ### Step 1: Install Go (if not already installed)
 
@@ -132,7 +185,7 @@ ckb status
 
 ---
 
-## Windows
+## Windows (Build from Source)
 
 ### Step 1: Install Go
 
@@ -283,53 +336,48 @@ ckb refresh --scope ownership
 
 CKB integrates directly with Claude Code via MCP (Model Context Protocol).
 
-### Step 1: Find Your CKB Path
+### Easiest: Use the Setup Command
 
 ```bash
-# macOS/Linux
-which ckb
-# or if not in PATH:
-echo $(pwd)/ckb
+# If you installed via npm:
+ckb setup              # project-level config
+ckb setup --global     # user-level config for all projects
 
-# Windows PowerShell
-Get-Command ckb | Select-Object -ExpandProperty Source
-# or if not in PATH:
-echo "$PWD\ckb.exe"
+# Or with npx:
+npx @tastehub/ckb setup
 ```
 
-### Step 2: Configure Claude Code
+This automatically creates the correct configuration.
 
-Add CKB to your Claude Code MCP configuration:
+### Manual Configuration
 
-**macOS/Linux** - Edit `~/.config/claude-code/mcp.json`:
+If you prefer manual setup, add to `.mcp.json` in your project:
 
+**Using npm/npx (recommended):**
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp"]
+    }
+  }
+}
+```
+
+**Using local binary (build from source):**
 ```json
 {
   "mcpServers": {
     "ckb": {
       "command": "/path/to/ckb",
-      "args": ["mcp"],
-      "cwd": "/path/to/your/project"
+      "args": ["mcp"]
     }
   }
 }
 ```
 
-**Windows** - Edit `%APPDATA%\claude-code\mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "ckb": {
-      "command": "C:\\path\\to\\ckb.exe",
-      "args": ["mcp"],
-      "cwd": "C:\\path\\to\\your\\project"
-    }
-  }
-}
-```
-
-### Step 3: Restart Claude Code
+### Restart Claude Code
 
 Close and reopen Claude Code. CKB tools will now be available.
 
@@ -353,16 +401,23 @@ curl http://localhost:8080/health
 
 ### "command not found: ckb"
 
-CKB isn't in your PATH. Either:
+If installed via npm:
+- Try: `npx @tastehub/ckb status`
+- Or reinstall: `npm install -g @tastehub/ckb`
+
+If built from source:
 - Use the full path: `/path/to/ckb status`
-- Or add it to your PATH (see installation steps above)
+- Or add it to your PATH (see build instructions above)
 
 ### "no SCIP index found"
 
-You need to generate the code index:
+CKB works without a SCIP index (basic mode), but for enhanced analysis:
 
 ```bash
-# For Go projects:
+# Easiest: let CKB auto-detect and run the indexer
+ckb index
+
+# Or manually for Go projects:
 go install github.com/sourcegraph/scip-go/cmd/scip-go@latest
 ~/go/bin/scip-go --repository-root=.
 ```

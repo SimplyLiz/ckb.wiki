@@ -204,6 +204,13 @@ Go beyond *what* code does to understand *why* it exists:
 - **Risk audit** - 8-factor risk scoring (complexity, coverage, bus factor, security, staleness, errors, coupling, churn)
 - **Quick wins** - Find high-impact, low-effort refactoring targets
 
+### Zero-Friction UX (v7.0)
+Get started in seconds without building from source:
+- **npm distribution** - `npm install -g @tastehub/ckb` or `npx @tastehub/ckb`
+- **Auto-setup** - `ckb setup` configures Claude Code integration automatically
+- **Auto-index** - `ckb index` detects language and runs the right SCIP indexer
+- **Analysis tiers** - Works without SCIP index (basic mode), better with it (enhanced mode)
+
 ### Ownership Intelligence
 Know who owns what code:
 - Parse CODEOWNERS files automatically
@@ -256,7 +263,17 @@ Identify volatile areas before they become problems:
 
 ## Installation
 
-> **New to CKB?** See the **[[Quick Start]]** guide for detailed, copy-paste instructions for your operating system.
+### npm (Recommended)
+
+```bash
+# Install globally
+npm install -g @tastehub/ckb
+
+# Or run directly without installing
+npx @tastehub/ckb --help
+```
+
+### Build from Source
 
 ```bash
 git clone https://github.com/SimplyLiz/CodeMCP.git
@@ -264,18 +281,23 @@ cd CodeMCP
 go build -o ckb ./cmd/ckb
 ```
 
+> **New to CKB?** See the **[[Quick Start]]** guide for detailed instructions.
+
 ## Quick Start
 
 ```bash
 # Initialize in your project
 cd /path/to/your/project
-ckb init
+ckb init   # or: npx @tastehub/ckb init
 
-# Generate SCIP index (for Go projects)
-scip-go --repository-root=.
+# Generate SCIP index (auto-detects language)
+ckb index
 
 # Check status
 ckb status
+
+# Configure Claude Code
+ckb setup
 
 # Search for symbols
 ckb search "myFunction"

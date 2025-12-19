@@ -50,19 +50,23 @@ CKB runs as a local HTTP server inside the runner. The workflow:
 
 ## Installation in CI
 
-**Build from source:**
+**Clone and build from source (recommended):**
 ```yaml
 - uses: actions/setup-go@v5
   with:
     go-version: '1.21'
 
-- run: go install github.com/yourorg/ckb@latest
+- name: Install CKB
+  run: |
+    git clone https://github.com/SimplyLiz/CodeMCP.git /tmp/codemcp
+    cd /tmp/codemcp
+    go build -o /usr/local/bin/ckb ./cmd/ckb
 ```
 
-**Or download binary:**
+**Or download binary (when releases are available):**
 ```yaml
 - run: |
-    curl -sSL https://github.com/yourorg/ckb/releases/latest/download/ckb-linux-amd64 -o ckb
+    curl -sSL https://github.com/SimplyLiz/CodeMCP/releases/latest/download/ckb-linux-amd64 -o ckb
     chmod +x ckb
     sudo mv ckb /usr/local/bin/
 ```
@@ -104,7 +108,10 @@ jobs:
           go-version: '1.21'
 
       - name: Install CKB
-        run: go install github.com/yourorg/ckb@latest
+        run: |
+          git clone https://github.com/SimplyLiz/CodeMCP.git /tmp/codemcp
+          cd /tmp/codemcp
+          go build -o /usr/local/bin/ckb ./cmd/ckb
 
       - name: Initialize CKB
         run: |
@@ -191,7 +198,10 @@ jobs:
           go-version: '1.21'
 
       - name: Install CKB
-        run: go install github.com/yourorg/ckb@latest
+        run: |
+          git clone https://github.com/SimplyLiz/CodeMCP.git /tmp/codemcp
+          cd /tmp/codemcp
+          go build -o /usr/local/bin/ckb ./cmd/ckb
 
       - name: Initialize and Start Server
         run: |
