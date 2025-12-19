@@ -349,6 +349,10 @@ ckb federation delete platform --force
 - `rename` - Rename a repository
 - `repos` - List repositories
 - `sync` - Sync federation index
+- `search-modules` - Search modules across federation
+- `search-ownership` - Search ownership across federation
+- `hotspots` - Get hotspots across federation
+- `search-decisions` - Search decisions across federation
 
 ### `ckb daemon`
 
@@ -687,6 +691,233 @@ ckb audit --limit=20
 - Top contributing factors
 - Remediation suggestions
 - Quick wins (when --quick-wins enabled)
+
+### `ckb modules`
+
+Get module overview and manage module annotations.
+
+```bash
+# Get overview of current directory
+ckb modules
+
+# Get overview of specific module
+ckb modules internal/api
+
+# Get with friendly name
+ckb modules --name="API Layer" internal/api
+
+# Human-readable output
+ckb modules --format=human
+```
+
+**Subcommands:**
+
+#### `ckb modules annotate`
+
+Add or update module metadata:
+
+```bash
+# Add responsibility
+ckb modules annotate internal/api --responsibility="HTTP API handlers"
+
+# Add capabilities and tags
+ckb modules annotate internal/api --capabilities="REST,WebSocket" --tags="core,infrastructure"
+
+# Define API boundaries
+ckb modules annotate internal/api --public-paths="handler.go,routes.go" --internal-paths="helpers.go"
+```
+
+#### `ckb modules responsibilities`
+
+Get responsibilities for modules:
+
+```bash
+# Get all module responsibilities
+ckb modules responsibilities
+
+# Get for specific module
+ckb modules responsibilities internal/api
+
+# Include file-level responsibilities
+ckb modules responsibilities --include-files
+
+# Limit results
+ckb modules responsibilities --limit=50
+```
+
+### `ckb justify`
+
+Get keep/investigate/remove verdict for a symbol with evidence.
+
+```bash
+# Justify a symbol
+ckb justify 'scip-go gomod myproject myproject/pkg/MyFunction'
+
+# Human-readable output
+ckb justify --format=human 'symbol-id'
+```
+
+Returns verdict (keep/investigate/remove) with evidence including:
+- Reference count
+- Export status
+- Entrypoint relationships
+- Telemetry usage data
+
+### `ckb callgraph`
+
+Get caller/callee relationships for a symbol.
+
+```bash
+# Get full call graph (both directions)
+ckb callgraph 'symbol-id'
+
+# Callers only
+ckb callgraph --direction=callers 'symbol-id'
+
+# Callees only
+ckb callgraph --direction=callees 'symbol-id'
+
+# Set traversal depth (1-4)
+ckb callgraph --depth=2 'symbol-id'
+```
+
+### `ckb entrypoints`
+
+List system entrypoints (API handlers, CLI mains, background jobs).
+
+```bash
+# List all entrypoints
+ckb entrypoints
+
+# Filter by module
+ckb entrypoints --module=internal/api
+
+# Limit results
+ckb entrypoints --limit=50
+```
+
+### `ckb trace`
+
+Trace how a symbol is reached from system entrypoints.
+
+```bash
+# Trace usage paths
+ckb trace 'symbol-id'
+
+# Limit paths returned
+ckb trace --max-paths=20 'symbol-id'
+
+# Set maximum path depth
+ckb trace --max-depth=3 'symbol-id'
+```
+
+### `ckb hotspots`
+
+Find high-churn, high-complexity code areas.
+
+```bash
+# Get hotspots
+ckb hotspots
+
+# Top N hotspots
+ckb hotspots --limit=50
+
+# Filter by minimum score
+ckb hotspots --min-score=0.5
+
+# Filter by module
+ckb hotspots --module=internal/api
+```
+
+### `ckb diff-summary`
+
+Summarize what changed and what might break.
+
+```bash
+# Default: last 30 days
+ckb diff-summary
+
+# Single commit
+ckb diff-summary --commit=abc1234
+
+# Commit range
+ckb diff-summary --base=main --head=feature/my-branch
+
+# Time window
+ckb diff-summary --start=2024-01-01 --end=2024-06-30
+```
+
+### `ckb pr-summary`
+
+Analyze a pull request with risk assessment.
+
+```bash
+# Analyze current branch's PR
+ckb pr-summary
+
+# Analyze specific PR by number
+ckb pr-summary --pr=123
+
+# Specify base branch
+ckb pr-summary --base=main --head=feature/my-branch
+```
+
+### `ckb jobs`
+
+Manage background jobs.
+
+```bash
+# List all jobs
+ckb jobs list
+
+# Get job status
+ckb jobs status <job-id>
+
+# Cancel a job
+ckb jobs cancel <job-id>
+```
+
+### `ckb concepts`
+
+Discover key codebase concepts.
+
+```bash
+# List key concepts
+ckb concepts
+
+# Limit results
+ckb concepts --limit=30
+
+# Filter by minimum importance
+ckb concepts --min-importance=0.5
+```
+
+### `ckb recent`
+
+Find recently relevant files.
+
+```bash
+# Get recently relevant files
+ckb recent
+
+# Within specific time window (days)
+ckb recent --days=7
+
+# Limit results
+ckb recent --limit=30
+```
+
+### `ckb complexity`
+
+Get complexity metrics for a file.
+
+```bash
+# Analyze file complexity
+ckb complexity path/to/file.go
+
+# Include function-level breakdown
+ckb complexity --functions path/to/file.go
+```
 
 ## Working with Responses
 

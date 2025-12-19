@@ -174,6 +174,79 @@ Syncs repository data to the federation index:
 - `--dry-run` - Preview what would be synced
 - `--json` - Output results as JSON
 
+### Search Modules
+
+```bash
+ckb federation search-modules <federation> [--query=<query>] [--repos=<id1,id2>] [--tags=<tag1,tag2>] [--limit=50] [--json]
+```
+
+Search for modules across all repositories in the federation.
+
+```bash
+# Find all authentication modules
+ckb federation search-modules platform --query=auth
+
+# Search within specific repos
+ckb federation search-modules platform --query=handler --repos=api,web
+
+# Filter by tags
+ckb federation search-modules platform --tags=core,infrastructure
+```
+
+### Search Ownership
+
+```bash
+ckb federation search-ownership <federation> [--path=<glob>] [--repos=<id1,id2>] [--limit=50] [--json]
+```
+
+Search for ownership patterns across all repositories.
+
+```bash
+# Find all API ownership
+ckb federation search-ownership platform --path="**/api/**"
+
+# Search within specific repos
+ckb federation search-ownership platform --repos=api,auth
+```
+
+### Get Hotspots
+
+```bash
+ckb federation hotspots <federation> [--top=20] [--min-score=0.3] [--repos=<id1,id2>] [--json]
+```
+
+Returns merged hotspots (high churn + complexity) across all repositories.
+
+```bash
+# Top 20 hotspots (default)
+ckb federation hotspots platform
+
+# Top 50 with higher threshold
+ckb federation hotspots platform --top=50 --min-score=0.5
+
+# Filter to specific repos
+ckb federation hotspots platform --repos=api,auth
+```
+
+### Search Decisions
+
+```bash
+ckb federation search-decisions <federation> [--query=<query>] [--module=<module>] [--status=<status1,status2>] [--repos=<id1,id2>] [--limit=50] [--json]
+```
+
+Search for architectural decisions (ADRs) across all repositories.
+
+```bash
+# Find all database decisions
+ckb federation search-decisions platform --query=database
+
+# Filter by status
+ckb federation search-decisions platform --status=accepted,proposed
+
+# Filter by affected module
+ckb federation search-decisions platform --module=internal/api
+```
+
 ## HTTP API
 
 ### List Federations
