@@ -2,8 +2,6 @@
 
 A language-agnostic codebase comprehension layer that orchestrates multiple code intelligence backends (SCIP, LSP, Git) and provides semantically compressed, LLM-optimized views with persistent architectural understanding.
 
-> **v6.5 Theme:** Developer Intelligence — understand *why* code exists, not just *what* it does
->
 > CKB analyzes, indexes, and explains your code but never modifies it. It won't refactor, lint, format, auto-fix, or enforce coding standards. Think of it as a librarian who knows everything about the books but never rewrites them.
 
 ## What is CKB?
