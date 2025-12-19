@@ -1,4 +1,4 @@
-# CKB HTTP API (v6.4)
+# CKB HTTP API (v7.0)
 
 REST API for Code Knowledge Backend (CKB) providing codebase comprehension capabilities with background job support, CI/CD integration, and runtime telemetry.
 

@@ -420,6 +420,14 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `exportForLLM` | LLM-friendly codebase export with importance ranking |
 | `auditRisk` | Multi-signal risk audit (8 weighted factors) |
 
+### v7.0 — Zero-Friction UX
+| Feature | Description |
+|---------|-------------|
+| npm distribution | `npm install -g @tastehub/ckb` or `npx @tastehub/ckb` |
+| `ckb setup` | Auto-configure Claude Code integration |
+| `ckb index` | Auto-detect language and run SCIP indexer |
+| Analysis tiers | Works without SCIP (basic), better with it (enhanced) |
+
 ## Interfaces
 
 CKB provides three ways to interact:

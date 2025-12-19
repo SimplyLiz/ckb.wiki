@@ -11,6 +11,8 @@ CKB (Code Knowledge Backend) is designed as a layered system that abstracts mult
 - **v6.2.2** — Tree-sitter Complexity
 - **v6.3** — Contract-Aware Impact Analysis
 - **v6.4** — Runtime Telemetry
+- **v6.5** — Developer Intelligence
+- **v7.0** — Zero-Friction UX (npm distribution, auto-setup)
 
 ```
 ┌─────────────────────────────────────────────────────────┐

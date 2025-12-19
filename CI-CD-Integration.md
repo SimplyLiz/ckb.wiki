@@ -50,7 +50,34 @@ CKB runs as a local HTTP server inside the runner. The workflow:
 
 ## Installation in CI
 
-**Clone and build from source (recommended):**
+**npm (Recommended):**
+```yaml
+- uses: actions/setup-node@v4
+  with:
+    node-version: '20'
+
+- name: Install CKB
+  run: npm install -g @tastehub/ckb
+```
+
+**Or use npx (no install):**
+```yaml
+- uses: actions/setup-node@v4
+  with:
+    node-version: '20'
+
+- name: Initialize CKB
+  run: npx @tastehub/ckb init
+```
+
+**Or download pre-built binary:**
+```yaml
+- run: |
+    curl -sSL https://github.com/SimplyLiz/CodeMCP/releases/latest/download/ckb_linux_amd64.tar.gz | tar xz
+    sudo mv ckb /usr/local/bin/
+```
+
+**Or build from source:**
 ```yaml
 - uses: actions/setup-go@v5
   with:
@@ -61,14 +88,6 @@ CKB runs as a local HTTP server inside the runner. The workflow:
     git clone https://github.com/SimplyLiz/CodeMCP.git /tmp/codemcp
     cd /tmp/codemcp
     go build -o /usr/local/bin/ckb ./cmd/ckb
-```
-
-**Or download binary (when releases are available):**
-```yaml
-- run: |
-    curl -sSL https://github.com/SimplyLiz/CodeMCP/releases/latest/download/ckb-linux-amd64 -o ckb
-    chmod +x ckb
-    sudo mv ckb /usr/local/bin/
 ```
 
 ## Critical: Full Git History
@@ -103,15 +122,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-node@v4
         with:
-          go-version: '1.21'
+          node-version: '20'
 
       - name: Install CKB
-        run: |
-          git clone https://github.com/SimplyLiz/CodeMCP.git /tmp/codemcp
-          cd /tmp/codemcp
-          go build -o /usr/local/bin/ckb ./cmd/ckb
+        run: npm install -g @tastehub/ckb
 
       - name: Initialize CKB
         run: |
@@ -193,15 +209,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-node@v4
         with:
-          go-version: '1.21'
+          node-version: '20'
 
       - name: Install CKB
-        run: |
-          git clone https://github.com/SimplyLiz/CodeMCP.git /tmp/codemcp
-          cd /tmp/codemcp
-          go build -o /usr/local/bin/ckb ./cmd/ckb
+        run: npm install -g @tastehub/ckb
 
       - name: Initialize and Start Server
         run: |
