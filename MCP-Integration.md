@@ -6,7 +6,7 @@ CKB exposes AI-native code navigation and architectural memory capabilities via 
 
 CKB works with any MCP-compatible AI coding tool.
 
-### Claude Code (Recommended)
+### Claude Code
 
 ```bash
 # Install CKB
