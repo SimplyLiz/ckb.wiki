@@ -458,6 +458,7 @@ ckb search --help
 ## Next Steps
 
 - Read the [[User Guide]] for more details on CLI commands
+- See [[Language Support]] for SCIP indexers and what features each language gets
 - Check the [[API Reference]] for HTTP API usage
 - See [[MCP Integration]] for Claude Code setup
 - Run `ckb doctor` to diagnose any issues

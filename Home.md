@@ -249,6 +249,7 @@ Identify volatile areas before they become problems:
 
 - **[[Quick Start]]** - Step-by-step installation for Windows, macOS, and Linux
 - **[[Prompt Cookbook]]** - Real prompts for real problems (start here if you're new!)
+- [[Language Support]] - Which languages work best, SCIP indexers, and support tiers
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
 - [[Federation]] - Cross-repository queries, contract analysis, and unified visibility (v6.3)

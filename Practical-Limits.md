@@ -4,6 +4,8 @@ Honest guidance on what CKB does well, where it struggles, and how to validate r
 
 > **TL;DR:** CKB is excellent for static code navigation and comprehension. It's not magic—it has blind spots around dynamic behavior, and you should always verify critical decisions by opening the actual code.
 
+> **Note:** This page assumes you have a SCIP index. For language-specific support levels and how to set up indexing, see [[Language Support]].
+
 ---
 
 ## Table of Contents
