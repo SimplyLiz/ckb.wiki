@@ -253,6 +253,7 @@ Identify volatile areas before they become problems:
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
 - [[Federation]] - Cross-repository queries, contract analysis, and unified visibility (v6.3)
+- [[Telemetry]] - Runtime observability, dead code detection, observed usage (v6.4)
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
 - [[Daemon Mode]] - Always-on service with scheduler, watcher, and webhooks (v6.2.1)
