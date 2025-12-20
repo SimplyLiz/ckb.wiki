@@ -1,6 +1,13 @@
 # CI/CD Integration
 
-v6.1 adds HTTP API endpoints that make CKB usable in CI/CD pipelines. The pattern: start CKB as a local server, call it with `curl`, parse JSON responses.
+CKB becomes your **single source of truth for change risk** in CI/CD pipelines. Instead of treating code review as a human-only process, CKB provides precomputed analysis that travels with every PR:
+
+- **Blast radius** — Know exactly what breaks before merging
+- **Suggested reviewers** — Based on actual code ownership, not guesswork
+- **Boundary detection** — Flag when "local" changes cross API contracts
+- **Risk scoring** — Quantified risk based on hotspots, module spread, and history
+
+The pattern: start CKB as a local server, call it with `curl`, parse JSON responses.
 
 ## What It Actually Does
 
@@ -350,12 +357,135 @@ curl "http://localhost:8080/jobs/job-abc123"
 
 Returns: `status` (queued/running/completed/failed), `progress` (0-100), `result` (when done).
 
+---
+
+## Contract-Aware CI (v6.3)
+
+When changes touch API contracts (protobuf, OpenAPI), CKB can detect cross-boundary impact that simple file diffs miss.
+
+### Why This Matters
+
+A "local" change to `user.proto` might break consumers in three other repositories. Without contract analysis, this surfaces as production incidents, not PR warnings.
+
+### Detecting Contract Changes
+
+```yaml
+- name: Check Contract Impact
+  run: |
+    # Find changed contract files
+    CONTRACTS=$(git diff --name-only ${{ github.base_ref }}...HEAD | grep -E '\.(proto|yaml|json)$' | grep -E '(proto/|openapi/|api/)' || true)
+
+    if [ -n "$CONTRACTS" ]; then
+      echo "⚠️ Contract files changed:"
+      echo "$CONTRACTS"
+
+      for CONTRACT in $CONTRACTS; do
+        echo "Analyzing impact of $CONTRACT..."
+        curl -s "http://localhost:8080/contracts/impact?path=$CONTRACT" | jq .
+      done
+    fi
+```
+
+### Contract Impact Response
+
+```json
+{
+  "contract": "proto/api/v1/user.proto",
+  "visibility": "public",
+  "consumers": [
+    {"repo": "frontend", "confidence": "high", "files": ["src/api/user.ts"]},
+    {"repo": "mobile-app", "confidence": "medium", "files": ["lib/api/user.dart"]}
+  ],
+  "riskLevel": "high",
+  "riskFactors": [
+    "Public contract with 2 known consumers",
+    "Breaking field removal detected"
+  ],
+  "suggestion": "Coordinate with frontend and mobile-app teams before merging"
+}
+```
+
+### Blocking on Contract Changes
+
+```yaml
+- name: Contract Safety Check
+  run: |
+    CONTRACTS=$(git diff --name-only ${{ github.base_ref }}...HEAD | grep -E '\.proto$' || true)
+
+    for CONTRACT in $CONTRACTS; do
+      RESULT=$(curl -s "http://localhost:8080/contracts/impact?path=$CONTRACT")
+      RISK=$(echo "$RESULT" | jq -r '.riskLevel')
+      CONSUMERS=$(echo "$RESULT" | jq -r '.consumers | length')
+
+      if [ "$RISK" = "high" ] && [ "$CONSUMERS" -gt 0 ]; then
+        echo "::error::Contract $CONTRACT has $CONSUMERS consumers and is high risk"
+        echo "$RESULT" | jq .
+        exit 1
+      fi
+    done
+```
+
+### Safe Refactor Checklist
+
+When CKB detects a risky change, you can generate a checklist for the PR:
+
+```yaml
+- name: Generate Refactor Checklist
+  if: steps.summary.outputs.risk == 'high'
+  uses: actions/github-script@v7
+  with:
+    script: |
+      const data = JSON.parse(`${{ steps.summary.outputs.result }}`);
+
+      let checklist = `## Safe Refactor Checklist\n\n`;
+      checklist += `This PR was flagged as **high risk**. Please verify:\n\n`;
+
+      // Add affected modules
+      if (data.modulesAffected?.length) {
+        checklist += `### Modules Affected\n`;
+        data.modulesAffected.forEach(m => {
+          checklist += `- [ ] Reviewed changes in \`${m.moduleId}\` (${m.filesChanged} files)\n`;
+        });
+        checklist += `\n`;
+      }
+
+      // Add reviewers to notify
+      if (data.suggestedReviewers?.length) {
+        checklist += `### Required Sign-offs\n`;
+        data.suggestedReviewers.forEach(r => {
+          checklist += `- [ ] ${r.owner} approved (owns ${Math.round(r.coverage * 100)}% of changes)\n`;
+        });
+        checklist += `\n`;
+      }
+
+      // Add hotspot warnings
+      if (data.summary?.hotspotsTouched > 0) {
+        checklist += `### Hotspot Review\n`;
+        checklist += `- [ ] Verified ${data.summary.hotspotsTouched} hotspot file(s) have adequate test coverage\n`;
+        checklist += `- [ ] Confirmed changes don't increase complexity\n\n`;
+      }
+
+      checklist += `### Before Merge\n`;
+      checklist += `- [ ] All tests passing\n`;
+      checklist += `- [ ] No unintended breaking changes\n`;
+      checklist += `- [ ] Documentation updated if needed\n`;
+
+      github.rest.issues.createComment({
+        owner: context.repo.owner,
+        repo: context.repo.repo,
+        issue_number: context.issue.number,
+        body: checklist
+      });
+```
+
+---
+
 ## What This Is (and Isn't)
 
-**This is:** A way to get structured JSON about PR changes that you can parse and post as comments. It combines git diff data with CKB's hotspot/ownership analysis.
+**This is:** A way to get structured JSON about PR changes that you can parse and post as comments. It combines git diff data with CKB's hotspot/ownership/contract analysis to surface risk before merge.
 
 **This is not:**
-- A CLI command you can run directly (`ckb summarize-pr` doesn't exist)
+- A CLI command you can run directly (`ckb summarize-pr` doesn't exist yet)
 - Enforcement — it posts warnings, doesn't block merges by default
 - Magic — if you don't have CODEOWNERS, reviewers come from git-blame heuristics
 - Real-time — hotspot data comes from the last `refreshArchitecture` run
@@ -365,8 +495,9 @@ Returns: `status` (queued/running/completed/failed), `progress` (0-100), `result
 **Recommended rollout:**
 1. Start with just the PR comment (informational)
 2. Add hotspot warnings after you trust the data
-3. Consider ownership drift on a schedule, not every PR
-4. Only add enforcement (failing builds) after the team trusts the signals
+3. Add contract boundary detection for API changes (v6.3)
+4. Consider ownership drift on a schedule, not every PR
+5. Only add enforcement (failing builds) after the team trusts the signals
 
 ## Environment Variables
 
