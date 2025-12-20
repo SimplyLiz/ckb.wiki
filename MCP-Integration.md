@@ -4,7 +4,9 @@ CKB exposes AI-native code navigation and architectural memory capabilities via 
 
 ## Quick Setup
 
-### Automatic (Recommended)
+CKB works with any MCP-compatible AI coding tool.
+
+### Claude Code (Recommended)
 
 ```bash
 # Install CKB
@@ -20,16 +22,12 @@ ckb setup --global
 claude mcp list
 ```
 
-### Using npx (No Install)
-
+Or with npx (no install):
 ```bash
-# Run setup without installing
 npx @tastehub/ckb setup
 ```
 
-### Manual Configuration
-
-Add to `.mcp.json` in project root:
+**Manual configuration** — add to `.mcp.json` in project root:
 
 ```json
 {
@@ -42,22 +40,89 @@ Add to `.mcp.json` in project root:
 }
 ```
 
-Or if you installed globally / built from source:
+---
+
+### Cursor
+
+Add to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project):
 
 ```json
 {
   "mcpServers": {
     "ckb": {
-      "command": "ckb",
-      "args": ["mcp"]
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp"]
     }
   }
 }
 ```
 
+Or go to **Settings → Cursor Settings → MCP → Add new global MCP server**.
+
+---
+
+### Windsurf
+
+Add to `~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp"]
+    }
+  }
+}
+```
+
+Or go to **Windsurf Settings → Advanced Settings → Cascade → Manage MCP Servers**.
+
+---
+
+### VS Code
+
+Add to your VS Code `settings.json`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "ckb": {
+        "type": "stdio",
+        "command": "npx",
+        "args": ["@tastehub/ckb", "mcp"]
+      }
+    }
+  }
+}
+```
+
+---
+
+### OpenCode
+
+Add to `opencode.json` in project root:
+
+```json
+{
+  "mcp": {
+    "ckb": {
+      "type": "local",
+      "command": ["npx", "@tastehub/ckb", "mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+Note: OpenCode uses a different config format - `command` is an array and requires `type: "local"`.
+
+---
+
 ### Claude Desktop
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 
 ```json
 {
@@ -66,6 +131,42 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
       "command": "npx",
       "args": ["@tastehub/ckb", "mcp"],
       "cwd": "/path/to/your/repo"
+    }
+  }
+}
+```
+
+Note: Claude Desktop requires `cwd` since it's a global app without a project context.
+
+---
+
+### Windows
+
+On Windows, wrap the command with `cmd /c` in any of the configs above:
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "cmd",
+      "args": ["/c", "npx", "@tastehub/ckb", "mcp"]
+    }
+  }
+}
+```
+
+---
+
+### Using a Local Binary
+
+If you built from source or installed globally, use the binary directly:
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "ckb",
+      "args": ["mcp"]
     }
   }
 }
