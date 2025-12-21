@@ -131,6 +131,40 @@ CKB queries backends in priority order:
 2. **LSP** - Language server (real-time, may be slower)
 3. **Git** - Fallback for basic operations
 
+### Analysis Tiers (v7.2)
+
+CKB operates in three tiers based on available backends:
+
+| Tier | What's Available | When to Use |
+|------|-----------------|-------------|
+| **Fast** | Tree-sitter only | Quick lookups, low latency, no setup required |
+| **Standard** | SCIP index | Precise cross-references (default when index exists) |
+| **Full** | SCIP + Telemetry | Runtime usage data, dead code detection |
+
+**Controlling the tier:**
+
+```bash
+# CLI flag (per-command)
+ckb search "Handler" --tier=fast
+ckb impact "sym" --tier=standard
+
+# Environment variable (session-wide)
+export CKB_TIER=fast
+ckb search "Handler"
+
+# Config file (project default)
+# .ckb/config.json: {"tier": "standard"}
+```
+
+**Precedence:** CLI flag > `CKB_TIER` env var > config > auto-detect
+
+**Tier requirements:**
+- `--tier=fast`: Always available
+- `--tier=standard`: Requires SCIP index (run `ckb index`)
+- `--tier=full`: Requires SCIP + telemetry configuration
+
+If you request a tier that isn't available, CKB will warn and fall back to the highest available tier.
+
 ### Architectural Memory
 
 CKB maintains persistent knowledge that survives across sessions:

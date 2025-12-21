@@ -116,6 +116,32 @@ Root directory for the repository. Usually `"."`.
 
 ---
 
+### tier (v7.2)
+
+Analysis tier mode. Controls which backends are used for analysis.
+
+| Value | Description |
+|-------|-------------|
+| `"auto"` | Auto-detect highest available tier (default) |
+| `"fast"` | Use tree-sitter only, ignore SCIP even if available |
+| `"standard"` | Require SCIP index |
+| `"full"` | Require SCIP + telemetry |
+
+```json
+{
+  "tier": "standard"
+}
+```
+
+**Precedence:** CLI `--tier` flag > `CKB_TIER` env var > config > auto-detect
+
+**Example use cases:**
+- Set `"tier": "fast"` for quick lookups in large repos
+- Set `"tier": "standard"` to ensure SCIP is always used
+- Use `--tier=fast` for a single command without changing config
+
+---
+
 ### backends
 
 Configure which backends are enabled and their settings.

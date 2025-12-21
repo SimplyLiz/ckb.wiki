@@ -209,7 +209,7 @@ Get started in seconds without building from source:
 - **npm distribution** - `npm install -g @tastehub/ckb` or `npx @tastehub/ckb`
 - **Auto-setup** - `ckb setup` configures Claude Code integration automatically
 - **Auto-index** - `ckb index` detects language and runs the right SCIP indexer
-- **Analysis tiers** - Works without SCIP index (basic mode), better with it (enhanced mode)
+- **Analysis tiers** - Works without SCIP index (fast mode), better with it (standard mode), best with telemetry (full mode)
 
 ### Ownership Intelligence
 Know who owns what code:

@@ -21,7 +21,7 @@ The **SCIP index** is the key differentiator. Languages with a SCIP indexer get 
 
 ## Support Tiers
 
-### Enhanced Tier (SCIP available)
+### Standard Tier (SCIP available)
 
 Full code intelligence with precise, pre-computed data.
 
@@ -53,9 +53,9 @@ Run `ckb index` to auto-detect your language and run the appropriate indexer.
 
 ---
 
-### Basic Tier (LSP only)
+### Fast Tier (LSP/tree-sitter only)
 
-Real-time analysis via language server. Good for navigation, but slower and less complete for large queries.
+Real-time analysis via language server or tree-sitter. Good for navigation, but slower and less complete for large queries.
 
 **Features:**
 - Symbol search (may have gaps)
@@ -63,7 +63,7 @@ Real-time analysis via language server. Good for navigation, but slower and less
 - Find references (within open scope)
 - Limited call graph support
 
-**Missing compared to Enhanced:**
+**Missing compared to Standard:**
 - Complete cross-file reference finding
 - Accurate call graphs
 - Impact analysis confidence
@@ -74,7 +74,7 @@ Real-time analysis via language server. Good for navigation, but slower and less
 - SCIP indexer exists but isn't installed
 - SCIP index wasn't generated yet
 
-**How to check:** Run `ckb status` - if you see "SCIP: not available" but "LSP: available", you're in Basic tier.
+**How to check:** Run `ckb status` - if you see "SCIP: not available" but "LSP: available", you're in Fast tier.
 
 ---
 
@@ -89,7 +89,7 @@ File-based analysis using patterns and naming conventions. Works for any languag
 - Architecture overview (module graph)
 - Git-based features (ownership, hotspots, blame)
 
-**Missing compared to Basic:**
+**Missing compared to Fast:**
 - Symbol-level navigation
 - Reference finding
 - Call graphs
@@ -103,8 +103,8 @@ File-based analysis using patterns and naming conventions. Works for any languag
 
 ## Feature Matrix
 
-| Feature | Enhanced | Basic | Minimal |
-|---------|:--------:|:-----:|:-------:|
+| Feature | Standard | Fast | Minimal |
+|---------|:--------:|:----:|:-------:|
 | Symbol search | Precise | Partial | - |
 | Go to definition | Yes | Yes | - |
 | Find all references | Complete | Partial | - |
@@ -122,7 +122,7 @@ File-based analysis using patterns and naming conventions. Works for any languag
 
 ## Upgrading Your Tier
 
-### From Minimal to Basic
+### From Minimal to Fast
 
 Configure an LSP server in `.ckb/config.json`:
 
@@ -139,7 +139,7 @@ Configure an LSP server in `.ckb/config.json`:
 }
 ```
 
-### From Basic to Enhanced
+### From Fast to Standard
 
 1. Install the SCIP indexer for your language (see table above)
 2. Run `ckb index` or the indexer directly
@@ -205,7 +205,7 @@ ckb status
 ckb doctor
 ```
 
-Example output for Enhanced tier:
+Example output for Standard tier:
 ```
 Backends:
   SCIP: available (47,832 symbols indexed)
@@ -213,7 +213,7 @@ Backends:
   Git: available (1,247 commits)
 ```
 
-Example output for Basic tier:
+Example output for Fast tier:
 ```
 Backends:
   SCIP: not available (run 'ckb index' to generate)
@@ -242,9 +242,9 @@ If no SCIP indexer exists for your language:
 
 | Your situation | Tier | What to do |
 |----------------|------|------------|
-| Indexer installed, index generated | Enhanced | You're all set |
-| Indexer available, not installed | Basic | Run `ckb index` |
-| No indexer, but LSP available | Basic | Configure LSP in config |
+| Indexer installed, index generated | Standard | You're all set |
+| Indexer available, not installed | Fast | Run `ckb index` |
+| No indexer, but LSP available | Fast | Configure LSP in config |
 | No indexer, no LSP | Minimal | Git features still work |
 
-Most popular languages have SCIP indexers. Run `ckb index` and you'll likely get Enhanced tier automatically.
+Most popular languages have SCIP indexers. Run `ckb index` and you'll likely get Standard tier automatically.

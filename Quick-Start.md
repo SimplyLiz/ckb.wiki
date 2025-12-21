@@ -411,7 +411,7 @@ If built from source:
 
 ### "no SCIP index found"
 
-CKB works without a SCIP index (basic mode), but for enhanced analysis:
+CKB works without a SCIP index (fast mode), but for standard analysis with precise references:
 
 ```bash
 # Easiest: let CKB auto-detect and run the indexer
