@@ -41,13 +41,13 @@ Full code intelligence with precise, pre-computed data.
 | TypeScript/JavaScript | scip-typescript | `npm install -g @sourcegraph/scip-typescript` |
 | Python | scip-python | `pip install scip-python` |
 | Java | scip-java | [scip-java docs](https://sourcegraph.github.io/scip-java/) |
-| Kotlin | scip-kotlin | [scip-kotlin docs](https://github.com/sourcegraph/scip-kotlin) |
+| Kotlin | scip-java | [scip-java docs](https://sourcegraph.github.io/scip-java/) (Gradle plugin required) |
 | Rust | rust-analyzer | [rust-analyzer docs](https://rust-analyzer.github.io/) |
 | C/C++ | scip-clang | [scip-clang releases](https://github.com/sourcegraph/scip-clang/releases) |
-| Dart | scip_dart | `dart pub global activate scip_dart` |
+| Dart | scip_dart | `dart pub global activate scip_dart` (note: underscore, not hyphen) |
 | Ruby | scip-ruby | [scip-ruby docs](https://github.com/sourcegraph/scip-ruby) |
-| C# | scip-dotnet | [scip-dotnet docs](https://github.com/sourcegraph/scip-dotnet) |
-| PHP | scip-php | [scip-php docs](https://github.com/AhmedAbdulrahman/scip-php) |
+| C# | scip-dotnet | [scip-dotnet docs](https://github.com/sourcegraph/scip-dotnet) (.NET 8+) |
+| PHP | scip-php | [scip-php docs](https://github.com/davidrjenni/scip-php) (PHP 8.2+) |
 
 Run `ckb index` to auto-detect your language and run the appropriate indexer.
 
@@ -166,7 +166,11 @@ meson setup build
 bear -- make
 ```
 
+The compilation database is typically created in `build/` or similar. CKB searches common locations automatically.
+
 Then run: `scip-clang --compdb-path=build/compile_commands.json`
+
+**Note:** scip-clang must run from the project root directory, even if compile_commands.json is in a subdirectory.
 
 ### Multi-language Projects
 
