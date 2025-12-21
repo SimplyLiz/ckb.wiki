@@ -14,7 +14,7 @@
   - [Backend Ladder](#backend-ladder)
   - [Architectural Memory](#architectural-memory)
 - [CLI Commands](#cli-commands)
-  - [Core Commands](#ckb-init): init, status, doctor, search, refs, impact, symbol, arch
+  - [Core Commands](#ckb-init): init, status, doctor, setup, search, refs, impact, symbol, arch
   - [Server Commands](#ckb-serve): serve, mcp
   - [Maintenance](#ckb-refresh): refresh, diag
   - [Organization](#ckb-ownership): ownership, decisions, federation
@@ -85,6 +85,22 @@ ckb status
 # Run diagnostics
 ckb doctor
 ```
+
+### Configure AI Tool (Optional)
+
+If you use an AI coding assistant, configure CKB as an MCP server:
+
+```bash
+# Interactive setup - choose your AI tool
+ckb setup
+
+# Or specify directly
+ckb setup --tool=claude-code
+ckb setup --tool=cursor
+ckb setup --tool=vscode
+```
+
+See [`ckb setup`](#ckb-setup) for all options, or [[MCP Integration]] for manual configuration.
 
 ## Core Concepts
 
@@ -179,6 +195,50 @@ Checks:
 - Backend availability
 - SCIP index presence and freshness
 - Database integrity
+
+### `ckb setup`
+
+Configure CKB as an MCP server for AI coding tools.
+
+```bash
+# Interactive setup - select AI tool and scope
+ckb setup
+
+# Configure for a specific tool
+ckb setup --tool=claude-code
+ckb setup --tool=cursor
+ckb setup --tool=windsurf
+ckb setup --tool=vscode
+ckb setup --tool=opencode
+ckb setup --tool=claude-desktop
+
+# Configure globally (applies to all projects)
+ckb setup --tool=cursor --global
+
+# Use npx for portable setup
+ckb setup --tool=claude-code --npx
+```
+
+**Supported Tools:**
+
+| Tool | Project Config | Global Config |
+|------|---------------|---------------|
+| Claude Code | `.mcp.json` | `claude mcp add` |
+| Cursor | `.cursor/mcp.json` | `~/.cursor/mcp.json` |
+| Windsurf | N/A | `~/.codeium/mcp_config.json` |
+| VS Code | `.vscode/mcp.json` | `code --add-mcp` |
+| OpenCode | `opencode.json` | `~/.config/opencode/opencode.json` |
+| Claude Desktop | N/A | Platform-specific config |
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--tool` | AI tool to configure (claude-code, cursor, windsurf, vscode, opencode, claude-desktop) |
+| `--global` | Configure globally for all projects |
+| `--npx` | Use `npx @tastehub/ckb` instead of local binary |
+
+For manual configuration or other MCP clients, see [[MCP Integration]].
 
 ### `ckb search`
 
