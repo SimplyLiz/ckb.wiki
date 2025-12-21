@@ -308,14 +308,59 @@ Index Status:
 Run diagnostic checks:
 
 ```bash
+# General diagnostics
 ckb doctor
+
+# Check requirements for a specific tier
+ckb doctor --tier enhanced
+ckb doctor --tier full
+
+# Output as JSON
+ckb doctor --format json
 ```
 
-Checks:
+**General Diagnostics** (no flags):
 - Configuration validity
 - Backend availability
 - SCIP index presence and freshness
 - Database integrity
+
+**Tier-Specific Diagnostics** (`--tier` flag):
+
+Checks if required tools are installed for a specific analysis tier:
+
+```bash
+ckb doctor --tier enhanced
+```
+
+Example output:
+```
+CKB Doctor - Enhanced Tier Requirements
+=============================================
+
+Go: Y Ready
+  Y scip-go v1.0.0
+
+TypeScript: N Not Ready
+  N scip-typescript not found
+    Suggested install: npm install -g @sourcegraph/scip-typescript
+
+Summary: 1/2 languages ready for enhanced tier.
+```
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--tier` | Check requirements for specific tier (basic, enhanced, full) |
+| `--format` | Output format (human, json) |
+| `--fix` | Output fix script with suggested commands |
+| `--check` | Run specific check only (git, scip, lsp, config, storage) |
+
+**Tier names:** Accepts both naming conventions:
+- `basic` or `fast` — Tree-sitter only (always available)
+- `enhanced` or `standard` — Requires SCIP indexers
+- `full` — Requires SCIP indexers + LSP servers
 
 ### `ckb setup`
 

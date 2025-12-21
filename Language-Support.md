@@ -223,6 +223,48 @@ Backends:
 
 ---
 
+## Tier-Specific Diagnostics (v7.2)
+
+Use `ckb doctor --tier` to check if your environment is ready for a specific analysis tier:
+
+```bash
+# Check enhanced tier requirements
+ckb doctor --tier enhanced
+
+# Check full tier requirements (SCIP + LSP)
+ckb doctor --tier full
+```
+
+Example output:
+```
+CKB Doctor - Enhanced Tier Requirements
+=============================================
+
+Go: Y Ready
+  Y scip-go v1.0.0
+
+TypeScript: N Not Ready
+  N scip-typescript not found
+    Suggested install: npm install -g @sourcegraph/scip-typescript
+
+Summary: 1/2 languages ready for enhanced tier.
+```
+
+**What it shows:**
+- Which tools are installed for each detected language
+- Tool versions and paths
+- Missing tools with install commands
+- Per-language tier status (ready or not ready)
+
+**Tier names:** You can use either naming convention:
+- `basic` or `fast` — Tree-sitter only
+- `enhanced` or `standard` — SCIP indexers
+- `full` — SCIP + LSP servers
+
+This is useful when setting up a new machine or troubleshooting why certain capabilities aren't available.
+
+---
+
 ## Adding Support for New Languages
 
 If your language has a SCIP indexer that CKB doesn't know about:
