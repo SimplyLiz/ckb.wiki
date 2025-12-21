@@ -14,7 +14,7 @@
   - [Backend Ladder](#backend-ladder)
   - [Architectural Memory](#architectural-memory)
 - [CLI Commands](#cli-commands)
-  - [Core Commands](#ckb-init): init, status, doctor, setup, search, refs, impact, symbol, arch
+  - [Core Commands](#ckb-init): init, index, status, doctor, setup, search, refs, impact, symbol, arch
   - [Server Commands](#ckb-serve): serve, mcp
   - [Maintenance](#ckb-refresh): refresh, diag
   - [Organization](#ckb-ownership): ownership, decisions, federation
@@ -170,16 +170,103 @@ ckb init
 
 Creates `.ckb/config.json` with default settings.
 
+### `ckb index`
+
+Build or update the SCIP index for code intelligence. Auto-detects language and runs the appropriate indexer.
+
+```bash
+# Auto-detect language and index
+ckb index
+
+# Skip if index is already current
+ckb index   # Says "Index is current" if fresh
+
+# Force re-index even if fresh
+ckb index --force
+
+# Dry run - show command without executing
+ckb index --dry-run
+
+# Specify language manually
+ckb index --lang go
+ckb index --lang typescript
+```
+
+**Smart Indexing (v7.2):**
+
+CKB tracks index freshness automatically. When you run `ckb index`:
+
+1. **Fresh index**: Skips with message "Index is current (HEAD = abc1234)"
+2. **Stale (commits behind)**: Shows "Index is stale: 3 commit(s) behind HEAD"
+3. **Stale (uncommitted changes)**: Shows "Index is stale: uncommitted changes detected"
+4. **Legacy index**: Re-indexes to enable freshness tracking
+
+Index metadata is stored in `.ckb/index-meta.json`:
+```json
+{
+  "version": 1,
+  "createdAt": "2024-12-21T12:00:00Z",
+  "commitHash": "abc123...",
+  "repoStateId": "...",
+  "fileCount": 150,
+  "duration": "2.1s",
+  "indexer": "scip-go"
+}
+```
+
+**Supported Languages:**
+
+| Language | Indexer | Install |
+|----------|---------|---------|
+| Go | scip-go | `go install github.com/sourcegraph/scip-go@latest` |
+| TypeScript/JavaScript | scip-typescript | `npm install -g @sourcegraph/scip-typescript` |
+| Python | scip-python | `pip install scip-python` |
+| Rust | rust-analyzer | `rustup component add rust-analyzer` |
+| Java | scip-java | `cs install scip-java` |
+| Kotlin | scip-java | Gradle plugin integration |
+| C/C++ | scip-clang | Download from releases |
+| Dart | scip_dart | `dart pub global activate scip_dart` |
+| Ruby | scip-ruby | Download from releases |
+| C# | scip-dotnet | `dotnet tool install --global scip-dotnet` |
+| PHP | scip-php | `composer require --dev davidrjenni/scip-php` |
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--force` | Re-index even if index is current |
+| `--dry-run` | Show command without executing |
+| `--lang` | Force specific language (go, ts, py, rs, java, cpp, etc.) |
+| `--compdb` | Path to compile_commands.json (C/C++ only) |
+
 ### `ckb status`
 
 Show system status including:
 - Repository state
 - Backend availability
 - Cache statistics
-- Index freshness
+- Index freshness (v7.2)
 
 ```bash
 ckb status
+```
+
+**Index Status (v7.2):**
+
+The status output includes an Index Status section:
+
+```
+Index Status:
+  ✓ Up to date (HEAD = abc1234)
+  Files: 150
+```
+
+Or when stale:
+
+```
+Index Status:
+  ⚠ 3 commit(s) behind HEAD + uncommitted changes
+  Run 'ckb index' to refresh.
 ```
 
 ### `ckb doctor`
@@ -343,7 +430,20 @@ ckb mcp
 
 # Start with verbose logging
 ckb mcp --verbose
+
+# Start with auto-reindex on changes (v7.2)
+ckb mcp --watch
 ```
+
+**Watch Mode (v7.2):**
+
+With `--watch`, CKB polls for changes every 30 seconds:
+- Checks index freshness against current repo state
+- If stale (commits behind or uncommitted changes), triggers reindex
+- Logs reindex activity to stderr
+- Uses lock file to prevent conflicts with manual `ckb index`
+
+This is useful for long-running MCP sessions where you want the index to stay fresh automatically.
 
 See [[MCP Integration]] for setup with Claude Desktop.
 
@@ -1136,14 +1236,21 @@ For GitHub Actions workflows, PR analysis, and automated architecture refresh, s
 
 ### Keep SCIP Index Fresh
 
-Regenerate your SCIP index after significant changes:
+CKB tracks index freshness automatically (v7.2). Just run:
 
 ```bash
-# For Go projects
-scip-go
+ckb index
+```
 
-# For TypeScript projects
-scip-typescript index
+It will:
+- Skip if index is current ("Index is current")
+- Reindex if stale ("Index is stale: 3 commit(s) behind HEAD")
+- Show what's changed before reindexing
+
+For long-running sessions, use watch mode:
+
+```bash
+ckb mcp --watch   # Auto-reindexes every 30s when stale
 ```
 
 ### Use Scoped Queries
