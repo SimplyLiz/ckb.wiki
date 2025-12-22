@@ -204,6 +204,16 @@ Go beyond *what* code does to understand *why* it exists:
 - **Risk audit** - 8-factor risk scoring (complexity, coverage, bus factor, security, staleness, errors, coupling, churn)
 - **Quick wins** - Find high-impact, low-effort refactoring targets
 
+### Doc-Symbol Linking (v7.3)
+Bridge documentation and code with automatic symbol detection:
+- **Backtick detection** - Automatically detect `Symbol.Name` references in markdown
+- **Directive support** - Explicit `<!-- ckb:symbol -->` and `<!-- ckb:module -->` directives
+- **Fence scanning** - Extract symbols from fenced code blocks (8 languages via tree-sitter)
+- **Staleness detection** - Find broken references when symbols are renamed or deleted
+- **Rename awareness** - Suggest new names when documented symbols are renamed
+- **CI enforcement** - `--fail-under` flag for documentation coverage thresholds
+- **known_symbols** - Allow single-segment symbol detection via directive
+
 ### Zero-Friction UX (v7.0)
 Get started in seconds without building from source:
 - **npm distribution** - `npm install -g @tastehub/ckb` or `npx @tastehub/ckb`
@@ -252,6 +262,7 @@ Identify volatile areas before they become problems:
 - [[Language Support]] - Which languages work best, SCIP indexers, and support tiers
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
+- [[Doc-Symbol Linking]] - Automatic symbol detection in documentation, staleness checking (v7.3)
 - [[Federation]] - Cross-repository queries, contract analysis, and unified visibility (v6.3)
 - [[Telemetry]] - Runtime observability, dead code detection, observed usage (v6.4)
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
