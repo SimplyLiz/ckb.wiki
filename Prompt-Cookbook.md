@@ -33,6 +33,12 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [LLM Codebase Export](#llm-codebase-export) — Token-efficient summaries (v6.5)
 - [Risk Audit and Quick Wins](#risk-audit-and-quick-wins) — Multi-signal risk analysis (v6.5)
 - [Documentation Maintenance](#documentation-maintenance) — Keep docs in sync with code (v7.3)
+- [Daemon Mode](#daemon-mode) — Scheduled tasks, file watching, webhooks (v6.2.1)
+- [Complexity Analysis](#complexity-analysis) — Find high-complexity code (v6.2.2)
+- [Analysis Tiers](#analysis-tiers) — Fast vs standard vs full analysis (v7.2)
+- [Index Management](#index-management) — Freshness, incremental updates (v7.2+)
+- [Remote Index Server](#remote-index-server) — Serve and upload indexes (v7.3)
+- [Remote Federation](#remote-federation) — Query remote CKB servers (v7.3)
 
 ### Workflow Sequences
 - [New Codebase Ramp-Up](#new-codebase-ramp-up) — First day orientation
@@ -93,6 +99,12 @@ Without CKB, your AI assistant is guessing. It searches for text patterns, reads
 | Find docs for a symbol | "What docs reference UserService?" |
 | Check for stale docs | "Are there any stale symbol references in our docs?" |
 | Check doc coverage | "What's our documentation coverage? What needs docs?" |
+| Check daemon status | "Is the CKB daemon running? What tasks are scheduled?" |
+| Find complex code | "Find functions with cyclomatic complexity above 15" |
+| Check analysis tier | "What tier am I using? What features are available?" |
+| Check index freshness | "Is my index up to date? How stale is it?" |
+| Query remote server | "Search for auth across local AND remote servers" |
+| Upload index to server | "How do I upload a SCIP index to the server from CI?" |
 
 ---
 
@@ -1786,6 +1798,475 @@ Total Stale: 2 references
 
 ---
 
+## Daemon Mode
+
+### When to use
+- You want CKB running continuously in the background
+- You need scheduled index refreshes (nightly, hourly)
+- You want automatic reindexing when files change
+- You need webhooks for CI/CD integration
+
+### Prompts
+
+**Check daemon status:**
+```
+Is the CKB daemon running? What's its status?
+```
+
+**Start with scheduled tasks:**
+```
+Start the CKB daemon with hourly index refresh
+```
+
+**Check scheduled tasks:**
+```
+What scheduled tasks are configured in the daemon?
+```
+
+**Check webhooks:**
+```
+List all configured webhooks. Are any failing?
+```
+
+### What to expect
+
+```
+Daemon Status
+
+Status: running
+PID: 12345
+Uptime: 3 days, 4 hours
+Port: 9120
+
+Scheduled Tasks:
+  ┌────────────────────────────────────────────────┐
+  │ Task              │ Schedule    │ Last Run     │
+  ├───────────────────┼─────────────┼──────────────┤
+  │ index-refresh     │ 0 * * * *   │ 45 min ago   │
+  │ hotspot-snapshot  │ 0 0 * * *   │ 4 hours ago  │
+  │ architecture-sync │ 0 2 * * *   │ 6 hours ago  │
+  └────────────────────────────────────────────────┘
+
+File Watcher:
+  Enabled: true
+  Patterns: **/*.go, **/*.ts
+  Debounce: 5s
+
+Webhooks:
+  - POST https://ci.example.com/ckb (last: success, 2h ago)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Daemon not running | Start it: `ckb daemon start` |
+| Tasks not executing | Check logs: `ckb daemon logs --follow` |
+| Webhook failing | Check endpoint and auth: `ckb daemon logs --filter=webhook` |
+| Want different schedule | Edit config: see [[Daemon Mode]] wiki |
+
+### Follow-up prompts
+- "Show me the daemon logs for the last hour"
+- "Stop the daemon"
+- "Restart the daemon with debug logging"
+
+---
+
+## Complexity Analysis
+
+### When to use
+- You want to find the most complex functions for refactoring
+- You're assessing code quality or maintainability
+- You need complexity metrics for code review
+- You're prioritizing technical debt
+
+### Prompts
+
+**Get file complexity:**
+```
+What's the complexity of internal/query/engine.go? Show me the most complex functions.
+```
+
+**Find high-complexity code:**
+```
+Find all functions with cyclomatic complexity above 15
+```
+
+**Module complexity overview:**
+```
+Show me complexity metrics for the internal/payments module
+```
+
+**Compare complexity:**
+```
+Which file is more complex: engine.go or orchestrator.go?
+```
+
+### What to expect
+
+```
+Complexity Analysis: internal/query/engine.go
+
+File Metrics:
+  Total Lines: 450
+  Functions: 12
+  Avg Cyclomatic: 8.3
+  Avg Cognitive: 12.1
+
+High Complexity Functions:
+  ┌─────────────────────────────────────────────────────────┐
+  │ Function              │ Cyclomatic │ Cognitive │ Lines  │
+  ├───────────────────────┼────────────┼───────────┼────────┤
+  │ Engine.Search         │ 22         │ 35        │ 120    │
+  │ Engine.AnalyzeImpact  │ 18         │ 28        │ 95     │
+  │ Engine.TraceUsage     │ 15         │ 22        │ 78     │
+  │ parseQuery            │ 12         │ 18        │ 45     │
+  └─────────────────────────────────────────────────────────┘
+
+Recommendations:
+  ⚠️ Engine.Search exceeds threshold (22 > 15)
+     Consider breaking into smaller functions
+
+  ⚠️ Engine.AnalyzeImpact is borderline (18)
+     Review for potential simplification
+
+Language: Go (tree-sitter analysis)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| No complexity data | Tree-sitter supports 8 languages—check if yours is supported |
+| Metrics seem wrong | Different tools calculate differently—CKB uses tree-sitter |
+| Want different threshold | Specify: "Find functions with complexity above 20" |
+| Need historical trend | "Has complexity increased in this file over time?" |
+
+### Follow-up prompts
+- "Explain why Engine.Search is so complex"
+- "What would it take to reduce complexity in this function?"
+- "Show me the call graph for Engine.Search—can it be split?"
+
+---
+
+## Analysis Tiers
+
+### When to use
+- You want faster results and don't need full analysis
+- You're running CKB in CI and need to balance speed vs depth
+- You want to understand what each tier provides
+- You're troubleshooting why certain features aren't available
+
+### Prompts
+
+**Check current tier:**
+```
+What analysis tier am I using? What features are available?
+```
+
+**Run with specific tier:**
+```
+Search for auth symbols using fast tier (skip git analysis)
+```
+
+**Diagnose tier requirements:**
+```
+What's missing to use full tier? Run tier diagnostics.
+```
+
+**Compare tiers:**
+```
+What's the difference between standard and full tier?
+```
+
+### What to expect
+
+```
+Analysis Tier: standard
+
+Current Capabilities:
+  ✓ Symbol search (SCIP index)
+  ✓ Call graph navigation
+  ✓ Reference finding
+  ✓ Basic ownership (CODEOWNERS)
+  ✗ Git blame analysis (requires: full tier)
+  ✗ Hotspot trends (requires: full tier)
+  ✗ Telemetry integration (requires: full tier + config)
+
+Tier Comparison:
+  ┌─────────────────────────────────────────────────────────┐
+  │ Feature              │ fast  │ standard │ full         │
+  ├──────────────────────┼───────┼──────────┼──────────────┤
+  │ Symbol search        │ ✓     │ ✓        │ ✓            │
+  │ References           │ ✓     │ ✓        │ ✓            │
+  │ Call graph           │ ✗     │ ✓        │ ✓            │
+  │ Basic ownership      │ ✗     │ ✓        │ ✓            │
+  │ Git blame            │ ✗     │ ✗        │ ✓            │
+  │ Hotspot trends       │ ✗     │ ✗        │ ✓            │
+  │ Telemetry            │ ✗     │ ✗        │ ✓ (if configured) │
+  └─────────────────────────────────────────────────────────┘
+
+To upgrade to full tier:
+  - Ensure git history is available (not shallow clone)
+  - Run: ckb index --tier=full
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Tier seems wrong | Check env: `echo $CKB_TIER` or config file |
+| Features missing | Run diagnostics: `ckb doctor --tier full` |
+| Want faster CI | Use fast tier: `ckb index --tier=fast` |
+| Need specific feature | Check tier requirements in [[Configuration]] |
+
+### Follow-up prompts
+- "Run this search with fast tier"
+- "What would I get with full tier that I don't have now?"
+- "Is full tier worth the extra time for CI?"
+
+---
+
+## Index Management
+
+### When to use
+- You want to check if your index is up to date
+- You're deciding whether to do incremental or full reindex
+- You want to understand index state after changes
+- You're troubleshooting stale results
+
+### Prompts
+
+**Check index freshness:**
+```
+Is my index up to date? How stale is it?
+```
+
+**Check index state:**
+```
+Show me index status—commits behind, dirty files, last indexed commit
+```
+
+**Decide on reindex strategy:**
+```
+Should I do incremental or full reindex? What are the trade-offs?
+```
+
+**Force full reindex:**
+```
+My index seems stale. How do I force a full reindex?
+```
+
+### What to expect
+
+```
+Index Status
+
+State: partial (incremental)
+Last Indexed: abc1234 (2 hours ago)
+Current HEAD: def5678
+
+Freshness:
+  Commits behind: 3
+  Dirty files: 2 (uncommitted changes)
+  Files changed since last index: 8
+
+Accuracy:
+  ✓ Go to definition - accurate
+  ✓ Find refs (forward) - accurate
+  ⚠️ Find refs (reverse) - may be stale
+  ✓ Callees (outgoing) - accurate
+  ⚠️ Callers (incoming) - may be stale
+
+Recommendation:
+  For most tasks, current index is fine.
+  Run 'ckb index --force' if you need accurate caller information.
+
+Last Full Index: 3 days ago (47 files changed since)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Index always stale | Enable watch mode: `ckb mcp --watch` |
+| Incremental not working | Check if Go project—only Go supports incremental |
+| Results seem wrong | Force full reindex: `ckb index --force` |
+| Index taking too long | Use incremental for PRs, full for nightly |
+
+### Follow-up prompts
+- "Force a full reindex now"
+- "Why is incremental index less accurate for callers?"
+- "Set up automatic reindexing when files change"
+
+---
+
+## Remote Index Server
+
+### When to use
+- You want to serve indexes to multiple clients
+- You're setting up a central code intelligence server
+- You need to upload indexes from CI pipelines
+- You want to manage API tokens for index access
+
+### Prompts
+
+**Check server status:**
+```
+Is the index server running? What repos are being served?
+```
+
+**List served repositories:**
+```
+What repositories are available on the index server?
+```
+
+**Upload an index:**
+```
+How do I upload a SCIP index to the server from CI?
+```
+
+**Manage tokens:**
+```
+List API tokens. Create a new upload token for CI.
+```
+
+### What to expect
+
+```
+Index Server Status
+
+Mode: index-server
+Port: 8080
+Repos Served: 5
+
+Repositories:
+  ┌─────────────────────────────────────────────────────────┐
+  │ ID                  │ Files  │ Symbols │ Last Upload    │
+  ├─────────────────────┼────────┼─────────┼────────────────┤
+  │ company/api         │ 245    │ 3,200   │ 2 hours ago    │
+  │ company/core-lib    │ 120    │ 1,500   │ 1 day ago      │
+  │ company/gateway     │ 89     │ 980     │ 3 hours ago    │
+  │ company/admin       │ 156    │ 2,100   │ 5 hours ago    │
+  │ company/mobile      │ 312    │ 4,500   │ 1 hour ago     │
+  └─────────────────────────────────────────────────────────┘
+
+API Tokens:
+  - ci-upload (scope: write, repos: company/*)
+  - dashboard (scope: read, rate limit: 120/min)
+  - admin (scope: admin)
+
+Upload Example:
+  curl -X POST http://server:8080/index/repos/company/api/upload \
+    -H "Authorization: Bearer $CKB_TOKEN" \
+    -H "Content-Encoding: gzip" \
+    --data-binary @index.scip.gz
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Server not running | Start with: `ckb serve --index-server --index-config config.toml` |
+| Upload failing | Check token scope—needs 'write' permission |
+| Repo not appearing | Check if upload completed—look at server logs |
+| Need compression | Use gzip: `gzip -c index.scip \| curl ... --data-binary @-` |
+
+### Follow-up prompts
+- "Create a read-only token for the dashboard"
+- "How do I set up delta uploads for faster CI?"
+- "Show me the upload API documentation"
+
+---
+
+## Remote Federation
+
+### When to use
+- You want to query a remote CKB server alongside local repos
+- You're setting up organization-wide code intelligence
+- You need to search symbols across distributed teams
+- You want hybrid local+remote results
+
+### Prompts
+
+**Add a remote server:**
+```
+Add a remote CKB server to my federation: https://ckb.company.com
+```
+
+**List remote servers:**
+```
+What remote servers are in my federation? Are they online?
+```
+
+**Search across local and remote:**
+```
+Search for authentication modules across local repos AND remote servers
+```
+
+**Check remote server status:**
+```
+Is the production CKB server responding? What repos does it have?
+```
+
+**Sync remote metadata:**
+```
+Sync metadata from all remote servers in my federation
+```
+
+### What to expect
+
+```
+Hybrid Search: "auth"
+Federation: platform
+
+Sources:
+  ┌────────────────────────────────────────────────────────┐
+  │ Source    │ Status  │ Repos │ Latency │ Results       │
+  ├───────────┼─────────┼───────┼─────────┼───────────────┤
+  │ local     │ online  │ 3     │ 5ms     │ 2 modules     │
+  │ prod      │ online  │ 12    │ 45ms    │ 4 modules     │
+  │ staging   │ offline │ 8     │ -       │ (cached: 3)   │
+  └────────────────────────────────────────────────────────┘
+
+Results (9 modules):
+
+  Local:
+    api/internal/auth (owner: @security-team)
+    gateway/pkg/auth (owner: @platform-team)
+
+  Remote (prod):
+    user-service/internal/auth
+    payment-service/internal/auth
+    notification-service/internal/auth
+    admin-portal/internal/auth
+
+  Remote (staging, cached):
+    experimental/internal/auth
+    beta-features/internal/auth
+    test-harness/internal/auth
+
+Note: staging server offline, showing cached results (2 hours old)
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| Remote server offline | Check status: `ckb federation status-remote platform prod` |
+| Auth failing | Check token: ensure $CKB_TOKEN is set correctly |
+| Results stale | Sync metadata: `ckb federation sync-remote platform` |
+| Too slow | Check latency—remote adds network overhead |
+| Missing repos | Remote server may not have all repos indexed |
+
+### Follow-up prompts
+- "Disable the staging server temporarily"
+- "Show me what repos are on the prod server"
+- "Compare auth implementations between local and remote"
+- "Set up caching for remote queries"
+
+---
+
 ## Workflow Sequences
 
 These are the recommended tool sequences for common tasks. You can ask for these explicitly or let CKB chain them automatically.
@@ -2342,6 +2823,94 @@ What's our doc coverage? Is it above 80%?
 
 ```
 Show me symbols referenced in README.md—are any broken?
+```
+
+### "How complex is this code?" (v6.2.2)
+
+```
+What's the complexity of internal/query/engine.go?
+```
+
+```
+Find functions with cyclomatic complexity above 20
+```
+
+```
+Show me the most complex files in this module
+```
+
+### "Is my index fresh?" (v7.2)
+
+```
+Is my index up to date? How many commits behind?
+```
+
+```
+Should I do incremental or full reindex?
+```
+
+```
+Force a full reindex—I need accurate caller information
+```
+
+### "What tier am I using?" (v7.2)
+
+```
+What analysis tier am I using? What features are available?
+```
+
+```
+Run this with fast tier—I just need quick symbol search
+```
+
+```
+What's missing to use full tier?
+```
+
+### "How do I manage the daemon?" (v6.2.1)
+
+```
+Is the daemon running? Show me scheduled tasks.
+```
+
+```
+What webhooks are configured? Are any failing?
+```
+
+```
+Show me daemon logs for the last hour
+```
+
+### "How do I use the index server?" (v7.3)
+
+```
+What repos are being served by the index server?
+```
+
+```
+Create a new API token for CI uploads
+```
+
+```
+How do I upload an index with compression?
+```
+
+### "How do I query remote servers?" (v7.3)
+
+```
+Add a remote CKB server to my federation
+```
+
+```
+Search for auth modules across local AND remote servers
+```
+
+```
+Is the production CKB server online? What repos does it have?
+```
+
+```
+Sync metadata from all remote servers
 ```
 
 ---
