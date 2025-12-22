@@ -63,10 +63,39 @@ Response:
 ```
 
 #### `GET /status`
-Comprehensive system status including repository, backends, and cache.
+Comprehensive system status including repository, backends, cache, and index freshness (v7.2).
 
 ```bash
 curl http://localhost:8080/status
+```
+
+Response:
+```json
+{
+  "status": "ready",
+  "timestamp": "2024-12-18T12:00:00Z",
+  "repository": {
+    "root": "/path/to/repo",
+    "name": "my-project"
+  },
+  "backends": {
+    "scip": true,
+    "lsp": true,
+    "git": true
+  },
+  "index": {
+    "status": "fresh",
+    "lastIndexed": "2024-12-18T10:00:00Z",
+    "ageMinutes": 120,
+    "stale": false,
+    "reason": "indexed within freshness window"
+  },
+  "tier": {
+    "current": "standard",
+    "available": ["fast", "standard"],
+    "missing": ["telemetry"]
+  }
+}
 ```
 
 ### Diagnostics
@@ -74,25 +103,42 @@ curl http://localhost:8080/status
 #### `GET /doctor`
 Run diagnostic checks on all system components.
 
+**Query Parameters (v7.2):**
+- `tier` - Check requirements for specific tier: "fast", "standard", or "full"
+
 ```bash
+# Run all diagnostics
 curl http://localhost:8080/doctor
+
+# Check requirements for standard tier
+curl "http://localhost:8080/doctor?tier=standard"
+
+# Check requirements for full tier (with telemetry)
+curl "http://localhost:8080/doctor?tier=full"
 ```
 
 Response:
 ```json
 {
   "status": "healthy",
-  "timestamp": "2024-12-16T12:00:00Z",
+  "timestamp": "2024-12-18T12:00:00Z",
+  "tier": "standard",
   "checks": [
     {"name": "config", "status": "pass", "message": "Configuration is valid"},
-    {"name": "scip", "status": "pass", "message": "SCIP backend available"}
+    {"name": "scip", "status": "pass", "message": "SCIP index found and fresh"},
+    {"name": "tree-sitter", "status": "pass", "message": "Tree-sitter available for 8 languages"}
   ],
   "issues": [],
   "summary": {
-    "total": 4,
-    "passed": 4,
+    "total": 5,
+    "passed": 5,
     "warnings": 0,
     "failed": 0
+  },
+  "tierRequirements": {
+    "fast": {"met": true, "requires": ["tree-sitter"]},
+    "standard": {"met": true, "requires": ["scip-index"]},
+    "full": {"met": false, "requires": ["telemetry"], "missing": ["telemetry"]}
   }
 }
 ```
@@ -102,6 +148,89 @@ Get a fix script for detected issues.
 
 ```bash
 curl -X POST http://localhost:8080/doctor/fix
+```
+
+### Indexing (v7.1/v7.2)
+
+#### `POST /index`
+Trigger SCIP index generation. Auto-detects language and runs the appropriate indexer.
+
+**Request Body:**
+```json
+{
+  "force": false,
+  "language": "auto"
+}
+```
+
+**Parameters:**
+- `force` - Re-index even if index is fresh (default: false)
+- `language` - Override auto-detection: "go", "typescript", "python", "rust", "java", "kotlin", "cpp", "dart", "ruby", "csharp", "php" (default: "auto")
+
+```bash
+# Auto-detect and index (skips if fresh)
+curl -X POST http://localhost:8080/index
+
+# Force re-index
+curl -X POST http://localhost:8080/index \
+  -H "Content-Type: application/json" \
+  -d '{"force": true}'
+
+# Index specific language
+curl -X POST http://localhost:8080/index \
+  -H "Content-Type: application/json" \
+  -d '{"language": "go"}'
+```
+
+Response:
+```json
+{
+  "status": "completed",
+  "language": "go",
+  "indexer": "scip-go",
+  "duration": "12.5s",
+  "symbolCount": 4520,
+  "fileCount": 156,
+  "indexPath": ".scip/index.scip",
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+Response (skipped - already fresh):
+```json
+{
+  "status": "skipped",
+  "reason": "index is fresh",
+  "lastIndexed": "2024-12-18T10:00:00Z",
+  "ageMinutes": 45,
+  "freshnessThreshold": 60,
+  "hint": "Use force=true to re-index anyway",
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /index/status`
+Get current index status and freshness information.
+
+```bash
+curl http://localhost:8080/index/status
+```
+
+Response:
+```json
+{
+  "exists": true,
+  "path": ".scip/index.scip",
+  "language": "go",
+  "lastIndexed": "2024-12-18T10:00:00Z",
+  "ageMinutes": 120,
+  "fresh": true,
+  "freshnessThreshold": 180,
+  "symbolCount": 4520,
+  "fileCount": 156,
+  "locked": false,
+  "timestamp": "2024-12-18T12:00:00Z"
+}
 ```
 
 ### Symbol Operations
