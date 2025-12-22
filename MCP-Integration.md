@@ -387,12 +387,12 @@ Tools are classified by performance budget.
 | `federationSearchSymbolsHybrid` | Heavy | Search symbols across local + remote | v7.3 ✓ |
 | `federationListAllRepos` | Cheap | List repos from local and remote sources | v7.3 ✓ |
 
-### Multi-Repo Management (v7.5)
+### Multi-Repo Management (v7.3)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `listRepos` | Cheap | List registered repos with state and active status | v7.5 ✓ |
-| `switchRepo` | Cheap | Switch active repo context for MCP session | v7.5 ✓ |
-| `getActiveRepo` | Cheap | Get information about currently active repo | v7.5 ✓ |
+| `listRepos` | Cheap | List registered repos with state and active status | v7.3 ✓ |
+| `switchRepo` | Cheap | Switch active repo context for MCP session | v7.3 ✓ |
+| `getActiveRepo` | Cheap | Get information about currently active repo | v7.3 ✓ |
 
 ---
 
@@ -2563,7 +2563,7 @@ federationSearchSymbolsHybrid({ federation: "org", query: "Auth", servers: ["tea
 
 ---
 
-## v7.5 Multi-Repo Management Tools
+## v7.3 Multi-Repo Management Tools
 
 Multi-repo management enables quick context switching between multiple repositories in MCP sessions. Unlike federation (which queries across repos), this feature lets you focus on one repo at a time with easy switching.
 
@@ -2835,8 +2835,8 @@ All v7.3 tools are implemented:
 - Exponential backoff retry logic (max 3 retries)
 - SQLite caching layer for remote metadata
 
-### v7.5 ✓ (Complete - Multi-Repo Management)
-All v7.5 tools are implemented:
+### v7.3 ✓ (Complete - Multi-Repo Management)
+All v7.3 multi-repo tools are implemented:
 
 **Registry Management:** `listRepos`, `getActiveRepo`
 

@@ -475,7 +475,7 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `checkDocStaleness` | Check for stale references |
 | `getDocCoverage` | Documentation coverage stats |
 
-### v7.5 — Multi-Repo Management
+### v7.3 — Multi-Repo Management
 | Tool | Purpose |
 |------|---------|
 | `listRepos` | List registered repos with state and active status |

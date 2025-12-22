@@ -17,7 +17,7 @@ your-repo/
     └── ckb.db         # SQLite database
 ```
 
-### Global Registry (v7.5)
+### Global Registry (v7.3)
 
 CKB also maintains a global repository registry for multi-repo management:
 
