@@ -914,11 +914,239 @@ v6.4 adds runtime telemetry integration for observed usage analysis. While not f
 
 ---
 
+## Remote Index Serving (v7.3)
+
+v7.3 adds remote index serving — the first phase of v3 Federation. This enables serving symbol indexes over HTTP so remote clients can query code intelligence without direct database access.
+
+### Enabling Remote Index Mode
+
+```bash
+# Start server with index-serving endpoints
+ckb serve --index-server --index-config /path/to/config.toml
+```
+
+### Configuration (TOML)
+
+Create a configuration file for the index server:
+
+```toml
+[index_server]
+enabled = true
+max_page_size = 10000
+
+[[repos]]
+id = "company/core-lib"
+name = "Core Library"
+path = "/repos/core-lib"
+description = "Shared utilities and common code"
+
+[[repos]]
+id = "company/api"
+name = "API Service"
+path = "/repos/api"
+
+[repos.privacy]
+expose_paths = true
+expose_docs = false
+expose_signatures = false
+path_prefix_strip = "/home/build/"
+
+[default_privacy]
+expose_paths = true
+expose_docs = true
+expose_signatures = true
+```
+
+### REST API Endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /index/repos` | List all indexed repositories |
+| `GET /index/repos/{repo}/meta` | Repository metadata and capabilities |
+| `GET /index/repos/{repo}/files` | List files with cursor pagination |
+| `GET /index/repos/{repo}/symbols` | List symbols with filtering |
+| `GET /index/repos/{repo}/symbols/{id}` | Get single symbol by ID |
+| `POST /index/repos/{repo}/symbols:batchGet` | Batch get multiple symbols |
+| `GET /index/repos/{repo}/refs` | List references with pagination |
+| `GET /index/repos/{repo}/callgraph` | List call graph edges |
+| `GET /index/repos/{repo}/search/symbols` | Search symbols by name |
+| `GET /index/repos/{repo}/search/files` | Search files by path |
+
+### Security Features
+
+- **HMAC-Signed Cursors** — Pagination cursors are cryptographically signed to prevent tampering
+- **Privacy Redaction** — Per-repo controls for exposing file paths, documentation, and signatures
+- **Path Prefix Stripping** — Remove sensitive path prefixes (e.g., `/home/build/`) from responses
+- **Read-Only Mode** — Index server opens databases in read-only mode for safety
+
+### Use Cases
+
+**Centralized Code Intelligence Server:**
+Run a single CKB instance that serves indexes for multiple repositories, allowing AI tools and IDEs to query code intelligence without local SCIP indexes.
+
+**Cross-Team Symbol Lookup:**
+Teams can query symbols from other repositories without needing direct access to those codebases.
+
+**Federation Client Foundation:**
+Remote index serving is Phase 1 of v3 Federation. Future phases will add incremental sync, change journals, and full federation client support.
+
+See [[API Reference]] for complete endpoint documentation with examples.
+
+---
+
+## Index Upload (v7.3 Phase 2)
+
+v7.3 also adds index upload capability — Phase 2 of v3 Federation. This enables pushing SCIP indexes to the server via HTTP, eliminating the need for local filesystem paths. CKB transforms from a "bring your database" model to a centralized index hosting service.
+
+### Upload Configuration
+
+```toml
+[index_server]
+enabled = true
+data_dir = "~/.ckb-server"      # Server data directory
+max_upload_size = 524288000     # 500MB default
+allow_create_repo = true        # Allow repo creation via API
+```
+
+### Data Directory Structure
+
+```
+~/.ckb-server/
+├── repos/
+│   └── company-core-lib/
+│       ├── ckb.db        # SQLite database
+│       └── meta.json     # Repo metadata (name, description, timestamps)
+└── uploads/              # Temp directory for in-progress uploads
+```
+
+### REST API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/index/repos` | POST | Create a new repo ready for upload |
+| `/index/repos/{repo}/upload` | POST | Upload SCIP index file (supports gzip, zstd compression) |
+| `/index/repos/{repo}/upload/delta` | POST | Delta upload - only changed files (Phase 3) |
+| `/index/repos/{repo}` | DELETE | Delete an uploaded repo |
+
+### Creating a Repo
+
+```bash
+curl -X POST http://localhost:8080/index/repos \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": "company/core-lib",
+    "name": "Core Library",
+    "description": "Shared utilities"
+  }'
+```
+
+Response:
+```json
+{
+  "data": {
+    "id": "company/core-lib",
+    "name": "Core Library",
+    "status": "created"
+  }
+}
+```
+
+### Uploading an Index
+
+```bash
+# Generate SCIP index locally
+scip-go
+
+# Upload to server
+curl -X POST http://localhost:8080/index/repos/company/core-lib/upload \
+  -H "Content-Type: application/octet-stream" \
+  -H "X-CKB-Commit: abc123" \
+  -H "X-CKB-Language: go" \
+  --data-binary @index.scip
+```
+
+Response:
+```json
+{
+  "data": {
+    "repo_id": "company/core-lib",
+    "commit": "abc123",
+    "languages": ["go"],
+    "stats": {
+      "files": 150,
+      "symbols": 3200,
+      "refs": 15000,
+      "call_edges": 8500
+    },
+    "duration_ms": 2340
+  }
+}
+```
+
+### Upload Metadata Headers
+
+| Header | Description |
+|--------|-------------|
+| `X-CKB-Commit` | Git commit hash (optional, auto-detected from SCIP) |
+| `X-CKB-Language` | Primary language (optional, auto-detected) |
+| `X-CKB-Indexer-Name` | Indexer name (e.g., "scip-go") |
+| `X-CKB-Indexer-Version` | Indexer version |
+
+### Auto-Create on Upload
+
+If `allow_create_repo = true`, repos are automatically created on first upload:
+
+```bash
+# Repo doesn't exist yet - will be created automatically
+curl -X POST http://localhost:8080/index/repos/new-repo/upload \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @index.scip
+```
+
+### Deleting a Repo
+
+```bash
+curl -X DELETE http://localhost:8080/index/repos/company/core-lib
+```
+
+Response:
+```json
+{
+  "data": {
+    "id": "company/core-lib",
+    "status": "deleted"
+  }
+}
+```
+
+**Note:** Only uploaded repos can be deleted via API. Config-based repos cannot be deleted.
+
+### Use Cases
+
+**CI/CD Index Publishing:**
+```bash
+# In CI pipeline after build
+scip-go
+curl -X POST http://codeserver.internal/index/repos/$REPO_ID/upload \
+  -H "X-CKB-Commit: $GIT_SHA" \
+  --data-binary @index.scip
+```
+
+**Centralized Index Server:**
+Run a CKB server that accepts uploads from multiple repositories, providing unified code intelligence without requiring shared filesystem access.
+
+**Air-Gapped Environments:**
+Generate SCIP indexes in restricted environments and upload to a central server via HTTP.
+
+---
+
 ## Future
 
-- Remote federation (HTTPS endpoints)
 - Team dashboards
 - Automatic sync triggers
 - GraphQL contract support
 - AsyncAPI contract support
 - Telemetry aggregation across federation
+- Federation v3 Phase 3: Streaming upload with progress
+- Federation v3 Phase 3.1: Incremental updates (diff upload)
+- Federation v3 Phase 5: Full federation client with remote sync

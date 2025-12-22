@@ -716,6 +716,203 @@ Configure documentation indexing for doc-symbol linking. See [[Doc-Symbol Linkin
 
 ---
 
+## Index Server Configuration (v7.3)
+
+The index server is configured via a separate TOML file, not the main `config.json`. This enables serving symbol indexes over HTTP for remote federation clients.
+
+### Enabling Index Server Mode
+
+```bash
+# Start server with index-serving endpoints
+ckb serve --index-server --index-config /path/to/index-server.toml
+```
+
+### Configuration File Schema
+
+```toml
+[index_server]
+enabled = true
+max_page_size = 10000
+cursor_secret = "your-secret-key-here"
+
+[[repos]]
+id = "company/core-lib"
+name = "Core Library"
+path = "/repos/core-lib"
+description = "Shared utilities and common code"
+
+[[repos]]
+id = "company/api"
+name = "API Service"
+path = "/repos/api"
+
+[repos.privacy]
+expose_paths = true
+expose_docs = false
+expose_signatures = false
+path_prefix_strip = "/home/build/"
+
+[default_privacy]
+expose_paths = true
+expose_docs = true
+expose_signatures = true
+```
+
+### Section: index_server
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | bool | false | Enable index-serving endpoints |
+| `max_page_size` | int | 10000 | Maximum items per page for pagination |
+| `cursor_secret` | string | (auto) | HMAC secret for cursor signing (auto-generated if omitted) |
+| `data_dir` | string | `~/.ckb-server` | Server data directory for uploaded repos (Phase 2) |
+| `max_upload_size` | int | 524288000 | Maximum upload size in bytes (500MB default, Phase 2) |
+| `allow_create_repo` | bool | true | Allow creating repos via upload API (Phase 2) |
+| `enable_compression` | bool | true | Accept gzip/zstd compressed uploads (Phase 3) |
+| `supported_encodings` | array | ["gzip", "zstd"] | Supported Content-Encoding values (Phase 3) |
+| `enable_delta_upload` | bool | true | Enable incremental delta uploads (Phase 3) |
+| `delta_threshold_percent` | int | 50 | Suggest full upload when >N% files changed (Phase 3) |
+
+### Section: repos (array)
+
+Each repository to serve is defined as a `[[repos]]` entry:
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | string | Yes | Repository identifier (e.g., "company/core-lib") |
+| `name` | string | No | Human-readable display name |
+| `path` | string | Yes | Absolute path to repository with `.ckb/` directory |
+| `description` | string | No | Repository description |
+| `privacy` | object | No | Per-repo privacy settings (overrides default_privacy) |
+
+### Section: default_privacy / repos.privacy
+
+Privacy settings control what information is exposed in API responses:
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `expose_paths` | bool | true | Include full file paths in responses |
+| `expose_docs` | bool | true | Include documentation strings |
+| `expose_signatures` | bool | true | Include function signatures |
+| `path_prefix_strip` | string | "" | Strip this prefix from all paths |
+
+### Privacy Examples
+
+**Full exposure (default):**
+
+```toml
+[default_privacy]
+expose_paths = true
+expose_docs = true
+expose_signatures = true
+```
+
+**Minimal exposure (paths only):**
+
+```toml
+[default_privacy]
+expose_paths = true
+expose_docs = false
+expose_signatures = false
+```
+
+**Strip build paths:**
+
+```toml
+[repos.privacy]
+expose_paths = true
+path_prefix_strip = "/home/build/workspace/"
+# "/home/build/workspace/src/main.go" becomes "src/main.go"
+```
+
+### Complete Example
+
+```toml
+# index-server.toml
+[index_server]
+enabled = true
+max_page_size = 5000
+cursor_secret = "your-hmac-secret-key"
+
+# Core library - fully exposed
+[[repos]]
+id = "company/core-lib"
+name = "Core Library"
+path = "/code/core-lib"
+description = "Shared utilities and common code"
+
+# API service - hide docs and signatures
+[[repos]]
+id = "company/api"
+name = "API Service"
+path = "/code/api-service"
+
+[repos.privacy]
+expose_paths = true
+expose_docs = false
+expose_signatures = false
+path_prefix_strip = "/code/"
+
+# Internal service - minimal exposure
+[[repos]]
+id = "company/internal"
+name = "Internal Service"
+path = "/code/internal-service"
+
+[repos.privacy]
+expose_paths = false
+expose_docs = false
+expose_signatures = false
+```
+
+### Upload Mode Example (Phase 2)
+
+For index server mode that accepts uploads via HTTP API:
+
+```toml
+# index-server-upload.toml
+[index_server]
+enabled = true
+max_page_size = 10000
+data_dir = "~/.ckb-server"         # Where uploaded repos are stored
+max_upload_size = 524288000        # 500MB max upload
+allow_create_repo = true           # Auto-create repos on first upload
+
+# Phase 3: Enhanced uploads
+enable_compression = true          # Accept gzip/zstd compressed uploads
+supported_encodings = ["gzip", "zstd"]
+enable_delta_upload = true         # Enable incremental delta uploads
+delta_threshold_percent = 50       # Suggest full upload if >50% files changed
+
+# No [[repos]] section needed - repos are created via API upload
+
+[default_privacy]
+expose_paths = true
+expose_docs = true
+expose_signatures = true
+```
+
+### Security Considerations
+
+1. **Cursor Secret**: If not provided, a random secret is generated at startup. For multi-instance deployments, set the same `cursor_secret` on all instances.
+
+2. **Read-Only Mode**: The index server opens all databases in read-only mode for safety.
+
+3. **Network Binding**: Use `--host` to control binding:
+   ```bash
+   # Local only (default)
+   ckb serve --index-server --host localhost
+
+   # All interfaces (use with caution)
+   ckb serve --index-server --host 0.0.0.0
+   ```
+
+4. **Authentication**: Use `--auth-token` or `CKB_AUTH_TOKEN` environment variable for API authentication.
+
+See [[Federation]] for more details on Remote Index Serving use cases.
+
+---
+
 ## CLI Command Flags
 
 Each CLI command has specific flags. Use `--help` to see all options:
@@ -757,6 +954,10 @@ ckb serve --help     # Server command help
 |------|---------|-------------|
 | `--port` | 8080 | HTTP port |
 | `--host` | "localhost" | Bind address |
+| `--auth-token` | "" | Auth token for mutating requests |
+| `--cors-allow` | "" | Comma-separated allowed CORS origins |
+| `--index-server` | false | Enable index-serving endpoints (v7.3) |
+| `--index-config` | "" | Path to index server config file (TOML) (v7.3) |
 
 #### `ckb diag`
 | Flag | Default | Description |
