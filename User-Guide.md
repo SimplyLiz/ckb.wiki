@@ -748,6 +748,29 @@ ckb federation remove platform old-api
 ckb federation delete platform --force
 ```
 
+**Remote Federation (v7.4):**
+
+```bash
+# Add a remote CKB index server
+ckb federation add-remote <federation> <name> --url=<url> [--token=<token>] [--cache-ttl=1h] [--timeout=30s]
+
+# Remove a remote server
+ckb federation remove-remote <federation> <name>
+
+# List remote servers
+ckb federation list-remote <federation> [--json]
+
+# Sync metadata from remote server(s)
+ckb federation sync-remote <federation> [name] [--json]
+
+# Check remote server status
+ckb federation status-remote <federation> <name> [--json]
+
+# Enable/disable remote server
+ckb federation enable-remote <federation> <name>
+ckb federation disable-remote <federation> <name>
+```
+
 **Subcommands:**
 - `create` - Create a new federation
 - `delete` - Delete a federation
@@ -762,6 +785,13 @@ ckb federation delete platform --force
 - `search-ownership` - Search ownership across federation
 - `hotspots` - Get hotspots across federation
 - `search-decisions` - Search decisions across federation
+- `add-remote` - Add a remote CKB index server (v7.4)
+- `remove-remote` - Remove a remote server (v7.4)
+- `list-remote` - List remote servers (v7.4)
+- `sync-remote` - Sync metadata from remote server(s) (v7.4)
+- `status-remote` - Check remote server status (v7.4)
+- `enable-remote` - Enable a remote server (v7.4)
+- `disable-remote` - Disable a remote server (v7.4)
 
 ### `ckb daemon`
 
@@ -1524,4 +1554,4 @@ Fix any issues before they impact queries.
 - [[API Reference]] - Detailed API documentation
 - [[Configuration]] - All configuration options, telemetry setup, MODULES.toml format, and ADR workflow
 - [[Architecture]] - How CKB works internally
-- [[MCP Integration]] - AI assistant integration with 64 MCP tools
+- [[MCP Integration]] - AI assistant integration with 71 MCP tools

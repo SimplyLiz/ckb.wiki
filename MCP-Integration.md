@@ -206,14 +206,14 @@ If you built from source or installed globally, use the binary directly:
 Tools are classified by performance budget.
 
 #### Cheap Tools (P95 < 300ms)
-`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos` · `daemonStatus` · `listSchedules` · `runSchedule` · `listWebhooks` · `testWebhook` · `webhookDeliveries` · `getFileComplexity` · `listContracts` · `suppressContractEdge` · `verifyContractEdge` · `getContractStats` · `getTelemetryStatus` · `getObservedUsage` · `explainOrigin` · `getDocsForSymbol` · `getSymbolsInDoc` · `getDocsForModule`
+`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos` · `daemonStatus` · `listSchedules` · `runSchedule` · `listWebhooks` · `testWebhook` · `webhookDeliveries` · `getFileComplexity` · `listContracts` · `suppressContractEdge` · `verifyContractEdge` · `getContractStats` · `getTelemetryStatus` · `getObservedUsage` · `explainOrigin` · `getDocsForSymbol` · `getSymbolsInDoc` · `getDocsForModule` · `federationAddRemote` · `federationRemoveRemote` · `federationListRemote` · `federationStatusRemote` · `federationListAllRepos`
 
 - Max 1 hop traversal
 - Max 50 results
 - No callgraph expansion or deep git history
 
 #### Heavy Tools (P95 < 2000ms)
-`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync` · `analyzeContractImpact` · `getContractDependencies` · `findDeadCodeCandidates` · `analyzeCoupling` · `exportForLLM` · `auditRisk` · `indexDocs` · `checkDocStaleness` · `getDocCoverage`
+`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync` · `analyzeContractImpact` · `getContractDependencies` · `findDeadCodeCandidates` · `analyzeCoupling` · `exportForLLM` · `auditRisk` · `indexDocs` · `checkDocStaleness` · `getDocCoverage` · `federationSyncRemote` · `federationSearchSymbolsHybrid`
 
 - Up to depth 5 traversal
 - Up to 1000 git commits
@@ -375,6 +375,17 @@ Tools are classified by performance budget.
 | `getDocsForModule` | Cheap | Find docs linked to a module via directive | v7.3 ✓ |
 | `checkDocStaleness` | Heavy | Check for stale symbol references | v7.3 ✓ |
 | `getDocCoverage` | Heavy | Documentation coverage statistics | v7.3 ✓ |
+
+### Remote Federation (v7.4)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `federationAddRemote` | Cheap | Add a remote CKB index server | v7.4 ✓ |
+| `federationRemoveRemote` | Cheap | Remove a remote server | v7.4 ✓ |
+| `federationListRemote` | Cheap | List remote servers in a federation | v7.4 ✓ |
+| `federationSyncRemote` | Heavy | Sync metadata from remote servers | v7.4 ✓ |
+| `federationStatusRemote` | Cheap | Get status of a remote server | v7.4 ✓ |
+| `federationSearchSymbolsHybrid` | Heavy | Search symbols across local + remote | v7.4 ✓ |
+| `federationListAllRepos` | Cheap | List repos from local and remote sources | v7.4 ✓ |
 
 ---
 
@@ -738,6 +749,16 @@ indexDocs() → checkDocStaleness({ all: true }) → getDocsForSymbol() → getD
 ### Before Renaming a Symbol (v7.3)
 ```
 searchSymbols() → getDocsForSymbol() → [rename symbol] → checkDocStaleness()
+```
+
+### Remote Federation Setup (v7.4)
+```
+federationAddRemote() → federationSyncRemote() → federationStatusRemote() → federationSearchSymbolsHybrid()
+```
+
+### Cross-Organization Search (v7.4)
+```
+federationListRemote() → federationSearchSymbolsHybrid({ servers: [...] }) → federationListAllRepos()
 ```
 
 ---
@@ -2275,6 +2296,266 @@ Exit codes:
 
 ---
 
+## v7.4 Remote Federation Tools
+
+Remote federation enables querying remote CKB index servers alongside local repositories. This transforms federation from local-only aggregation to a distributed code intelligence network.
+
+### federationAddRemote
+
+Add a remote CKB index server to a federation.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform",
+  "name": "prod",
+  "url": "https://ckb.company.com",
+  "token": "${CKB_PROD_TOKEN}",
+  "cacheTtl": "1h",
+  "timeout": "30s"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `name`: Unique server name (required)
+- `url`: Server URL - https:// or http:// (required)
+- `token`: Auth token - supports `${VAR}` expansion (optional)
+- `cacheTtl`: Cache TTL duration (default: "1h")
+- `timeout`: Request timeout (default: "30s")
+
+**Output:**
+- `name`: Server name
+- `url`: Server URL
+- `cacheTtl`: Cache TTL
+- `timeout`: Request timeout
+- `enabled`: Whether server is enabled
+- `message`: Success message
+
+---
+
+### federationRemoveRemote
+
+Remove a remote server from a federation.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform",
+  "name": "staging"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `name`: Server name to remove (required)
+
+**Output:**
+- `name`: Removed server name
+- `message`: Success message
+
+---
+
+### federationListRemote
+
+List remote servers in a federation.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+
+**Output:**
+- `servers`: Array of server configs
+  - `name`: Server name
+  - `url`: Server URL
+  - `cacheTtl`: Cache TTL
+  - `timeout`: Request timeout
+  - `enabled`: Whether server is enabled
+  - `addedAt`: When server was added
+  - `lastSyncedAt`: Last successful sync
+  - `lastError`: Last error message
+- `count`: Total server count
+
+---
+
+### federationSyncRemote
+
+Sync metadata from remote server(s).
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "name": "prod"
+}
+```
+
+Or sync all servers:
+
+```json
+{
+  "federation": "platform"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `name`: Specific server to sync (optional - syncs all if omitted)
+
+**Output (specific server):**
+- `server`: Server name
+- `repoCount`: Number of repos synced
+- `message`: Success message
+
+**Output (all servers):**
+- `total`: Total servers
+- `success`: Successful syncs
+- `failed`: Failed syncs
+- `errors`: Array of error details
+- `message`: Summary message
+
+---
+
+### federationStatusRemote
+
+Get status of a remote server including connectivity check.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform",
+  "name": "prod"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `name`: Server name (required)
+
+**Output:**
+- `name`: Server name
+- `url`: Server URL
+- `enabled`: Whether server is enabled
+- `online`: Whether server is reachable
+- `latency`: Response latency
+- `pingError`: Error message if offline
+- `lastSyncedAt`: Last successful sync
+- `lastError`: Last error message
+- `cachedRepoCount`: Number of cached repos
+
+---
+
+### federationSearchSymbolsHybrid
+
+Search symbols across local federation repositories AND remote servers.
+
+**Budget:** Heavy
+
+```json
+{
+  "federation": "platform",
+  "query": "Handler",
+  "limit": 100,
+  "language": "go",
+  "kind": "function",
+  "servers": ["prod", "staging"]
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+- `query`: Search query (required)
+- `limit`: Max results (default: 100)
+- `language`: Filter by language (optional)
+- `kind`: Filter by symbol kind (optional)
+- `servers`: Specific remote servers to query (optional - queries all if omitted)
+
+**Output:**
+- `results`: Array of symbol results
+  - `symbol`: Symbol details
+  - `source`: "local" or remote server name
+  - `repoId`: Repository ID
+  - `serverUrl`: Server URL (empty for local)
+- `sources`: Which servers responded
+  - `name`: Source name
+  - `latency`: Response time
+  - `resultCount`: Results from this source
+- `errors`: Which servers failed
+  - `source`: Server name
+  - `message`: Error message
+- `totalResults`: Total result count
+- `truncated`: Whether results were truncated
+
+**Source Attribution:**
+
+Results include source attribution showing where each result came from:
+- `"local"` - From local federation repositories
+- Server name (e.g., `"prod"`) - From remote server
+
+---
+
+### federationListAllRepos
+
+List repositories from both local federation and remote servers.
+
+**Budget:** Cheap
+
+```json
+{
+  "federation": "platform"
+}
+```
+
+**Parameters:**
+- `federation`: Federation name (required)
+
+**Output:**
+- `local`: Local repository info
+  - `repos`: Array of local repos
+  - `count`: Local repo count
+- `remote`: Remote repository info
+  - `servers`: Array of server details
+    - `name`: Server name
+    - `repos`: Array of remote repos
+    - `count`: Repo count for this server
+  - `totalCount`: Total remote repos
+- `totalCount`: Grand total (local + remote)
+
+---
+
+### Remote Federation Workflows
+
+**Add and sync a remote server:**
+```
+federationAddRemote({ federation: "platform", name: "prod", url: "..." })
+  → federationSyncRemote({ federation: "platform", name: "prod" })
+  → federationSearchSymbolsHybrid({ federation: "platform", query: "..." })
+```
+
+**Monitor remote server health:**
+```
+federationListRemote({ federation: "platform" })
+  → federationStatusRemote({ federation: "platform", name: "prod" })
+```
+
+**Cross-organization code search:**
+```
+federationSearchSymbolsHybrid({ federation: "org", query: "Auth", servers: ["team-a", "team-b"] })
+```
+
+---
+
 ## Implementation Status
 
 ### v5.1 ✓
@@ -2400,7 +2681,27 @@ All v7.3 tools are implemented:
 - CI enforcement - `--fail-under` flag for documentation coverage thresholds
 - known_symbols directive - Allow single-segment symbol detection
 
-**Total: 64 MCP tools available**
+### v7.4 ✓ (Complete - Remote Federation)
+All v7.4 tools are implemented:
+
+**Server Management:** `federationAddRemote`, `federationRemoveRemote`, `federationListRemote`
+
+**Synchronization:** `federationSyncRemote`
+
+**Status & Health:** `federationStatusRemote`
+
+**Hybrid Queries:** `federationSearchSymbolsHybrid`, `federationListAllRepos`
+
+**Features:**
+- Remote server connections with Bearer token auth
+- Environment variable expansion for tokens (`${VAR}` syntax)
+- Configurable cache TTL and request timeout per server
+- Hybrid local+remote queries with source attribution
+- Graceful degradation when remotes unavailable
+- Exponential backoff retry logic (max 3 retries)
+- SQLite caching layer for remote metadata
+
+**Total: 71 MCP tools available**
 
 ---
 

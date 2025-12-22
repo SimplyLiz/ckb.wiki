@@ -724,7 +724,6 @@ ckb federation add platform --repo-id=api --path=/code/new-location
 
 ## Limitations
 
-- **Local only** - Federation currently works with local filesystem paths only
 - **Schema v6+** - Requires all repos to have CKB schema version 6 or higher
 - **Manual sync** - Index must be explicitly synced (no automatic watching)
 - **Top 20 hotspots** - Only top 20 hotspots per repo are indexed
@@ -973,6 +972,217 @@ v7.3 adds scoped API key authentication for the index server. See [[Authenticati
 
 ---
 
+## Remote Federation (v7.4 Phase 5)
+
+v7.4 adds remote federation client support — the ability to connect to remote CKB index servers and query them alongside local repositories. This transforms federation from local-only aggregation to a distributed code intelligence network.
+
+### Overview
+
+With remote federation, you can:
+- Query symbols across multiple remote CKB servers
+- Combine local and remote results with source attribution
+- Cache remote metadata locally for faster queries
+- Gracefully degrade when remote servers are unavailable
+
+### CLI Commands
+
+#### Add Remote Server
+
+```bash
+ckb federation add-remote <federation> <name> --url=<url> [--token=<token>] [--cache-ttl=1h] [--timeout=30s]
+```
+
+Adds a remote CKB index server to a federation. The token supports environment variable expansion with `${VAR}` syntax.
+
+```bash
+# Add a production server
+ckb federation add-remote platform prod --url=https://ckb.company.com --token=$CKB_TOKEN
+
+# Add a staging server with custom cache TTL
+ckb federation add-remote platform staging --url=https://staging-ckb.company.com --cache-ttl=15m
+```
+
+#### Remove Remote Server
+
+```bash
+ckb federation remove-remote <federation> <name>
+```
+
+Removes a remote server from the federation.
+
+```bash
+ckb federation remove-remote platform staging
+```
+
+#### List Remote Servers
+
+```bash
+ckb federation list-remote <federation> [--json]
+```
+
+Lists all configured remote servers in a federation.
+
+```bash
+ckb federation list-remote platform
+
+# Output:
+NAME     URL                           ENABLED  LAST SYNC          ERROR
+prod     https://ckb.company.com       yes      2024-12-22 10:00   -
+staging  https://staging.company.com   yes      never              -
+```
+
+#### Sync Remote Metadata
+
+```bash
+ckb federation sync-remote <federation> [name] [--json]
+```
+
+Syncs repository metadata from remote servers. If a server name is provided, only that server is synced. Otherwise, all enabled remote servers are synced.
+
+```bash
+# Sync specific server
+ckb federation sync-remote platform prod
+
+# Sync all servers
+ckb federation sync-remote platform
+```
+
+#### Check Remote Server Status
+
+```bash
+ckb federation status-remote <federation> <name> [--json]
+```
+
+Checks connectivity and status of a remote server.
+
+```bash
+ckb federation status-remote platform prod
+
+# Output:
+Server: prod
+URL: https://ckb.company.com
+Enabled: true
+Online: true
+Latency: 45ms
+Last Synced: 2024-12-22 10:00:00
+Cached Repos: 12
+```
+
+#### Enable/Disable Remote Server
+
+```bash
+ckb federation enable-remote <federation> <name>
+ckb federation disable-remote <federation> <name>
+```
+
+Enables or disables a remote server without removing it.
+
+```bash
+# Disable temporarily for maintenance
+ckb federation disable-remote platform staging
+
+# Re-enable
+ckb federation enable-remote platform staging
+```
+
+### Remote Server Configuration
+
+Remote servers are stored in the federation's `config.toml`:
+
+```toml
+[[remote_servers]]
+name = "prod"
+url = "https://ckb.company.com"
+token = "${CKB_PROD_TOKEN}"  # Environment variable expansion
+cache_ttl = "1h"
+timeout = "30s"
+enabled = true
+added_at = "2024-12-22T10:00:00Z"
+```
+
+**Configuration options:**
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `name` | required | Unique server name |
+| `url` | required | Server URL (https:// or http://) |
+| `token` | "" | Auth token (supports `${VAR}` expansion) |
+| `cache_ttl` | "1h" | How long to cache remote data |
+| `timeout` | "30s" | Request timeout |
+| `enabled` | true | Whether to include in queries |
+
+### Caching
+
+Remote metadata is cached locally to reduce latency:
+
+| Data Type | Default TTL |
+|-----------|-------------|
+| Repository list | 1 hour |
+| Repo metadata | 1 hour |
+| Symbol searches | 15 minutes |
+| References | Not cached (always fresh) |
+| Call graph | Not cached (always fresh) |
+
+Cache is stored in the federation's index database and automatically cleaned up.
+
+### Hybrid Queries
+
+When you search symbols across a federation with remote servers, CKB queries both local and remote sources in parallel:
+
+```bash
+# Searches local federation repos AND remote servers
+ckb federation search-modules platform --query=auth
+```
+
+Results include source attribution showing where each result came from:
+
+```json
+{
+  "modules": [
+    {"repoId": "api", "source": "local", ...},
+    {"repoId": "auth-service", "source": "prod", ...}
+  ],
+  "sources": [
+    {"name": "local", "repos": 3, "latency": "5ms"},
+    {"name": "prod", "repos": 12, "latency": "45ms"}
+  ]
+}
+```
+
+### MCP Tools
+
+Seven new MCP tools for remote federation:
+
+| Tool | Description |
+|------|-------------|
+| `federationAddRemote` | Add a remote server to a federation |
+| `federationRemoveRemote` | Remove a remote server |
+| `federationListRemote` | List remote servers in a federation |
+| `federationSyncRemote` | Sync metadata from remote servers |
+| `federationStatusRemote` | Get status of a remote server |
+| `federationSearchSymbolsHybrid` | Search symbols across local + remote |
+| `federationListAllRepos` | List repos from local and remote sources |
+
+### Graceful Degradation
+
+Queries succeed even if some remote servers are unavailable:
+- Unreachable servers are skipped with a warning
+- Results indicate which servers responded vs failed
+- Cached data is used when available
+- Servers are marked offline after repeated failures
+
+### Error Handling
+
+| Error | Behavior |
+|-------|----------|
+| Connection refused | Skip server, return cached data if available |
+| Auth failure (401) | Clear error message, don't retry |
+| Timeout | Retry with exponential backoff (max 3 retries) |
+| Rate limited (429) | Back off and retry |
+| Invalid response | Log error, skip server |
+
+---
+
 ## Future
 
 - Team dashboards
@@ -980,4 +1190,3 @@ v7.3 adds scoped API key authentication for the index server. See [[Authenticati
 - GraphQL contract support
 - AsyncAPI contract support
 - Telemetry aggregation across federation
-- Federation v3 Phase 5: Full federation client with remote sync
