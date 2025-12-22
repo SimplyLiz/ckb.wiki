@@ -387,6 +387,13 @@ Tools are classified by performance budget.
 | `federationSearchSymbolsHybrid` | Heavy | Search symbols across local + remote | v7.3 ✓ |
 | `federationListAllRepos` | Cheap | List repos from local and remote sources | v7.3 ✓ |
 
+### Multi-Repo Management (v7.5)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `listRepos` | Cheap | List registered repos with state and active status | v7.5 ✓ |
+| `switchRepo` | Cheap | Switch active repo context for MCP session | v7.5 ✓ |
+| `getActiveRepo` | Cheap | Get information about currently active repo | v7.5 ✓ |
+
 ---
 
 ## v5.2 New Tools
@@ -2556,6 +2563,133 @@ federationSearchSymbolsHybrid({ federation: "org", query: "Auth", servers: ["tea
 
 ---
 
+## v7.5 Multi-Repo Management Tools
+
+Multi-repo management enables quick context switching between multiple repositories in MCP sessions. Unlike federation (which queries across repos), this feature lets you focus on one repo at a time with easy switching.
+
+### listRepos
+
+List all registered repositories with their state and active status.
+
+**Budget:** Cheap
+
+```json
+{}
+```
+
+**Output:**
+- `repos`: Array of registered repositories
+  - `name`: Repository alias
+  - `path`: Absolute filesystem path
+  - `state`: Current state (`valid`, `uninitialized`, `missing`)
+  - `active`: Whether this is the currently active repo
+  - `default`: Whether this is the default repo
+  - `loaded`: Whether engine is currently loaded in memory
+  - `addedAt`: When repo was registered
+  - `lastUsedAt`: When repo was last accessed
+- `count`: Total number of registered repos
+- `activeRepo`: Name of currently active repo (if any)
+
+**States:**
+- `valid`: Path exists and `.ckb/` is initialized
+- `uninitialized`: Path exists but `.ckb/` is missing
+- `missing`: Path no longer exists
+
+---
+
+### switchRepo
+
+Switch to a different repository by name.
+
+**Budget:** Cheap
+
+```json
+{
+  "name": "myproject"
+}
+```
+
+**Parameters:**
+- `name`: Name of the registered repository to switch to (required)
+
+**Output:**
+- `success`: Whether switch succeeded
+- `name`: Repository name
+- `path`: Repository path
+- `state`: Repository state
+- `activeRepo`: Current active repo name
+
+**Errors:**
+- Repo not found in registry
+- Path does not exist (`missing` state)
+- Repo not initialized (`uninitialized` state) — returns actionable fix
+
+**Engine Lifecycle:**
+- Max 5 engines in memory at once
+- LRU eviction when switching to a 6th repo
+- Active repo is never evicted
+- Each engine loads its own `.ckb/config.json`
+
+---
+
+### getActiveRepo
+
+Get information about the currently active repository.
+
+**Budget:** Cheap
+
+```json
+{}
+```
+
+**Output (active repo):**
+- `name`: Repository name
+- `path`: Repository path
+- `state`: Current state
+
+**Output (no active repo):**
+- `name`: null
+- `state`: "none"
+- `error`: Actionable message
+
+**Legacy mode (single-repo):**
+- `mode`: "legacy"
+- `path`: Repository path
+- `state`: "valid"
+
+---
+
+### Multi-Repo Workflows
+
+**Setup and switch:**
+```bash
+# CLI: Register repos
+ckb repo add frontend /path/to/frontend
+ckb repo add backend /path/to/backend
+ckb repo default frontend
+
+# MCP: Switch context
+listRepos()
+  → switchRepo({ name: "backend" })
+  → searchSymbols({ query: "Auth" })
+```
+
+**Start MCP with specific repo:**
+```bash
+ckb mcp --repo backend
+```
+
+**Scripting:**
+```bash
+# Get current repo name
+REPO=$(ckb repo which | cut -f1)
+
+# Check all repos are valid
+ckb repo check --json | jq '.missing'
+```
+
+---
+
 ## Implementation Status
 
 ### v5.1 ✓
@@ -2701,7 +2835,31 @@ All v7.3 tools are implemented:
 - Exponential backoff retry logic (max 3 retries)
 - SQLite caching layer for remote metadata
 
-**Total: 71 MCP tools available**
+### v7.5 ✓ (Complete - Multi-Repo Management)
+All v7.5 tools are implemented:
+
+**Registry Management:** `listRepos`, `getActiveRepo`
+
+**Context Switching:** `switchRepo`
+
+**Features:**
+- Global repository registry at `~/.ckb/repos.json`
+- Named shortcuts for quick context switching in MCP sessions
+- Multi-engine support (up to 5 engines in memory with LRU eviction)
+- Per-repo configuration loading from each repo's `.ckb/config.json`
+- Repo state tracking: `valid`, `uninitialized`, `missing`
+- `--repo` flag for `ckb mcp` and `ckb serve` to start with specific repo
+- Graceful engine lifecycle with in-flight operation tracking
+
+**CLI Commands:**
+- `ckb repo add [name] [path]` - Register a repository
+- `ckb repo list` - List repos grouped by state
+- `ckb repo remove <name>` - Unregister a repo
+- `ckb repo default [name]` - Get or set default repo
+- `ckb repo which` - Print current repo (for scripts)
+- `ckb repo check` - Validate all registered repos
+
+**Total: 74 MCP tools available**
 
 ---
 

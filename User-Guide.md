@@ -21,6 +21,7 @@
   - [Daemon & Scheduling](#ckb-daemon): daemon, webhooks
   - [Analysis](#ckb-contracts): contracts, telemetry, dead-code, explain, coupling, export, audit
   - [Documentation](#ckb-docs): docs
+  - [Multi-Repo](#ckb-repo): repo
   - [Advanced](#ckb-modules): modules, justify, callgraph, entrypoints, trace, hotspots, diff-summary, pr-summary, jobs, concepts, recent, complexity
 - [Working with Responses](#working-with-responses)
 - [CI/CD Integration](#cicd-integration)
@@ -1426,6 +1427,78 @@ ckb docs module internal/api
 - Directive references: `<!-- ckb:symbol full.symbol.path -->`
 - Module linking: `<!-- ckb:module internal/auth -->`
 - Fence scanning: Extracts symbols from fenced code blocks (8 languages)
+
+### `ckb repo`
+
+Manage the global repository registry. This enables quick context switching between multiple repositories in MCP sessions.
+
+```bash
+# Add current directory to registry
+ckb repo add myproject
+
+# Add a specific path
+ckb repo add api /path/to/api
+
+# List all registered repos
+ckb repo list
+
+# Set default repo
+ckb repo default myproject
+
+# Get repo info
+ckb repo info myproject
+
+# Remove a repo from registry
+ckb repo remove myproject
+
+# Rename a repo alias
+ckb repo rename old-name new-name
+
+# Print current repo (for scripts)
+ckb repo which
+
+# Validate all registered repos
+ckb repo check
+```
+
+**Subcommands:**
+| Command | Description |
+|---------|-------------|
+| `add [name] [path]` | Register a repo. Path defaults to cwd, name defaults to directory name |
+| `list` | List all repos grouped by state (valid, uninitialized, missing) |
+| `remove <name>` | Unregister a repo |
+| `rename <old> <new>` | Rename a repo alias |
+| `default [name]` | Get or set the default repo |
+| `use <name>` | Alias for `default` |
+| `info [name]` | Show detailed repo info |
+| `which` | Print current repo (exits 1 if none) |
+| `check` | Validate all repos and report status |
+
+**Flags:**
+| Flag | Description |
+|------|-------------|
+| `--force` | Overwrite if name exists (for `add`) |
+| `--json` | JSON output (for `list`, `info`, `check`) |
+
+**Repo States:**
+- `valid` - Path exists and `.ckb/` is initialized
+- `uninitialized` - Path exists but `.ckb/` is missing
+- `missing` - Path no longer exists
+
+**MCP Integration:**
+
+Use the `--repo` flag to start MCP with a specific repo active:
+
+```bash
+ckb mcp --repo myproject
+```
+
+Or use MCP tools to switch context:
+- `listRepos` - List available repos
+- `switchRepo(name)` - Switch to a different repo
+- `getActiveRepo` - Get current repo info
+
+**Registry Location:** `~/.ckb/repos.json`
 
 ## Working with Responses
 

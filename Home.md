@@ -354,7 +354,7 @@ ckb decisions
 ckb mcp
 ```
 
-## MCP Tools (71 Available)
+## MCP Tools (74 Available)
 
 CKB exposes code intelligence through the Model Context Protocol:
 
@@ -474,6 +474,21 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `getDocsForModule` | Find docs linked to a module |
 | `checkDocStaleness` | Check for stale references |
 | `getDocCoverage` | Documentation coverage stats |
+
+### v7.5 — Multi-Repo Management
+| Tool | Purpose |
+|------|---------|
+| `listRepos` | List registered repos with state and active status |
+| `switchRepo` | Switch active repo context for MCP session |
+| `getActiveRepo` | Get information about currently active repo |
+
+| Feature | Description |
+|---------|-------------|
+| **Repo Registry** | Global `~/.ckb/repos.json` for named repo shortcuts |
+| `ckb repo add` | Register a repository by name |
+| `ckb repo list` | List repos grouped by state |
+| `ckb mcp --repo` | Start MCP with specific repo active |
+| **Multi-Engine** | Up to 5 engines in memory with LRU eviction |
 
 **Incremental Indexing v4** (Production-grade):
 | Feature | Description |

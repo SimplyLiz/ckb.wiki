@@ -17,6 +17,46 @@ your-repo/
     └── ckb.db         # SQLite database
 ```
 
+### Global Registry (v7.5)
+
+CKB also maintains a global repository registry for multi-repo management:
+
+```
+~/.ckb/
+├── repos.json         # Repository registry
+└── repos.lock         # Lock file for concurrent access
+```
+
+**repos.json format:**
+```json
+{
+  "version": 1,
+  "repos": {
+    "myproject": {
+      "name": "myproject",
+      "path": "/path/to/myproject",
+      "added_at": "2025-12-22T10:30:00Z",
+      "last_used_at": "2025-12-22T15:00:00Z"
+    },
+    "api": {
+      "name": "api",
+      "path": "/path/to/api",
+      "added_at": "2025-12-22T11:00:00Z"
+    }
+  },
+  "default": "myproject"
+}
+```
+
+**Managing repos:**
+```bash
+ckb repo add myproject           # Add cwd as "myproject"
+ckb repo add api /path/to/api    # Add specific path
+ckb repo list                    # List all repos
+ckb repo default myproject       # Set default
+ckb repo remove api              # Remove
+```
+
 ### Full Schema (Current Implementation)
 
 ```json
