@@ -204,6 +204,25 @@ Go beyond *what* code does to understand *why* it exists:
 - **Risk audit** - 8-factor risk scoring (complexity, coverage, bus factor, security, staleness, errors, coupling, churn)
 - **Quick wins** - Find high-impact, low-effort refactoring targets
 
+### Zero-Friction UX (v7.0)
+Get started in seconds without building from source:
+- **npm distribution** - `npm install -g @tastehub/ckb` or `npx @tastehub/ckb`
+- **58 MCP tools** - Full code intelligence via Model Context Protocol
+
+### Zero-Friction Operation (v7.1)
+Code intelligence without requiring a SCIP index upfront:
+- **Tree-sitter fallback** - Symbol extraction for 8 languages without SCIP
+- **`ckb index` command** - Auto-detects language and runs the right indexer
+- **Universal MCP docs** - Setup instructions for all major AI tools
+
+### Multi-Tool Setup & Smart Indexing (v7.2)
+- **`ckb setup`** - Interactive wizard for Claude Code, Cursor, Windsurf, VS Code, OpenCode, Claude Desktop
+- **Extended languages** - Added C/C++, Dart, Ruby, C#, PHP indexer support
+- **Smart indexing** - Skip-if-fresh, freshness tracking, concurrent lock protection
+- **`ckb mcp --watch`** - Auto-reindex mode with 30-second polling
+- **Explicit tiers** - Control analysis depth with `--tier=fast|standard|full`
+- **`ckb doctor --tier`** - Check tool requirements for each analysis tier
+
 ### Doc-Symbol Linking (v7.3)
 Bridge documentation and code with automatic symbol detection:
 - **Backtick detection** - Automatically detect `Symbol.Name` references in markdown
@@ -213,13 +232,6 @@ Bridge documentation and code with automatic symbol detection:
 - **Rename awareness** - Suggest new names when documented symbols are renamed
 - **CI enforcement** - `--fail-under` flag for documentation coverage thresholds
 - **known_symbols** - Allow single-segment symbol detection via directive
-
-### Zero-Friction UX (v7.0)
-Get started in seconds without building from source:
-- **npm distribution** - `npm install -g @tastehub/ckb` or `npx @tastehub/ckb`
-- **Auto-setup** - `ckb setup` configures Claude Code integration automatically
-- **Auto-index** - `ckb index` detects language and runs the right SCIP indexer
-- **Analysis tiers** - Works without SCIP index (fast mode), better with it (standard mode), best with telemetry (full mode)
 
 ### Ownership Intelligence
 Know who owns what code:
@@ -268,7 +280,7 @@ Identify volatile areas before they become problems:
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
 - [[Daemon Mode]] - Always-on service with scheduler, watcher, and webhooks (v6.2.1)
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (58 tools available)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (64 tools available)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
 - [[Performance]] - Latency targets and benchmarks

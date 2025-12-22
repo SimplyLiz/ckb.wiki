@@ -1,4 +1,4 @@
-# CKB MCP Integration Guide (v7.3)
+# CKB MCP Integration Guide
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
