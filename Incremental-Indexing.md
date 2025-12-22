@@ -4,7 +4,9 @@ Incremental indexing makes SCIP index updates O(changed files) instead of O(enti
 
 > **Availability:** Go projects only (v7.4+). Other languages fall back to full reindexing.
 >
-> **v1.1 (v7.5+):** Adds incremental callgraph maintenance—outgoing calls from changed files are always accurate.
+> **v1.1 (v7.4):** Adds incremental callgraph maintenance—outgoing calls from changed files are always accurate.
+>
+> **v2.0 (v7.4):** Adds transitive invalidation—files depending on changed files can be automatically queued for rescanning.
 
 ## Why Incremental Indexing?
 
@@ -19,10 +21,10 @@ Incremental indexing solves this by only processing changed files.
 ## How It Works
 
 ```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│ Change Detection│ ──► │ SCIP Extraction  │ ──► │ Delta Application│
-│ (git diff -z)   │     │ (symbols + calls)│     │ (delete+insert) │
-└─────────────────┘     └──────────────────┘     └─────────────────┘
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐     ┌──────────────────┐
+│ Change Detection│ ──► │ SCIP Extraction  │ ──► │ Delta Application│ ──► │ Transitive       │
+│ (git diff -z)   │     │ (symbols + calls)│     │ (delete+insert) │     │ Invalidation (v2)│
+└─────────────────┘     └──────────────────┘     └─────────────────┘     └──────────────────┘
 ```
 
 ### 1. Change Detection
@@ -69,14 +71,29 @@ Modified file.go:
   1. DELETE FROM file_symbols WHERE file_path = 'file.go'
   2. DELETE FROM indexed_files WHERE path = 'file.go'
   3. DELETE FROM callgraph WHERE caller_file = 'file.go'  -- v1.1
-  4. INSERT new symbols, file state, and call edges
+  4. DELETE FROM file_deps WHERE dependent_file = 'file.go'  -- v2
+  5. INSERT new symbols, file state, call edges, and dependencies
 
 Renamed old.go → new.go:
-  1. DELETE using old path (including callgraph)
+  1. DELETE using old path (including callgraph, file_deps)
   2. INSERT using new path
 ```
 
 This approach is simple and correct—no complex diffing logic. The **caller-owned edges** invariant means call edges are always deleted and rebuilt with their owning file.
+
+### 4. Transitive Invalidation (v2)
+
+When a file changes, other files that depend on it may have stale references. v2 adds **transitive invalidation** to track and optionally rescan these dependent files.
+
+**File Dependency Tracking:**
+- CKB maintains a `file_deps` table: `(dependent_file, defining_file)`
+- When `a.go` references a symbol defined in `b.go`, CKB records `a.go → b.go`
+- Only internal dependencies are tracked (not stdlib/external packages)
+
+**Rescan Queue:**
+- When `b.go` changes, files depending on it (`a.go`) are enqueued for rescanning
+- The queue tracks: file path, reason, BFS depth, and attempt count
+- Queue processing respects configurable budgets (max files, max time)
 
 ## Usage
 
@@ -95,6 +112,7 @@ Refs:    42 updated
 Calls:   127 edges updated
 Time:    1.2s
 Commit:  abc1234 (+dirty)
+Pending: 5 files queued for rescan
 
 Accuracy:
   OK  Go to definition     - accurate
@@ -118,19 +136,72 @@ Use `--force` when:
 - You need accurate **caller** information (who calls a function)
 - After major refactoring across many files
 - When incremental reports issues
+- To clear the rescan queue and start fresh
+
+## Transitive Invalidation Modes (v2)
+
+CKB supports four invalidation modes:
+
+| Mode | Behavior |
+|------|----------|
+| `none` | Disabled—no dependency tracking or invalidation |
+| `lazy` | Enqueue dependents, drain on next full reindex (default) |
+| `eager` | Enqueue and drain immediately (with budgets) |
+| `deferred` | Enqueue and drain periodically in background |
+
+### Lazy Mode (Default)
+
+In lazy mode, dependent files are queued but not immediately rescanned:
+- Low overhead during incremental indexing
+- Queue drains automatically on next `ckb index --force`
+- Best for development workflows where occasional staleness is acceptable
+
+### Eager Mode
+
+In eager mode, CKB rescans dependent files immediately:
+- Higher accuracy after incremental updates
+- Respects budget limits to prevent runaway processing
+- Best when accuracy is critical
+
+### Configuration
+
+```json
+{
+  "incremental": {
+    "threshold": 50,
+    "indexTests": false,
+    "excludes": ["vendor", "testdata"]
+  },
+  "transitive": {
+    "enabled": true,
+    "mode": "lazy",
+    "depth": 1,
+    "maxRescanFiles": 200,
+    "maxRescanMs": 1500
+  }
+}
+```
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `enabled` | true | Enable transitive invalidation |
+| `mode` | `lazy` | Invalidation mode: `none`, `lazy`, `eager`, `deferred` |
+| `depth` | 1 | BFS cascade depth (1 = direct dependents only) |
+| `maxRescanFiles` | 200 | Max files to rescan per drain run |
+| `maxRescanMs` | 1500 | Max time (ms) per drain run (0 = unlimited) |
 
 ## Accuracy Guarantees
 
-Incremental indexing maintains **forward accuracy** but may have **stale reverse references**. With v1.1, call graph accuracy is improved: **outgoing calls (callees) are always accurate** after incremental indexing.
+Incremental indexing maintains **forward accuracy** but may have **stale reverse references**. With v1.1, call graph accuracy is improved: **outgoing calls (callees) are always accurate**. With v2 in eager mode with queue drained, **all queries are accurate**.
 
-| Query Type | After Incremental | Notes |
-|------------|-------------------|-------|
-| Go to definition | Always accurate | Definitions are in the changed files |
-| Find refs FROM changed files | Always accurate | We re-extracted these references |
-| Find refs TO symbols in changed files | May be stale | Other files' refs weren't updated |
-| Call graph (callees) | Always accurate | We know what changed files call |
-| Call graph (callers) | May be stale | Other files' calls weren't updated |
-| Symbol search | Always accurate | Symbol table is fully updated |
+| Query Type | After Incremental | After Queue Drained |
+|------------|-------------------|---------------------|
+| Go to definition | Always accurate | Always accurate |
+| Find refs FROM changed files | Always accurate | Always accurate |
+| Find refs TO symbols in changed files | May be stale | Accurate |
+| Call graph (callees) | Always accurate | Always accurate |
+| Call graph (callers) | May be stale | Accurate |
+| Symbol search | Always accurate | Always accurate |
 
 ### Why Reverse References May Be Stale
 
@@ -155,6 +226,26 @@ This is the "caller-owned edges" invariant: references are owned by the FROM fil
 
 **Impact:** When you ask "what calls Helper?", CKB might still show the deleted call from `main.go` until you run `ckb index --force`.
 
+**With v2 eager mode:** If you change `helper.go`, files that depend on it are automatically rescanned, keeping reverse references accurate.
+
+## Index State Tracking
+
+CKB tracks index state in the database:
+
+```
+Index State:
+  State: partial (3 files since last full)
+  Commit: abc1234
+  Dirty: yes (uncommitted changes)
+  Pending: 5 files queued for rescan
+```
+
+**States:**
+- `full` - Complete reindex, all references accurate, queue empty
+- `partial` - Incremental updates applied, reverse refs may be stale
+- `pending` - Work queued in rescan queue (v2)
+- `full_dirty` / `partial_dirty` - Uncommitted changes detected
+
 ## When Full Reindex Is Required
 
 CKB automatically triggers a full reindex when:
@@ -168,44 +259,8 @@ CKB automatically triggers a full reindex when:
 
 You'll see messages like:
 ```
-Full reindex required: schema version mismatch (have 5, need 6)
+Full reindex required: schema version mismatch (have 7, need 8)
 ```
-
-## Index State Tracking
-
-CKB tracks index state in the database:
-
-```
-Index State:
-  State: partial (3 files since last full)
-  Commit: abc1234
-  Dirty: yes (uncommitted changes)
-```
-
-**States:**
-- `full` - Complete reindex, all references accurate
-- `partial` - Incremental updates applied, reverse refs may be stale
-- `full_dirty` / `partial_dirty` - Uncommitted changes detected
-
-## Configuration
-
-Incremental indexing uses these settings (in `.ckb/config.json`):
-
-```json
-{
-  "incremental": {
-    "threshold": 50,
-    "indexTests": false,
-    "excludes": ["vendor", "testdata"]
-  }
-}
-```
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `threshold` | 50 | Fall back to full reindex if >N% of files changed |
-| `indexTests` | false | Include `_test.go` files in change detection |
-| `excludes` | `["vendor"]` | Paths to exclude from change detection |
 
 ## Performance Characteristics
 
@@ -218,14 +273,19 @@ Incremental indexing uses these settings (in `.ckb/config.json`):
 
 The key insight: incremental time is proportional to **changed files**, not **total files**.
 
-## Limitations (v1.1)
+**Transitive invalidation overhead (v2):**
+- Lazy mode: negligible (~1ms to enqueue dependents)
+- Eager mode: depends on cascade size and budgets
+
+## Limitations (v2)
 
 Current limitations:
 
 1. **Go only** - Other languages always do full reindex
-2. **Reverse refs may be stale** - Use `--force` when accuracy is critical
-3. **Callers may be stale** - Incoming calls to changed symbols may be outdated (outgoing calls are accurate as of v1.1)
+2. **Reverse refs may be stale in lazy mode** - Use eager mode or `--force` when accuracy is critical
+3. **Callers may be stale** - Incoming calls to changed symbols may be outdated until queue drains
 4. **No partial SCIP** - Still runs full scip-go, just processes less output
+5. **External deps not tracked** - Only internal file dependencies are tracked
 
 ## Troubleshooting
 
@@ -247,14 +307,28 @@ If incremental takes as long as full reindex:
 
 If you're seeing phantom references:
 ```bash
-# Force full reindex
+# Force full reindex (also clears rescan queue)
 ckb index --force
 ```
 
 This rebuilds all references from scratch.
 
+### Too many pending rescans
+
+If the rescan queue grows large:
+```bash
+# Check queue status
+ckb status
+
+# Force full reindex to clear queue
+ckb index --force
+```
+
+Or increase budgets in configuration to process more files per run.
+
 ## Related
 
+- [[CI-CD-Integration]] - Using incremental indexing in CI pipelines
 - [[User Guide]] - CLI commands including `ckb index`
 - [[Performance]] - Latency targets and benchmarks
 - [[Configuration]] - All configuration options
