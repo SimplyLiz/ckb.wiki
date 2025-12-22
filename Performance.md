@@ -89,6 +89,40 @@ Simulated tool processing with multiple items:
 |----------|-------|------|--------|----------|
 | OwnershipResolution | 100 files × 50 rules | 9.2 ms | 300ms | 96.9% |
 
+## v7.4 Incremental Indexing
+
+Incremental indexing (Go only) makes `ckb index` O(changed files) instead of O(entire repo).
+
+### Index Time Comparison
+
+| Project Size | Full Index | Incremental (1 file) | Speedup |
+|--------------|------------|----------------------|---------|
+| Small (100 files) | ~2s | ~0.5s | 4x |
+| Medium (1000 files) | ~15s | ~1-2s | 10x |
+| Large (10000 files) | ~60s | ~2-5s | 20x |
+
+### Where Incremental Time Goes
+
+| Phase | Time | Notes |
+|-------|------|-------|
+| Change detection | ~50ms | Git diff with -z flag |
+| scip-go execution | ~1-2s | Still runs full indexer |
+| Delta extraction | ~100ms | Only process changed docs |
+| Database updates | ~50ms | Delete + insert pattern |
+
+The scip-go step is unavoidable (protobuf doesn't support partial updates), but CKB only does expensive database work for changed files.
+
+### Accuracy vs Speed Trade-off
+
+| Index Type | Speed | Forward Refs | Reverse Refs |
+|------------|-------|--------------|--------------|
+| Full (`--force`) | Slower | 100% accurate | 100% accurate |
+| Incremental | Faster | 100% accurate | May be stale |
+
+Use `ckb index --force` when reverse reference accuracy is critical.
+
+See [[Incremental Indexing]] for detailed accuracy guarantees.
+
 ## Where Time Actually Goes
 
 In-memory processing is negligible. Real-world latency is dominated by I/O:
@@ -131,6 +165,7 @@ go test ./internal/query/... -bench=BenchmarkDiffProcessingPipeline -cpuprofile=
 
 ## Related
 
+- [[Incremental Indexing]] - Fast index updates for Go projects
 - [[MCP Integration]] - Tool documentation and usage
 - [[Architecture]] - How CKB processes queries
 - [[Configuration]] - Cache and backend settings

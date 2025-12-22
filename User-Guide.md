@@ -249,6 +249,36 @@ Index metadata is stored in `.ckb/index-meta.json`:
 }
 ```
 
+**Incremental Indexing (v7.4 - Go only):**
+
+For Go projects, CKB uses incremental indexing by default—only changed files are processed:
+
+```bash
+# Incremental update (default for Go)
+ckb index
+
+# Output:
+Incremental Index Complete
+--------------------------
+Files:   3 modified, 1 added, 0 deleted
+Symbols: 15 added, 8 removed
+Time:    1.2s
+
+# Force full reindex
+ckb index --force
+```
+
+Incremental indexing is much faster but has accuracy trade-offs:
+
+| Query | After Incremental |
+|-------|-------------------|
+| Go to definition | Always accurate |
+| Find refs FROM changed files | Always accurate |
+| Find refs TO changed symbols | May be stale |
+| Call graph (callers) | May be stale |
+
+Use `--force` when you need 100% accurate reverse references. See [[Incremental Indexing]] for details.
+
 **Supported Languages:**
 
 | Language | Indexer | Install |

@@ -274,6 +274,7 @@ Identify volatile areas before they become problems:
 - [[Language Support]] - Which languages work best, SCIP indexers, and support tiers
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
+- [[Incremental Indexing]] - Fast index updates for Go projects, accuracy guarantees (v7.4)
 - [[Doc-Symbol Linking]] - Automatic symbol detection in documentation, staleness checking (v7.3)
 - [[Federation]] - Cross-repository queries, contract analysis, and unified visibility (v6.3)
 - [[Telemetry]] - Runtime observability, dead code detection, observed usage (v6.4)
