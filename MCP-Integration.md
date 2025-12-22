@@ -1,4 +1,4 @@
-# CKB MCP Integration Guide (v7.0)
+# CKB MCP Integration Guide (v7.3)
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
@@ -181,14 +181,14 @@ If you built from source or installed globally, use the binary directly:
 Tools are classified by performance budget.
 
 #### Cheap Tools (P95 < 300ms)
-`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos` · `daemonStatus` · `listSchedules` · `runSchedule` · `listWebhooks` · `testWebhook` · `webhookDeliveries` · `getFileComplexity` · `listContracts` · `suppressContractEdge` · `verifyContractEdge` · `getContractStats` · `getTelemetryStatus` · `getObservedUsage` · `explainOrigin`
+`searchSymbols` · `explainFile` · `listEntrypoints` · `explainPath` · `getSymbol` · `explainSymbol` · `getOwnership` · `getModuleResponsibilities` · `recordDecision` · `getDecisions` · `annotateModule` · `listFederations` · `federationStatus` · `federationRepos` · `daemonStatus` · `listSchedules` · `runSchedule` · `listWebhooks` · `testWebhook` · `webhookDeliveries` · `getFileComplexity` · `listContracts` · `suppressContractEdge` · `verifyContractEdge` · `getContractStats` · `getTelemetryStatus` · `getObservedUsage` · `explainOrigin` · `getDocsForSymbol` · `getSymbolsInDoc` · `getDocsForModule`
 
 - Max 1 hop traversal
 - Max 50 results
 - No callgraph expansion or deep git history
 
 #### Heavy Tools (P95 < 2000ms)
-`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync` · `analyzeContractImpact` · `getContractDependencies` · `findDeadCodeCandidates` · `analyzeCoupling` · `exportForLLM` · `auditRisk`
+`traceUsage` · `getArchitecture` · `getHotspots` · `summarizeDiff` · `recentlyRelevant` · `listKeyConcepts` · `analyzeImpact` · `getCallGraph` · `findReferences` · `justifySymbol` · `federationSearchModules` · `federationSearchOwnership` · `federationGetHotspots` · `federationSearchDecisions` · `federationSync` · `analyzeContractImpact` · `getContractDependencies` · `findDeadCodeCandidates` · `analyzeCoupling` · `exportForLLM` · `auditRisk` · `indexDocs` · `checkDocStaleness` · `getDocCoverage`
 
 - Up to depth 5 traversal
 - Up to 1000 git commits
@@ -340,6 +340,16 @@ Tools are classified by performance budget.
 | `analyzeCoupling` | Heavy | Find files/symbols that change together | v6.5 ✓ |
 | `exportForLLM` | Heavy | LLM-friendly codebase export | v6.5 ✓ |
 | `auditRisk` | Heavy | Multi-signal risk audit (8 factors) | v6.5 ✓ |
+
+### Doc-Symbol Linking (v7.3)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `indexDocs` | Heavy | Scan and index documentation for symbol references | v7.3 ✓ |
+| `getDocsForSymbol` | Cheap | Find docs referencing a symbol | v7.3 ✓ |
+| `getSymbolsInDoc` | Cheap | List symbols in a document | v7.3 ✓ |
+| `getDocsForModule` | Cheap | Find docs linked to a module via directive | v7.3 ✓ |
+| `checkDocStaleness` | Heavy | Check for stale symbol references | v7.3 ✓ |
+| `getDocCoverage` | Heavy | Documentation coverage statistics | v7.3 ✓ |
 
 ---
 
@@ -693,6 +703,16 @@ exportForLLM() → [paste to LLM for codebase understanding]
 ### Risk Audit & Quick Wins (v6.5)
 ```
 auditRisk() → auditRisk({ quickWins: true }) → explainOrigin()
+```
+
+### Documentation Maintenance (v7.3)
+```
+indexDocs() → checkDocStaleness({ all: true }) → getDocsForSymbol() → getDocCoverage()
+```
+
+### Before Renaming a Symbol (v7.3)
+```
+searchSymbols() → getDocsForSymbol() → [rename symbol] → checkDocStaleness()
 ```
 
 ---
@@ -2040,6 +2060,196 @@ Find risky code based on multiple weighted signals.
 
 ---
 
+## v7.3 Doc-Symbol Linking Tools
+
+Doc-symbol linking bridges documentation and code by automatically detecting symbol references in markdown files.
+
+### indexDocs
+
+Scan and index documentation for symbol references.
+
+**Budget:** Heavy
+
+```json
+{
+  "force": false
+}
+```
+
+**Parameters:**
+- `force`: Re-index all docs even if unchanged (default: false)
+
+**Output:**
+- `indexed`: Number of documents indexed
+- `references`: Total symbol references found
+- `resolved`: References successfully resolved to symbols
+- `duration`: Indexing duration
+
+---
+
+### getDocsForSymbol
+
+Find documentation that references a symbol.
+
+**Budget:** Cheap
+
+```json
+{
+  "symbol": "Engine.Start",
+  "limit": 10
+}
+```
+
+**Parameters:**
+- `symbol`: Symbol name or ID to search for (required)
+- `limit`: Max results (default: 10)
+
+**Output:**
+- `docs`: Array of documents referencing the symbol
+  - `path`: Document path
+  - `line`: Line number of reference
+  - `context`: Surrounding text
+  - `detection`: How it was detected (backtick, directive, fence)
+  - `confidence`: Resolution confidence
+
+---
+
+### getSymbolsInDoc
+
+List all symbol references found in a documentation file.
+
+**Budget:** Cheap
+
+```json
+{
+  "path": "README.md"
+}
+```
+
+**Parameters:**
+- `path`: Path to the documentation file (required)
+
+**Output:**
+- `symbols`: Array of symbol references
+  - `rawText`: Original text in document
+  - `line`: Line number
+  - `symbolId`: Resolved symbol ID (if resolved)
+  - `status`: "exact" | "suffix" | "ambiguous" | "missing"
+  - `confidence`: Resolution confidence
+  - `detection`: Detection method
+
+---
+
+### getDocsForModule
+
+Find documents linked to a module via `<!-- ckb:module -->` directives.
+
+**Budget:** Cheap
+
+```json
+{
+  "moduleId": "internal/query"
+}
+```
+
+**Parameters:**
+- `moduleId`: Module ID (directory path) to find docs for (required)
+
+**Output:**
+- `docs`: Array of documents linked to the module
+  - `path`: Document path
+  - `line`: Line number of directive
+
+---
+
+### checkDocStaleness
+
+Check documentation for stale symbol references.
+
+**Budget:** Heavy
+
+```json
+{
+  "path": "README.md"
+}
+```
+
+Or check all documents:
+
+```json
+{
+  "all": true
+}
+```
+
+**Parameters:**
+- `path`: Path to check (optional)
+- `all`: Check all indexed documentation (default: false)
+
+**Output:**
+- `reports`: Array of staleness reports
+  - `docPath`: Document path
+  - `stale`: Array of stale references
+    - `rawText`: Original text in document
+    - `line`: Line number
+    - `reason`: "missing_symbol" | "ambiguous_symbol" | "index_incomplete" | "symbol_renamed"
+    - `message`: Human-readable description
+    - `suggestions`: Alternative symbol names (for ambiguous)
+    - `newSymbolId`: New symbol ID (for renamed symbols)
+- `totalStale`: Total stale references count
+
+**Staleness Reasons:**
+| Reason | Description |
+|--------|-------------|
+| `missing_symbol` | Symbol no longer exists in codebase |
+| `ambiguous_symbol` | Reference matches multiple symbols |
+| `index_incomplete` | Language not indexed at current tier |
+| `symbol_renamed` | Symbol was renamed (alias chain detected) |
+
+---
+
+### getDocCoverage
+
+Get documentation coverage statistics.
+
+**Budget:** Heavy
+
+```json
+{
+  "exportedOnly": false,
+  "topN": 10
+}
+```
+
+**Parameters:**
+- `exportedOnly`: Only count exported/public symbols (default: false)
+- `topN`: Number of top undocumented symbols to return (default: 10)
+
+**Output:**
+- `coverage`:
+  - `totalSymbols`: Total symbols in codebase
+  - `documentedSymbols`: Symbols with at least one doc reference
+  - `percentage`: Coverage percentage (0-100)
+- `topUndocumented`: Most important undocumented symbols
+  - `symbolId`: Symbol identifier
+  - `name`: Symbol name
+  - `kind`: Symbol kind (function, class, etc.)
+  - `centrality`: Importance score based on references
+- `byModule`: Coverage breakdown by module
+
+**CI Integration:**
+
+```bash
+# Fail if coverage drops below threshold
+ckb docs coverage --fail-under=80
+```
+
+Exit codes:
+- `0`: Coverage meets threshold
+- `1`: Coverage below threshold
+
+---
+
 ## Implementation Status
 
 ### v5.1 ✓
@@ -2145,7 +2355,27 @@ All v6.5 tools are implemented:
 - `getModuleOverview` - Now includes `annotations` and `relatedDecisions` fields
 - `getModuleResponsibilities` - Declared annotations now override inferred responsibilities with higher confidence
 
-**Total: 58 MCP tools available**
+### v7.3 ✓ (Complete - Doc-Symbol Linking)
+All v7.3 tools are implemented:
+
+**Documentation Indexing:** `indexDocs`
+
+**Symbol Queries:** `getDocsForSymbol`, `getSymbolsInDoc`, `getDocsForModule`
+
+**Staleness Detection:** `checkDocStaleness`
+
+**Coverage Analysis:** `getDocCoverage`
+
+**Features:**
+- Backtick detection - Automatically detect `Symbol.Name` references in markdown
+- Directive support - `<!-- ckb:symbol -->` for explicit references, `<!-- ckb:module -->` for module linking
+- Fence scanning - Extract symbols from fenced code blocks (8 languages via tree-sitter)
+- Staleness detection - Find broken references when symbols are renamed or deleted
+- Rename awareness - Suggest new names when documented symbols are renamed via alias chain
+- CI enforcement - `--fail-under` flag for documentation coverage thresholds
+- known_symbols directive - Allow single-segment symbol detection
+
+**Total: 64 MCP tools available**
 
 ---
 

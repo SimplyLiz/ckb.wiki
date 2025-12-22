@@ -331,7 +331,7 @@ ckb decisions
 ckb mcp
 ```
 
-## MCP Tools (58 Available)
+## MCP Tools (64 Available)
 
 CKB exposes code intelligence through the Model Context Protocol:
 
@@ -440,6 +440,16 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `ckb setup` | Auto-configure Claude Code integration |
 | `ckb index` | Auto-detect language and run SCIP indexer |
 | Analysis tiers | Works without SCIP (basic), better with it (enhanced) |
+
+### v7.3 — Doc-Symbol Linking
+| Tool | Purpose |
+|------|---------|
+| `indexDocs` | Scan and index documentation |
+| `getDocsForSymbol` | Find docs referencing a symbol |
+| `getSymbolsInDoc` | List symbols in a document |
+| `getDocsForModule` | Find docs linked to a module |
+| `checkDocStaleness` | Check for stale references |
+| `getDocCoverage` | Documentation coverage stats |
 
 ## Interfaces
 
