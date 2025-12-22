@@ -278,8 +278,6 @@ The key insight: PR pipelines typically change a small fraction of files. Increm
 
 ### When to Use `--force`
 
-Use full reindexing (`--force`) in these scenarios:
-
 ```yaml
 # Nightly: Full reindex for maximum accuracy
 - name: Nightly Full Index
@@ -292,46 +290,9 @@ Use full reindexing (`--force`) in these scenarios:
   run: ckb index
 ```
 
-**Use `--force` when:**
-- Running nightly/scheduled builds (accuracy matters more than speed)
-- After major refactoring (many files changed)
-- When you need accurate "callers" information (who calls this function?)
-- After CKB version upgrades (schema may have changed)
+Use `--force` for nightly builds when accuracy matters. Use incremental for PRs when speed matters. For PR analysis, incremental is usually sufficient—you care about what the changed code does, not what calls it.
 
-**Use incremental when:**
-- Running on every PR (speed matters)
-- Running on every push (CI cost matters)
-- You only need "callees" information (what does this function call?)
-
-### Accuracy Trade-offs
-
-After incremental indexing:
-
-| Query | Accuracy | Notes |
-|-------|----------|-------|
-| Go to definition | Always accurate | |
-| Find refs FROM changed files | Always accurate | |
-| Find refs TO changed symbols | May be stale | Other files weren't re-scanned |
-| Callees (outgoing calls) | Always accurate | v7.3+ |
-| Callers (incoming calls) | May be stale | Other files weren't re-scanned |
-
-For PR analysis, this is usually fine—you care about what the changed code does, not what calls it.
-
-### Skip-if-Fresh Optimization (v7.2)
-
-CKB automatically skips reindexing when the index is already up-to-date:
-
-```yaml
-- name: Smart Index
-  run: |
-    ckb index
-    # Output: "Index is fresh (matches HEAD abc1234). Skipping."
-```
-
-This is useful when:
-- Running multiple CKB commands in sequence
-- Cache restored an up-to-date index
-- Re-running a failed job
+See [[Incremental Indexing]] for accuracy guarantees, transitive invalidation modes, and troubleshooting.
 
 ### Caching Strategy
 
@@ -923,7 +884,7 @@ jobs:
       }
 ```
 
-## Upload to Central Index Server (v7.4)
+## Upload to Central Index Server (v7.3)
 
 For organizations using a central CKB index server, publish indexes from CI:
 
@@ -988,7 +949,7 @@ ckb token create --name "GitHub CI" --scopes write --repos "myorg/*"
 # Add the returned token as CKB_TOKEN secret in GitHub
 ```
 
-See [[Federation#authentication--api-keys-v74-phase-4]] for token configuration.
+See [[Authentication]] for token configuration.
 
 ## Complete Example Workflows
 

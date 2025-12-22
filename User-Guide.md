@@ -500,7 +500,7 @@ ckb serve --host 0.0.0.0
 ckb serve --index-server --index-config config.toml
 ```
 
-### `ckb token` (v7.4)
+### `ckb token` (v7.3)
 
 Manage API tokens for the index server. Tokens are stored in the server data directory (default: `~/.ckb-server`).
 
@@ -538,7 +538,7 @@ ckb token rotate ckb_key_abc123
 | `write` | POST requests (upload index, create repo) |
 | `admin` | DELETE requests, token management |
 
-See [[Federation#authentication--api-keys-v74-phase-4]] for configuration details.
+See [[Authentication]] for full configuration details.
 
 ### `ckb symbol`
 

@@ -233,6 +233,15 @@ Bridge documentation and code with automatic symbol detection:
 - **CI enforcement** - `--fail-under` flag for documentation coverage thresholds
 - **known_symbols** - Allow single-segment symbol detection via directive
 
+### Remote Index Serving (v7.3)
+Serve symbol indexes over HTTP for remote federation clients:
+- **Index Server Mode** - `ckb serve --index-server` enables remote index endpoints
+- **Multi-Repo Support** - Serve multiple repositories from a single CKB instance
+- **REST API** - 10 endpoints for repos, symbols, refs, callgraph, and search
+- **HMAC-Signed Cursors** - Secure pagination with tamper-proof cursors
+- **Privacy Redaction** - Per-repo controls for exposing paths, docs, and signatures
+- **TOML Configuration** - Configure repos, privacy settings, and pagination limits
+
 ### Ownership Intelligence
 Know who owns what code:
 - Parse CODEOWNERS files automatically
@@ -274,8 +283,9 @@ Identify volatile areas before they become problems:
 - [[Language Support]] - Which languages work best, SCIP indexers, and support tiers
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
-- [[Incremental Indexing]] - Fast index updates for Go projects, accuracy guarantees (v7.4)
+- [[Incremental Indexing]] - Fast index updates for Go projects, accuracy guarantees (v7.3)
 - [[Doc-Symbol Linking]] - Automatic symbol detection in documentation, staleness checking (v7.3)
+- [[Authentication]] - API tokens, scopes, rate limiting for index server (v7.3)
 - [[Federation]] - Cross-repository queries, contract analysis, and unified visibility (v6.3)
 - [[Telemetry]] - Runtime observability, dead code detection, observed usage (v6.4)
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh

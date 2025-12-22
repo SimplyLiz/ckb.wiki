@@ -918,66 +918,9 @@ v6.4 adds runtime telemetry integration for observed usage analysis. While not f
 
 v7.3 adds remote index serving — the first phase of v3 Federation. This enables serving symbol indexes over HTTP so remote clients can query code intelligence without direct database access.
 
-### Enabling Remote Index Mode
-
 ```bash
-# Start server with index-serving endpoints
 ckb serve --index-server --index-config /path/to/config.toml
 ```
-
-### Configuration (TOML)
-
-Create a configuration file for the index server:
-
-```toml
-[index_server]
-enabled = true
-max_page_size = 10000
-
-[[repos]]
-id = "company/core-lib"
-name = "Core Library"
-path = "/repos/core-lib"
-description = "Shared utilities and common code"
-
-[[repos]]
-id = "company/api"
-name = "API Service"
-path = "/repos/api"
-
-[repos.privacy]
-expose_paths = true
-expose_docs = false
-expose_signatures = false
-path_prefix_strip = "/home/build/"
-
-[default_privacy]
-expose_paths = true
-expose_docs = true
-expose_signatures = true
-```
-
-### REST API Endpoints
-
-| Endpoint | Description |
-|----------|-------------|
-| `GET /index/repos` | List all indexed repositories |
-| `GET /index/repos/{repo}/meta` | Repository metadata and capabilities |
-| `GET /index/repos/{repo}/files` | List files with cursor pagination |
-| `GET /index/repos/{repo}/symbols` | List symbols with filtering |
-| `GET /index/repos/{repo}/symbols/{id}` | Get single symbol by ID |
-| `POST /index/repos/{repo}/symbols:batchGet` | Batch get multiple symbols |
-| `GET /index/repos/{repo}/refs` | List references with pagination |
-| `GET /index/repos/{repo}/callgraph` | List call graph edges |
-| `GET /index/repos/{repo}/search/symbols` | Search symbols by name |
-| `GET /index/repos/{repo}/search/files` | Search files by path |
-
-### Security Features
-
-- **HMAC-Signed Cursors** — Pagination cursors are cryptographically signed to prevent tampering
-- **Privacy Redaction** — Per-repo controls for exposing file paths, documentation, and signatures
-- **Path Prefix Stripping** — Remove sensitive path prefixes (e.g., `/home/build/`) from responses
-- **Read-Only Mode** — Index server opens databases in read-only mode for safety
 
 ### Use Cases
 
@@ -990,309 +933,43 @@ Teams can query symbols from other repositories without needing direct access to
 **Federation Client Foundation:**
 Remote index serving is Phase 1 of v3 Federation. Future phases will add incremental sync, change journals, and full federation client support.
 
-See [[API Reference]] for complete endpoint documentation with examples.
+### Documentation
+
+- [[Configuration#index-server-configuration-v73]] — TOML schema, privacy settings, security
+- [[API Reference#remote-index-serving-v73]] — REST endpoints with request/response examples
+- [[Authentication]] — Token management, scopes, rate limiting
 
 ---
 
 ## Index Upload (v7.3 Phase 2)
 
-v7.3 also adds index upload capability — Phase 2 of v3 Federation. This enables pushing SCIP indexes to the server via HTTP, eliminating the need for local filesystem paths. CKB transforms from a "bring your database" model to a centralized index hosting service.
-
-### Upload Configuration
-
-```toml
-[index_server]
-enabled = true
-data_dir = "~/.ckb-server"      # Server data directory
-max_upload_size = 524288000     # 500MB default
-allow_create_repo = true        # Allow repo creation via API
-```
-
-### Data Directory Structure
-
-```
-~/.ckb-server/
-├── repos/
-│   └── company-core-lib/
-│       ├── ckb.db        # SQLite database
-│       └── meta.json     # Repo metadata (name, description, timestamps)
-└── uploads/              # Temp directory for in-progress uploads
-```
-
-### REST API Endpoints
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/index/repos` | POST | Create a new repo ready for upload |
-| `/index/repos/{repo}/upload` | POST | Upload SCIP index file (supports gzip, zstd compression) |
-| `/index/repos/{repo}/upload/delta` | POST | Delta upload - only changed files (Phase 3) |
-| `/index/repos/{repo}` | DELETE | Delete an uploaded repo |
-
-### Creating a Repo
+Phase 2 adds index upload capability — pushing SCIP indexes to the server via HTTP, eliminating the need for local filesystem paths. CKB transforms from a "bring your database" model to a centralized index hosting service.
 
 ```bash
-curl -X POST http://localhost:8080/index/repos \
-  -H "Content-Type: application/json" \
-  -d '{
-    "id": "company/core-lib",
-    "name": "Core Library",
-    "description": "Shared utilities"
-  }'
-```
-
-Response:
-```json
-{
-  "data": {
-    "id": "company/core-lib",
-    "name": "Core Library",
-    "status": "created"
-  }
-}
-```
-
-### Uploading an Index
-
-```bash
-# Generate SCIP index locally
+# Generate SCIP index locally, then upload
 scip-go
-
-# Upload to server
-curl -X POST http://localhost:8080/index/repos/company/core-lib/upload \
-  -H "Content-Type: application/octet-stream" \
-  -H "X-CKB-Commit: abc123" \
-  -H "X-CKB-Language: go" \
-  --data-binary @index.scip
-```
-
-Response:
-```json
-{
-  "data": {
-    "repo_id": "company/core-lib",
-    "commit": "abc123",
-    "languages": ["go"],
-    "stats": {
-      "files": 150,
-      "symbols": 3200,
-      "refs": 15000,
-      "call_edges": 8500
-    },
-    "duration_ms": 2340
-  }
-}
-```
-
-### Upload Metadata Headers
-
-| Header | Description |
-|--------|-------------|
-| `X-CKB-Commit` | Git commit hash (optional, auto-detected from SCIP) |
-| `X-CKB-Language` | Primary language (optional, auto-detected) |
-| `X-CKB-Indexer-Name` | Indexer name (e.g., "scip-go") |
-| `X-CKB-Indexer-Version` | Indexer version |
-
-### Auto-Create on Upload
-
-If `allow_create_repo = true`, repos are automatically created on first upload:
-
-```bash
-# Repo doesn't exist yet - will be created automatically
-curl -X POST http://localhost:8080/index/repos/new-repo/upload \
+curl -X POST http://localhost:8080/index/repos/myorg/myrepo/upload \
   -H "Content-Type: application/octet-stream" \
   --data-binary @index.scip
 ```
 
-### Deleting a Repo
+With `allow_create_repo = true`, repos are auto-created on first upload.
 
-```bash
-curl -X DELETE http://localhost:8080/index/repos/company/core-lib
-```
-
-Response:
-```json
-{
-  "data": {
-    "id": "company/core-lib",
-    "status": "deleted"
-  }
-}
-```
-
-**Note:** Only uploaded repos can be deleted via API. Config-based repos cannot be deleted.
+See [[Configuration#upload-mode-example-phase-2]] for server configuration and [[API Reference#remote-index-serving-v73]] for complete endpoint documentation.
 
 ---
 
-## Authentication & API Keys (v7.4 Phase 4)
+## Authentication & API Keys (v7.3)
 
-v7.4 adds scoped API key authentication for the index server, enabling secure multi-tenant access with fine-grained permissions.
+v7.3 adds scoped API key authentication for the index server. See [[Authentication]] for complete documentation including:
 
-### Scopes
-
-| Scope | Permissions |
-|-------|-------------|
-| **read** | GET requests, symbol lookup, search |
-| **write** | POST requests, upload indexes, create repos |
-| **admin** | Full access including token management and deletions |
-
-Scopes are hierarchical: `admin` includes `write`, which includes `read`.
-
-### Token Management CLI
-
-```bash
-# Create a new token
-ckb token create --name "CI Upload" --scopes write
-ckb token create --name "Read-only" --scopes read --repos "myorg/*"
-ckb token create --name "Admin" --scopes admin --expires 30d
-
-# List all tokens
-ckb token list
-ckb token list --show-revoked
-
-# Revoke a token
-ckb token revoke ckb_key_abc123
-
-# Rotate a token (new secret, same ID)
-ckb token rotate ckb_key_abc123
-```
-
-### Token Format
-
-- **Token**: `ckb_sk_` prefix + 64 hex chars (shown once at creation)
-- **Key ID**: `ckb_key_` prefix + 16 hex chars (used for management)
-
-Tokens are bcrypt hashed before storage — only the prefix is visible in `token list`.
-
-### Configuration
-
-```toml
-[index_server.auth]
-enabled = true
-require_auth = true                    # false = unauthenticated gets read-only
-legacy_token = "${CKB_LEGACY_TOKEN}"   # Backward compatibility
-
-# Static keys (defined in config, useful for CI)
-[[index_server.auth.static_keys]]
-id = "ci-upload"
-name = "CI Upload Key"
-token = "${CI_CKB_TOKEN}"              # Supports env var expansion
-scopes = ["write"]
-repo_patterns = ["myorg/*"]            # Restrict to matching repos
-rate_limit = 100
-
-[index_server.auth.rate_limiting]
-enabled = true
-default_limit = 60                     # Requests per minute
-burst_size = 10
-```
-
-### Per-Repo Restrictions
-
-Keys can be restricted to specific repositories using glob patterns:
-
-```bash
-# Create a key that only works for myorg/* repos
-ckb token create --name "MyOrg CI" --scopes write --repos "myorg/*"
-```
-
-Pattern syntax:
-- `*` — Match all repos
-- `myorg/*` — Match all repos starting with `myorg/`
-- `myorg/api` — Match exact repo ID
-
-### Rate Limiting
-
-When enabled, rate limiting uses a token bucket algorithm:
-
-```toml
-[index_server.auth.rate_limiting]
-enabled = true
-default_limit = 60    # Tokens per minute
-burst_size = 10       # Initial bucket size
-```
-
-When rate limited, the server responds with:
-- `429 Too Many Requests`
-- `Retry-After: <seconds>` header
-- `X-RateLimit-Remaining: 0` header
-
-### HTTP Authentication
-
-Use the `Authorization` header with Bearer token:
-
-```bash
-# Upload with authentication
-curl -X POST http://localhost:8080/index/repos/myorg/api/upload \
-  -H "Authorization: Bearer ckb_sk_9f8e7d6c5b4a3928_1a2b3c4d5e6f..." \
-  -H "Content-Type: application/octet-stream" \
-  --data-binary @index.scip
-```
-
-### Error Responses
-
-| Status | Error Code | Meaning |
-|--------|------------|---------|
-| 401 | `missing_token` | No Authorization header |
-| 401 | `invalid_token` | Token not found |
-| 401 | `expired_token` | Token past expiration |
-| 401 | `revoked_token` | Token was revoked |
-| 403 | `insufficient_scope` | Token lacks required scope |
-| 403 | `repo_not_allowed` | Token can't access this repo |
-| 429 | `rate_limited` | Too many requests |
-
-Error response format:
-```json
-{
-  "error": {
-    "code": "insufficient_scope",
-    "message": "token requires 'write' scope for this operation"
-  }
-}
-```
-
-### Backward Compatibility
-
-**Legacy Token Mode:** If you were using the simple `token` config before, you can migrate by setting `legacy_token`:
-
-```toml
-[index_server.auth]
-enabled = true
-legacy_token = "${OLD_TOKEN}"   # Old token still works
-```
-
-The legacy token has full admin access.
-
-**Unauthenticated Access:** When `require_auth = false`, unauthenticated requests get read-only access. This is useful for public indexes where you want anyone to query but restrict uploads.
-
-### Use Cases
-
-**CI/CD Index Publishing:**
-```bash
-# Create a write-only token for CI
-ckb token create --name "CI" --scopes write --repos "myorg/*"
-
-# In CI pipeline
-curl -X POST http://codeserver.internal/index/repos/$REPO_ID/upload \
-  -H "Authorization: Bearer $CKB_CI_TOKEN" \
-  -H "X-CKB-Commit: $GIT_SHA" \
-  --data-binary @index.scip
-```
-
-**Multi-Tenant Server:**
-```bash
-# Create restricted keys for each team
-ckb token create --name "Team A" --scopes write --repos "team-a/*"
-ckb token create --name "Team B" --scopes write --repos "team-b/*"
-```
-
-**Read-Only API Access:**
-```bash
-# Token for querying only
-ckb token create --name "Dashboard" --scopes read --rate-limit 120
-```
-
-**Air-Gapped Environments:**
-Generate SCIP indexes in restricted environments and upload to a central server via HTTP.
+- Token scopes (read/write/admin)
+- Token management CLI (`ckb token create/list/revoke/rotate`)
+- Configuration options
+- Per-repo restrictions
+- Rate limiting
+- Error responses
+- Use cases for CI/CD, multi-tenant servers, and more
 
 ---
 

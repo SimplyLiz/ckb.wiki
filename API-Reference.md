@@ -1582,60 +1582,17 @@ Serve symbol indexes over HTTP for remote federation clients. Enable with `--ind
 ckb serve --index-server --index-config config.toml
 ```
 
-#### Authentication (v7.4)
+#### Authentication (v7.3)
 
-When authentication is enabled in the index server config, requests require a Bearer token:
+When authentication is enabled, requests require a Bearer token:
 
 ```bash
-# Read operations (GET)
 curl -H "Authorization: Bearer ckb_sk_..." http://localhost:8080/index/repos
-
-# Write operations (POST) - requires write scope
-curl -X POST -H "Authorization: Bearer ckb_sk_..." \
-  -H "Content-Type: application/octet-stream" \
-  --data-binary @index.scip \
-  http://localhost:8080/index/repos/myorg/myrepo/upload
-
-# Delete operations - requires admin scope
-curl -X DELETE -H "Authorization: Bearer ckb_sk_..." \
-  http://localhost:8080/index/repos/myorg/myrepo
 ```
 
-**Scopes:**
+Scopes control access: `read` for GET requests, `write` for uploads, `admin` for deletions and token management.
 
-| Scope | Operations |
-|-------|------------|
-| `read` | GET requests (symbol lookup, search, list) |
-| `write` | POST requests (upload index, create repo) |
-| `admin` | DELETE requests, token management |
-
-**Error Responses:**
-
-| Status | Code | Meaning |
-|--------|------|---------|
-| 401 | `missing_token` | No Authorization header |
-| 401 | `invalid_token` | Token not found or malformed |
-| 401 | `expired_token` | Token past expiration |
-| 401 | `revoked_token` | Token was revoked |
-| 403 | `insufficient_scope` | Token lacks required scope |
-| 403 | `repo_not_allowed` | Token restricted to other repos |
-| 429 | `rate_limited` | Too many requests (check Retry-After header) |
-
-**Token Management CLI:**
-
-```bash
-# Create tokens
-ckb token create --name "CI" --scopes write
-ckb token create --name "Read-only" --scopes read --repos "myorg/*"
-
-# List tokens
-ckb token list
-
-# Revoke token
-ckb token revoke ckb_key_abc123
-```
-
-See [[Federation#authentication--api-keys-v74-phase-4]] for full configuration details.
+See [[Authentication]] for complete documentation on token management, configuration, scopes, and error handling.
 
 #### `GET /index/repos`
 List all indexed repositories.

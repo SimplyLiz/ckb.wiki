@@ -126,7 +126,7 @@ When `auth.enabled` is true, all API requests require a bearer token:
 curl -H "Authorization: Bearer $CKB_DAEMON_TOKEN" http://localhost:9120/daemon/status
 ```
 
-Set the token via environment variable or directly in config.
+Set the token via environment variable or directly in config. See [[Authentication]] for index server authentication with scoped tokens.
 
 ## Scheduler
 
