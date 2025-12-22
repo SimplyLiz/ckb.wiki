@@ -32,6 +32,7 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Find Co-Change Patterns](#find-co-change-patterns) — Files that change together (v6.5)
 - [LLM Codebase Export](#llm-codebase-export) — Token-efficient summaries (v6.5)
 - [Risk Audit and Quick Wins](#risk-audit-and-quick-wins) — Multi-signal risk analysis (v6.5)
+- [Documentation Maintenance](#documentation-maintenance) — Keep docs in sync with code (v7.3)
 
 ### Workflow Sequences
 - [New Codebase Ramp-Up](#new-codebase-ramp-up) — First day orientation
@@ -89,6 +90,9 @@ Without CKB, your AI assistant is guessing. It searches for text patterns, reads
 | Export for LLM context | "Export the codebase structure in LLM-friendly format" |
 | Find risky code | "Audit this codebase and show me high-risk areas" |
 | Get quick wins | "Find high-impact, low-effort refactoring targets" |
+| Find docs for a symbol | "What docs reference UserService?" |
+| Check for stale docs | "Are there any stale symbol references in our docs?" |
+| Check doc coverage | "What's our documentation coverage? What needs docs?" |
 
 ---
 
@@ -1691,6 +1695,97 @@ Quick Wins (high impact, low effort):
 
 ---
 
+## Documentation Maintenance
+
+### When to use
+- You're about to rename a symbol and want to find which docs reference it
+- You want to check if documentation is stale (references deleted symbols)
+- You're planning a documentation cleanup sprint
+- You want to enforce doc coverage in CI
+
+### Prompts
+
+**Find docs for a symbol:**
+```
+What documentation references UserService.Authenticate?
+```
+
+**Check for stale references:**
+```
+Are there any stale symbol references in our docs?
+```
+
+**Check specific doc:**
+```
+Check README.md for broken symbol references
+```
+
+**Get doc coverage:**
+```
+What's our documentation coverage? What important symbols need docs?
+```
+
+**Before renaming:**
+```
+I'm about to rename ProcessPayment to HandlePayment. What docs reference it?
+```
+
+**Find module docs:**
+```
+What documentation is linked to the internal/auth module?
+```
+
+### What to expect
+
+```
+Documentation Coverage Report
+
+Total Symbols: 1,847
+Documented Symbols: 312
+Coverage: 16.9%
+
+Top Undocumented (by centrality):
+  1. internal/query/Engine.Execute
+     Kind: method, Refs: 45
+     Central to query processing, no docs found
+
+  2. internal/api/Server.HandleRequest
+     Kind: method, Refs: 38
+     Main API entry point, no docs found
+
+  3. internal/auth/Authenticator.Validate
+     Kind: method, Refs: 28
+     Core auth flow, no docs found
+
+Staleness Report:
+  README.md:
+    Line 42: `OldService.Method` → symbol_renamed
+      Suggestion: NewService.Method
+
+  docs/architecture.md:
+    Line 156: `DeletedHandler` → missing_symbol
+      No suggestions available
+
+Total Stale: 2 references
+```
+
+### If results aren't helpful
+
+| Problem | Try this instead |
+|---------|------------------|
+| No docs found | Run `ckb docs index` first |
+| Coverage seems low | Check `docs.paths` in config |
+| Missing symbol refs | Use directives: `<!-- ckb:symbol full.path -->` |
+| Single-word symbols not found | Use `<!-- ckb:known_symbols Name -->` directive |
+
+### Follow-up prompts
+- "Show me all symbols referenced in README.md"
+- "Which docs reference the auth module?"
+- "What's the staleness trend over the last month?"
+- "Generate a doc coverage badge for our README"
+
+---
+
 ## Workflow Sequences
 
 These are the recommended tool sequences for common tasks. You can ask for these explicitly or let CKB chain them automatically.
@@ -2225,6 +2320,28 @@ Export only the high-complexity functions for review
 
 ```
 Generate a token-efficient summary I can paste into Claude
+```
+
+### "Is my documentation current?" (v7.3)
+
+```
+Check all our docs for stale symbol references
+```
+
+```
+What important symbols aren't documented?
+```
+
+```
+Which docs mention UserService? I'm about to rename it.
+```
+
+```
+What's our doc coverage? Is it above 80%?
+```
+
+```
+Show me symbols referenced in README.md—are any broken?
 ```
 
 ---
