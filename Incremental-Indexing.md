@@ -3,6 +3,8 @@
 Incremental indexing makes SCIP index updates O(changed files) instead of O(entire repo). After editing a file, the index updates in seconds instead of requiring a full reindex.
 
 > **Availability:** Go projects only (v7.4+). Other languages fall back to full reindexing.
+>
+> **v1.1 (v7.5+):** Adds incremental callgraph maintenance—outgoing calls from changed files are always accurate.
 
 ## Why Incremental Indexing?
 
@@ -19,7 +21,7 @@ Incremental indexing solves this by only processing changed files.
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
 │ Change Detection│ ──► │ SCIP Extraction  │ ──► │ Delta Application│
-│ (git diff -z)   │     │ (changed only)   │     │ (delete+insert) │
+│ (git diff -z)   │     │ (symbols + calls)│     │ (delete+insert) │
 └─────────────────┘     └──────────────────┘     └─────────────────┘
 ```
 
@@ -47,10 +49,16 @@ CKB runs `scip-go` to regenerate the full SCIP index (protobuf doesn't support p
 
 1. Loads the index into memory
 2. Iterates documents, **only processing those in the changed set**
-3. Extracts symbols and references for changed files only
-4. Skips unchanged documents entirely
+3. Extracts symbols, references, and call edges for changed files only
+4. Resolves caller symbols (which function contains each call site)
+5. Skips unchanged documents entirely
 
 This means even though scip-go runs on the full codebase, CKB only does the expensive database work for changed files.
+
+**Call Edge Extraction (v1.1):** For each reference to a callable symbol (function/method), CKB:
+- Detects callables using symbol kind or the `().` pattern in symbol IDs
+- Resolves the enclosing function as the caller
+- Stores edges with location info: `(caller_file, line, column, callee_id)`
 
 ### 3. Delta Application
 
@@ -60,14 +68,15 @@ For each changed file, CKB applies updates using delete+insert:
 Modified file.go:
   1. DELETE FROM file_symbols WHERE file_path = 'file.go'
   2. DELETE FROM indexed_files WHERE path = 'file.go'
-  3. INSERT new symbols and file state
+  3. DELETE FROM callgraph WHERE caller_file = 'file.go'  -- v1.1
+  4. INSERT new symbols, file state, and call edges
 
 Renamed old.go → new.go:
-  1. DELETE using old path
+  1. DELETE using old path (including callgraph)
   2. INSERT using new path
 ```
 
-This approach is simple and correct—no complex diffing logic.
+This approach is simple and correct—no complex diffing logic. The **caller-owned edges** invariant means call edges are always deleted and rebuilt with their owning file.
 
 ## Usage
 
@@ -83,6 +92,7 @@ Incremental Index Complete
 Files:   3 modified, 1 added, 0 deleted
 Symbols: 15 added, 8 removed
 Refs:    42 updated
+Calls:   127 edges updated
 Time:    1.2s
 Commit:  abc1234 (+dirty)
 
@@ -90,7 +100,8 @@ Accuracy:
   OK  Go to definition     - accurate
   OK  Find refs (forward)  - accurate
   !!  Find refs (reverse)  - may be stale
-  !!  Call graph           - may be stale
+  OK  Callees (outgoing)   - accurate
+  !!  Callers (incoming)   - may be stale
 
 Run 'ckb index --force' for full accuracy (47 files since last full)
 ```
@@ -104,13 +115,13 @@ ckb index --force
 
 Use `--force` when:
 - You need 100% accurate reverse references
-- Call graph analysis is critical
+- You need accurate **caller** information (who calls a function)
 - After major refactoring across many files
 - When incremental reports issues
 
 ## Accuracy Guarantees
 
-Incremental indexing maintains **forward accuracy** but may have **stale reverse references**.
+Incremental indexing maintains **forward accuracy** but may have **stale reverse references**. With v1.1, call graph accuracy is improved: **outgoing calls (callees) are always accurate** after incremental indexing.
 
 | Query Type | After Incremental | Notes |
 |------------|-------------------|-------|
@@ -207,13 +218,13 @@ Incremental indexing uses these settings (in `.ckb/config.json`):
 
 The key insight: incremental time is proportional to **changed files**, not **total files**.
 
-## Limitations (V1)
+## Limitations (v1.1)
 
-Current limitations that may be addressed in future versions:
+Current limitations:
 
 1. **Go only** - Other languages always do full reindex
 2. **Reverse refs may be stale** - Use `--force` when accuracy is critical
-3. **Call graph staleness** - Callers of changed symbols may be outdated
+3. **Callers may be stale** - Incoming calls to changed symbols may be outdated (outgoing calls are accurate as of v1.1)
 4. **No partial SCIP** - Still runs full scip-go, just processes less output
 
 ## Troubleshooting
