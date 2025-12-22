@@ -513,7 +513,19 @@ ckb mcp --verbose
 
 # Start with auto-reindex on changes (v7.2)
 ckb mcp --watch
+
+# Start for a specific repository (v7.4)
+ckb mcp --repo /path/to/repo
 ```
+
+**Repository Selection (v7.4):**
+
+By default, CKB uses the current directory. For tools like Claude Desktop that don't have a project context, you can specify the repository:
+
+1. `--repo` flag: `ckb mcp --repo /path/to/repo`
+2. `CKB_REPO` environment variable: `CKB_REPO=/path/to/repo ckb mcp`
+
+Priority: `--repo` flag > `CKB_REPO` env var > current directory
 
 **Watch Mode (v7.2):**
 

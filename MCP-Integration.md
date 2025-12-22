@@ -122,21 +122,46 @@ Note: OpenCode uses a different config format - `command` is an array and requir
 
 ### Claude Desktop
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+Claude Desktop is a standalone app without a project context, so CKB needs to know which repository to analyze.
+
+**Automatic setup** (recommended):
+```bash
+cd /path/to/your/repo
+ckb setup --tool=claude-desktop
+```
+
+This prompts for your repository path and configures everything automatically.
+
+**Manual configuration** — add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 
 ```json
 {
   "mcpServers": {
     "ckb": {
       "command": "npx",
-      "args": ["@tastehub/ckb", "mcp"],
-      "cwd": "/path/to/your/repo"
+      "args": ["-y", "@tastehub/ckb", "mcp"],
+      "env": {
+        "CKB_REPO": "/path/to/your/repo"
+      }
     }
   }
 }
 ```
 
-Note: Claude Desktop requires `cwd` since it's a global app without a project context.
+The `CKB_REPO` environment variable tells CKB which repository to analyze. You can also use the `--repo` flag directly:
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "npx",
+      "args": ["-y", "@tastehub/ckb", "mcp", "--repo", "/path/to/your/repo"]
+    }
+  }
+}
+```
+
+**Important:** Claude Desktop can only work with one repository at a time. To switch repositories, run `ckb setup --tool=claude-desktop` again or update the config manually.
 
 ---
 
@@ -2389,6 +2414,33 @@ npx @tastehub/ckb version
 # Test MCP server
 echo '{"jsonrpc":"2.0","id":1,"method":"initialize"}' | npx @tastehub/ckb mcp
 ```
+
+### Claude Desktop shows "MCP server disconnected"
+
+This usually means CKB doesn't know which repository to use. Claude Desktop doesn't have a project context, so you must specify the repo path:
+
+```bash
+# Re-run setup and specify your repository
+ckb setup --tool=claude-desktop
+```
+
+Or manually add `CKB_REPO` to your config:
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "npx",
+      "args": ["-y", "@tastehub/ckb", "mcp"],
+      "env": {
+        "CKB_REPO": "/path/to/your/repo"
+      }
+    }
+  }
+}
+```
+
+After updating the config, restart Claude Desktop completely.
 
 ### No tools available
 ```bash
