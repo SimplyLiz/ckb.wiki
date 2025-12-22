@@ -2406,43 +2406,62 @@ All v7.3 tools are implemented:
 
 ## Caveats & Platform Notes
 
-### Global vs Project Configuration
+### The npx Sandbox Problem
 
-**Project-scoped configs** (e.g., `.mcp.json` in project root) work reliably because the AI tool launches CKB from within your project directory.
+**This is the #1 cause of CKB connection failures.**
 
-**Global configs** can have issues because MCP servers may start in an undefined directory, not your project root. This affects:
+When you use `npx` to run CKB, it executes in a sandboxed temp directory (like `~/.npm/_npx/...`), not your project directory. CKB needs to find `.ckb/` in the project root, so it fails.
 
-| Tool | Global Config Issue |
-|------|---------------------|
-| Claude Code | ✅ Works (uses project context) |
-| Cursor | ⚠️ Global config may lose project context |
-| Windsurf | ⚠️ Global-only, may need `CKB_REPO` |
-| VS Code | ⚠️ Global config may lose project context |
-| OpenCode | ⚠️ Global config may lose project context |
-| Claude Desktop | ⚠️ Always global, requires `CKB_REPO` |
-
-**Solution:** For any global config, add `CKB_REPO` to the environment:
+**This affects all tools using npx**, regardless of global vs project config:
 
 ```json
 {
-  "mcpServers": {
-    "ckb": {
-      "command": "npx",
-      "args": ["-y", "@tastehub/ckb", "mcp"],
-      "env": {
-        "CKB_REPO": "/path/to/your/repo"
-      }
-    }
-  }
+  "command": "npx",
+  "args": ["@tastehub/ckb", "mcp"]
 }
 ```
+☝️ CKB starts in temp directory → can't find `.ckb/` → disconnects
 
-Or use the `--repo` flag:
-```json
-{
-  "args": ["-y", "@tastehub/ckb", "mcp", "--repo", "/path/to/your/repo"]
-}
-```
+**Solutions (pick one):**
+
+1. **Add `CKB_REPO` environment variable** (recommended for npx):
+   ```json
+   {
+     "command": "npx",
+     "args": ["-y", "@tastehub/ckb", "mcp"],
+     "env": {
+       "CKB_REPO": "/path/to/your/repo"
+     }
+   }
+   ```
+
+2. **Use the `--repo` flag**:
+   ```json
+   {
+     "args": ["-y", "@tastehub/ckb", "mcp", "--repo", "/path/to/your/repo"]
+   }
+   ```
+
+3. **Use a direct binary path** (avoids npx entirely):
+   ```json
+   {
+     "command": "/usr/local/bin/ckb",
+     "args": ["mcp"]
+   }
+   ```
+
+### Tool-Specific Considerations
+
+| Tool | Notes |
+|------|-------|
+| **Claude Code** | Project config works without `CKB_REPO` (runs from project dir) |
+| **Cursor** | Project config (`.cursor/mcp.json`) works; global needs `CKB_REPO` if using npx |
+| **Windsurf** | Global-only; likely needs `CKB_REPO` with npx |
+| **VS Code** | Project config (`.vscode/mcp.json`) works; global needs `CKB_REPO` if using npx |
+| **OpenCode** | Project config works; global needs `CKB_REPO` if using npx |
+| **Claude Desktop** | Always global, always needs `CKB_REPO` |
+
+**Rule of thumb:** If using `npx`, always set `CKB_REPO`. If using a direct binary path from within a project config, you're probably fine.
 
 **Limitation:** With `CKB_REPO`, CKB works with one repository at a time. To switch repos, update the config or use project-scoped configuration.
 
