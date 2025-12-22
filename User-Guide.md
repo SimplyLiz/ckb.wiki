@@ -15,7 +15,7 @@
   - [Architectural Memory](#architectural-memory)
 - [CLI Commands](#cli-commands)
   - [Core Commands](#ckb-init): init, index, status, doctor, setup, search, refs, impact, symbol, arch
-  - [Server Commands](#ckb-serve): serve, mcp
+  - [Server Commands](#ckb-serve): serve, token, mcp
   - [Maintenance](#ckb-refresh): refresh, diag
   - [Organization](#ckb-ownership): ownership, decisions, federation
   - [Daemon & Scheduling](#ckb-daemon): daemon, webhooks
@@ -249,7 +249,7 @@ Index metadata is stored in `.ckb/index-meta.json`:
 }
 ```
 
-**Incremental Indexing (v7.4 - Go only):**
+**Incremental Indexing (v7.3 - Go only):**
 
 For Go projects, CKB uses incremental indexing by default—only changed files are processed:
 
@@ -495,7 +495,50 @@ ckb serve --port 8081
 
 # Bind to all interfaces
 ckb serve --host 0.0.0.0
+
+# Start with index server mode (v7.3)
+ckb serve --index-server --index-config config.toml
 ```
+
+### `ckb token` (v7.4)
+
+Manage API tokens for the index server. Tokens are stored in the server data directory (default: `~/.ckb-server`).
+
+```bash
+# Create a new token
+ckb token create --name "CI Upload" --scopes write
+ckb token create --name "Read-only" --scopes read --repos "myorg/*"
+ckb token create --name "Admin" --scopes admin --expires 30d
+
+# List all tokens
+ckb token list
+ckb token list --show-revoked
+ckb token list --format json
+
+# Revoke a token
+ckb token revoke ckb_key_abc123
+
+# Rotate a token (new secret, same key ID)
+ckb token rotate ckb_key_abc123
+```
+
+**Flags:**
+- `--name` - Human-readable token name (required for create)
+- `--scopes` - Permissions: read, write, admin (required for create)
+- `--repos` - Restrict to repos matching glob patterns (e.g., `myorg/*`)
+- `--expires` - Expiration time (e.g., `30d`, `1h`, `2024-12-31`)
+- `--rate-limit` - Custom rate limit (requests/minute)
+- `--data-dir` - Server data directory (default: `~/.ckb-server`)
+- `--format` - Output format: human, json
+
+**Scopes:**
+| Scope | Permissions |
+|-------|-------------|
+| `read` | GET requests (symbol lookup, search) |
+| `write` | POST requests (upload index, create repo) |
+| `admin` | DELETE requests, token management |
+
+See [[Federation#authentication--api-keys-v74-phase-4]] for configuration details.
 
 ### `ckb symbol`
 
@@ -544,11 +587,11 @@ ckb mcp --verbose
 # Start with auto-reindex on changes (v7.2)
 ckb mcp --watch
 
-# Start for a specific repository (v7.4)
+# Start for a specific repository (v7.3)
 ckb mcp --repo /path/to/repo
 ```
 
-**Repository Selection (v7.4):**
+**Repository Selection (v7.3):**
 
 By default, CKB uses the current directory. For tools like Claude Desktop that don't have a project context, you can specify the repository:
 

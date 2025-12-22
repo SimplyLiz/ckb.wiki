@@ -1573,6 +1573,473 @@ Response:
 }
 ```
 
+### Remote Index Serving (v7.3)
+
+Serve symbol indexes over HTTP for remote federation clients. Enable with `--index-server` flag.
+
+```bash
+# Start with index server enabled
+ckb serve --index-server --index-config config.toml
+```
+
+#### Authentication (v7.4)
+
+When authentication is enabled in the index server config, requests require a Bearer token:
+
+```bash
+# Read operations (GET)
+curl -H "Authorization: Bearer ckb_sk_..." http://localhost:8080/index/repos
+
+# Write operations (POST) - requires write scope
+curl -X POST -H "Authorization: Bearer ckb_sk_..." \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @index.scip \
+  http://localhost:8080/index/repos/myorg/myrepo/upload
+
+# Delete operations - requires admin scope
+curl -X DELETE -H "Authorization: Bearer ckb_sk_..." \
+  http://localhost:8080/index/repos/myorg/myrepo
+```
+
+**Scopes:**
+
+| Scope | Operations |
+|-------|------------|
+| `read` | GET requests (symbol lookup, search, list) |
+| `write` | POST requests (upload index, create repo) |
+| `admin` | DELETE requests, token management |
+
+**Error Responses:**
+
+| Status | Code | Meaning |
+|--------|------|---------|
+| 401 | `missing_token` | No Authorization header |
+| 401 | `invalid_token` | Token not found or malformed |
+| 401 | `expired_token` | Token past expiration |
+| 401 | `revoked_token` | Token was revoked |
+| 403 | `insufficient_scope` | Token lacks required scope |
+| 403 | `repo_not_allowed` | Token restricted to other repos |
+| 429 | `rate_limited` | Too many requests (check Retry-After header) |
+
+**Token Management CLI:**
+
+```bash
+# Create tokens
+ckb token create --name "CI" --scopes write
+ckb token create --name "Read-only" --scopes read --repos "myorg/*"
+
+# List tokens
+ckb token list
+
+# Revoke token
+ckb token revoke ckb_key_abc123
+```
+
+See [[Federation#authentication--api-keys-v74-phase-4]] for full configuration details.
+
+#### `GET /index/repos`
+List all indexed repositories.
+
+```bash
+curl http://localhost:8080/index/repos
+```
+
+Response:
+```json
+{
+  "data": {
+    "repos": [
+      {
+        "id": "company/core-lib",
+        "name": "Core Library",
+        "description": "Shared utilities",
+        "languages": ["go"],
+        "commit": "abc123",
+        "index_version": "1.0",
+        "sync_seq": 42,
+        "indexed_at": 1703001600,
+        "symbol_count": 1500,
+        "file_count": 120
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `GET /index/repos/{repo}/meta`
+Get repository metadata and capabilities.
+
+```bash
+curl http://localhost:8080/index/repos/company%2Fcore-lib/meta
+```
+
+Response:
+```json
+{
+  "data": {
+    "id": "company/core-lib",
+    "name": "Core Library",
+    "commit": "abc123",
+    "index_version": "1.0",
+    "sync_seq": 42,
+    "sync_log_retention_seq_min": 0,
+    "schema_version": 8,
+    "indexed_at": 1703001600,
+    "languages": ["go"],
+    "stats": {
+      "files": 120,
+      "symbols": 1500,
+      "refs": 8500,
+      "call_edges": 3200
+    },
+    "capabilities": {
+      "sync_seq": true,
+      "search": true,
+      "batch_get": true,
+      "compression": [],
+      "redaction": true,
+      "max_page_size": 10000
+    },
+    "privacy": {
+      "paths_exposed": true,
+      "docs_exposed": true,
+      "signatures_exposed": true
+    }
+  },
+  "meta": {
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `GET /index/repos/{repo}/files`
+List files with cursor-based pagination.
+
+**Query Parameters:**
+- `cursor` - Pagination cursor
+- `limit` - Maximum results (default: 1000)
+
+```bash
+curl "http://localhost:8080/index/repos/company%2Fcore-lib/files?limit=100"
+```
+
+Response:
+```json
+{
+  "data": {
+    "files": [
+      {
+        "path": "internal/api/handler.go",
+        "basename": "handler.go",
+        "language": "go",
+        "symbol_count": 25,
+        "hash": "abc123"
+      }
+    ]
+  },
+  "meta": {
+    "sync_seq": 42,
+    "cursor": "eyJlIjoiZmlsZSIsInBrIjoiMTIzIn0.signature",
+    "has_more": true,
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `GET /index/repos/{repo}/symbols`
+List symbols with filtering and cursor-based pagination.
+
+**Query Parameters:**
+- `cursor` - Pagination cursor
+- `limit` - Maximum results (default: 1000)
+- `language` - Filter by language
+- `kind` - Filter by symbol kind (function, method, class, etc.)
+- `file` - Filter by file path
+
+```bash
+curl "http://localhost:8080/index/repos/company%2Fcore-lib/symbols?kind=function&limit=50"
+```
+
+Response:
+```json
+{
+  "data": {
+    "symbols": [
+      {
+        "id": "ckb:company/core-lib:sym:abc123",
+        "name": "HandleRequest",
+        "kind": "function",
+        "file_path": "internal/api/handler.go",
+        "file_basename": "handler.go",
+        "line": 42,
+        "column": 6,
+        "language": "go",
+        "documentation": "HandleRequest processes incoming HTTP requests",
+        "signature": "func HandleRequest(w http.ResponseWriter, r *http.Request)",
+        "container": "api"
+      }
+    ]
+  },
+  "meta": {
+    "sync_seq": 42,
+    "cursor": "eyJlIjoic3ltYm9sIiwicGsiOiI0NTYifQ.signature",
+    "has_more": true,
+    "total": 1500,
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `GET /index/repos/{repo}/symbols/{id}`
+Get a single symbol by ID.
+
+```bash
+curl http://localhost:8080/index/repos/company%2Fcore-lib/symbols/ckb:company%2Fcore-lib:sym:abc123
+```
+
+Response:
+```json
+{
+  "data": {
+    "symbol": {
+      "id": "ckb:company/core-lib:sym:abc123",
+      "name": "HandleRequest",
+      "kind": "function",
+      "file_path": "internal/api/handler.go",
+      "line": 42,
+      "language": "go"
+    }
+  },
+  "meta": {
+    "sync_seq": 42,
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `POST /index/repos/{repo}/symbols:batchGet`
+Batch get multiple symbols by ID.
+
+**Request Body:**
+```json
+{
+  "ids": ["ckb:repo:sym:abc", "ckb:repo:sym:def", "ckb:repo:sym:xyz"]
+}
+```
+
+```bash
+curl -X POST http://localhost:8080/index/repos/company%2Fcore-lib/symbols:batchGet \
+  -H "Content-Type: application/json" \
+  -d '{"ids": ["ckb:repo:sym:abc", "ckb:repo:sym:def"]}'
+```
+
+Response:
+```json
+{
+  "data": {
+    "symbols": [
+      {"id": "ckb:repo:sym:abc", "name": "FunctionA", "kind": "function"},
+      {"id": "ckb:repo:sym:def", "name": "FunctionB", "kind": "function"}
+    ],
+    "not_found": ["ckb:repo:sym:xyz"]
+  },
+  "meta": {
+    "sync_seq": 42,
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `GET /index/repos/{repo}/refs`
+List references (call edges) with filtering and pagination.
+
+**Query Parameters:**
+- `cursor` - Pagination cursor
+- `limit` - Maximum results (default: 1000)
+- `from_file` - Filter by source file
+- `to_symbol_id` - Filter by target symbol ID
+- `language` - Filter by language
+
+```bash
+curl "http://localhost:8080/index/repos/company%2Fcore-lib/refs?to_symbol_id=ckb:repo:sym:abc"
+```
+
+Response:
+```json
+{
+  "data": {
+    "refs": [
+      {
+        "from_file": "internal/api/router.go",
+        "to_symbol_id": "ckb:repo:sym:abc",
+        "line": 58,
+        "col": 12,
+        "kind": "call",
+        "language": "go"
+      }
+    ]
+  },
+  "meta": {
+    "sync_seq": 42,
+    "has_more": false,
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `GET /index/repos/{repo}/callgraph`
+List call graph edges with filtering and pagination.
+
+**Query Parameters:**
+- `cursor` - Pagination cursor
+- `limit` - Maximum results (default: 1000)
+- `caller_id` - Filter by caller symbol ID
+- `callee_id` - Filter by callee symbol ID
+- `caller_file` - Filter by caller file
+- `language` - Filter by language
+
+```bash
+curl "http://localhost:8080/index/repos/company%2Fcore-lib/callgraph?callee_id=ckb:repo:sym:abc"
+```
+
+Response:
+```json
+{
+  "data": {
+    "edges": [
+      {
+        "caller_id": "ckb:repo:sym:xyz",
+        "callee_id": "ckb:repo:sym:abc",
+        "caller_file": "internal/api/router.go",
+        "call_line": 58,
+        "call_col": 12,
+        "language": "go"
+      }
+    ]
+  },
+  "meta": {
+    "sync_seq": 42,
+    "has_more": false,
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `GET /index/repos/{repo}/search/symbols`
+Search symbols by name.
+
+**Query Parameters:**
+- `q` - Search query (required)
+- `limit` - Maximum results (default: 100)
+- `language` - Filter by language
+- `kind` - Filter by symbol kind
+
+```bash
+curl "http://localhost:8080/index/repos/company%2Fcore-lib/search/symbols?q=Handle&kind=function"
+```
+
+Response:
+```json
+{
+  "data": {
+    "symbols": [
+      {
+        "id": "ckb:repo:sym:abc",
+        "name": "HandleRequest",
+        "kind": "function",
+        "file_path": "internal/api/handler.go",
+        "line": 42
+      }
+    ],
+    "truncated": false
+  },
+  "meta": {
+    "sync_seq": 42,
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### `GET /index/repos/{repo}/search/files`
+Search files by path.
+
+**Query Parameters:**
+- `q` - Search query (required)
+- `limit` - Maximum results (default: 100)
+
+```bash
+curl "http://localhost:8080/index/repos/company%2Fcore-lib/search/files?q=handler"
+```
+
+Response:
+```json
+{
+  "data": {
+    "files": [
+      {
+        "path": "internal/api/handler.go",
+        "basename": "handler.go",
+        "language": "go",
+        "symbol_count": 25
+      }
+    ],
+    "truncated": false
+  },
+  "meta": {
+    "sync_seq": 42,
+    "timestamp": 1703001700
+  }
+}
+```
+
+#### Index Server Configuration
+
+Configure via TOML file:
+
+```toml
+[index_server]
+enabled = true
+max_page_size = 10000
+cursor_secret = "your-secret-key"  # Optional, auto-generated if not set
+
+[[repos]]
+id = "company/core-lib"
+name = "Core Library"
+path = "/repos/core-lib"
+description = "Shared utilities"
+
+[[repos]]
+id = "company/api"
+name = "API Service"
+path = "/repos/api"
+
+[repos.privacy]
+expose_paths = true
+expose_docs = false
+expose_signatures = false
+path_prefix_strip = "/home/build/"
+
+[default_privacy]
+expose_paths = true
+expose_docs = true
+expose_signatures = true
+```
+
+#### Privacy Redaction
+
+Per-repo privacy controls:
+- `expose_paths` - Whether to include full file paths (false = basename only)
+- `expose_docs` - Whether to include documentation strings
+- `expose_signatures` - Whether to include function signatures
+- `path_prefix_strip` - Remove this prefix from all paths
+
+#### Cursor Security
+
+Pagination cursors are HMAC-signed to prevent tampering. The server rejects invalid or tampered cursors with a 400 error.
+
 ### Cache Operations
 
 #### `POST /cache/warm`

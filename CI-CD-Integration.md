@@ -107,6 +107,61 @@ CKB needs git history for ownership analysis. Without it, suggested reviewers wi
     fetch-depth: 0  # Required
 ```
 
+## Environment Validation (v7.2)
+
+Before running CKB analysis, validate that your CI environment has the required tooling installed. The `ckb doctor --tier` command checks for language-specific tools and outputs JSON for scripting.
+
+### Validate CI Environment
+
+```yaml
+- name: Validate CKB Environment
+  run: |
+    # Check if required tools are installed for standard tier
+    RESULT=$(ckb doctor --tier=standard --format json)
+
+    # Check for missing tools
+    MISSING=$(echo "$RESULT" | jq '[.languages[] | select(.status == "missing")] | length')
+
+    if [ "$MISSING" -gt 0 ]; then
+      echo "::warning::Missing $MISSING language tools"
+      echo "$RESULT" | jq '.languages[] | select(.status == "missing") | "\(.name): \(.installCmd)"'
+    fi
+```
+
+### Tier-Specific Validation
+
+Different tiers require different tools:
+
+| Tier | Tools Required | Use Case |
+|------|---------------|----------|
+| `fast` | None (tree-sitter built-in) | Quick PR checks |
+| `standard` | SCIP indexers (scip-go, scip-typescript, etc.) | Full code intelligence |
+| `full` | Standard + LSP servers | Maximum accuracy |
+
+```yaml
+- name: Check Standard Tier Readiness
+  run: |
+    # Fail if standard tier tools aren't available
+    ckb doctor --tier=standard --format json | jq -e '.ready == true' || {
+      echo "::error::CI environment missing required tools for standard tier"
+      ckb doctor --tier=standard
+      exit 1
+    }
+```
+
+### Install Missing Tools
+
+```yaml
+- name: Setup Go Indexer
+  run: |
+    # Check if scip-go is needed and missing
+    if ckb doctor --tier=standard --format json | jq -e '.languages[] | select(.name == "go" and .status == "missing")' > /dev/null 2>&1; then
+      go install github.com/sourcegraph/scip-go/cmd/scip-go@latest
+    fi
+```
+
+---
+
 ## PR Analysis Workflow
 
 ```yaml
@@ -186,6 +241,206 @@ jobs:
               body: body
             });
 ```
+
+## Incremental Indexing in CI (v7.3)
+
+For Go projects, CKB supports incremental indexing that only processes changed files. This can dramatically speed up CI pipelines.
+
+### Why Use Incremental Indexing in CI?
+
+| Scenario | Full Index | Incremental |
+|----------|------------|-------------|
+| Large Go project (10k files) | ~60s | ~2-5s |
+| Typical PR (5-10 files changed) | ~60s | ~1-2s |
+| Single file hotfix | ~60s | <1s |
+
+The key insight: PR pipelines typically change a small fraction of files. Incremental indexing is O(changed files), not O(total files).
+
+### Basic Incremental Workflow
+
+```yaml
+- name: Restore CKB Cache
+  uses: actions/cache@v4
+  with:
+    path: .ckb/
+    key: ckb-${{ runner.os }}-${{ hashFiles('go.sum') }}
+    restore-keys: |
+      ckb-${{ runner.os }}-
+
+- name: Index (Incremental)
+  run: |
+    ckb init
+    ckb index  # Incremental by default for Go
+
+    # Show what was updated
+    echo "Index complete"
+```
+
+### When to Use `--force`
+
+Use full reindexing (`--force`) in these scenarios:
+
+```yaml
+# Nightly: Full reindex for maximum accuracy
+- name: Nightly Full Index
+  if: github.event_name == 'schedule'
+  run: ckb index --force
+
+# PR: Incremental for speed
+- name: PR Incremental Index
+  if: github.event_name == 'pull_request'
+  run: ckb index
+```
+
+**Use `--force` when:**
+- Running nightly/scheduled builds (accuracy matters more than speed)
+- After major refactoring (many files changed)
+- When you need accurate "callers" information (who calls this function?)
+- After CKB version upgrades (schema may have changed)
+
+**Use incremental when:**
+- Running on every PR (speed matters)
+- Running on every push (CI cost matters)
+- You only need "callees" information (what does this function call?)
+
+### Accuracy Trade-offs
+
+After incremental indexing:
+
+| Query | Accuracy | Notes |
+|-------|----------|-------|
+| Go to definition | Always accurate | |
+| Find refs FROM changed files | Always accurate | |
+| Find refs TO changed symbols | May be stale | Other files weren't re-scanned |
+| Callees (outgoing calls) | Always accurate | v7.3+ |
+| Callers (incoming calls) | May be stale | Other files weren't re-scanned |
+
+For PR analysis, this is usually fine—you care about what the changed code does, not what calls it.
+
+### Skip-if-Fresh Optimization (v7.2)
+
+CKB automatically skips reindexing when the index is already up-to-date:
+
+```yaml
+- name: Smart Index
+  run: |
+    ckb index
+    # Output: "Index is fresh (matches HEAD abc1234). Skipping."
+```
+
+This is useful when:
+- Running multiple CKB commands in sequence
+- Cache restored an up-to-date index
+- Re-running a failed job
+
+### Caching Strategy
+
+For incremental indexing to work across CI runs, you must cache the `.ckb/` directory:
+
+```yaml
+- name: Restore CKB Cache
+  uses: actions/cache@v4
+  with:
+    path: .ckb/
+    key: ckb-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+    restore-keys: |
+      ckb-${{ runner.os }}-${{ github.ref }}-
+      ckb-${{ runner.os }}-
+
+- name: Index
+  run: |
+    ckb init
+    ckb index
+
+- name: Save CKB Cache
+  uses: actions/cache/save@v4
+  if: always()
+  with:
+    path: .ckb/
+    key: ckb-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+```
+
+**Cache key strategy:**
+- Include `github.sha` for exact match on re-runs
+- Include `github.ref` to separate branch caches
+- Use `restore-keys` to fall back to older caches
+
+### Complete Incremental CI Workflow
+
+```yaml
+# .github/workflows/ckb-incremental.yml
+name: CKB Analysis (Incremental)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+
+      - name: Install Tools
+        run: |
+          npm install -g @tastehub/ckb
+          go install github.com/sourcegraph/scip-go/cmd/scip-go@latest
+
+      - name: Restore Cache
+        uses: actions/cache@v4
+        with:
+          path: .ckb/
+          key: ckb-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            ckb-${{ runner.os }}-${{ github.ref }}-
+            ckb-${{ runner.os }}-
+
+      - name: Index
+        run: |
+          ckb init
+          # Use --force on main branch pushes for accuracy
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            ckb index --force
+          else
+            ckb index
+          fi
+
+      - name: Analyze
+        run: |
+          ckb serve --port 8080 &
+          sleep 2
+          curl -s http://localhost:8080/status | jq .
+
+      - name: Save Cache
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ckb/
+          key: ckb-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+```
+
+### Lock File Behavior
+
+CKB uses a lock file (`.ckb/index.lock`) to prevent concurrent indexing. In CI:
+
+- If a previous step is still indexing, subsequent `ckb index` calls will wait
+- Lock is automatically released on process exit
+- Stale locks (from crashed processes) are detected and removed
+
+This is safe for parallel jobs as long as they don't share the same `.ckb/` directory.
+
+---
 
 ## Scheduled Architecture Refresh
 
@@ -619,14 +874,19 @@ jobs:
 | `CKB_REPO_ROOT` | Repository root path | Current directory |
 | `CKB_LOG_LEVEL` | Log verbosity (debug/info/warn/error) | `info` |
 | `CKB_CONFIG_PATH` | Config file location | `.ckb/config.json` |
+| `CKB_TIER` | Analysis tier: `fast`, `standard`, or `full` | Auto-detected |
 
 ## Tips
 
-1. **Cache the `.ckb/` directory** — Speeds up subsequent runs
-2. **Use `fetch-depth: 0`** — Required for git-blame analysis
+1. **Cache the `.ckb/` directory** — Enables incremental indexing across runs
+2. **Use `fetch-depth: 0`** — Required for git-blame analysis and incremental indexing
 3. **Run refresh on schedule** — Keep data fresh without blocking PRs
 4. **Set appropriate timeouts** — Large repos may need longer timeouts
 5. **Use async for big repos** — Avoid CI timeout issues
+6. **Use incremental indexing for PRs** — O(changed files) instead of O(total files)
+7. **Use `--force` for nightly builds** — Ensures maximum accuracy
+8. **Validate with `ckb doctor --tier`** — Catch missing tools early
+9. **Set `CKB_TIER` environment variable** — Control analysis depth explicitly
 
 ## Example: Block High-Risk PRs
 
@@ -663,8 +923,76 @@ jobs:
       }
 ```
 
+## Upload to Central Index Server (v7.4)
+
+For organizations using a central CKB index server, publish indexes from CI:
+
+```yaml
+# .github/workflows/publish-index.yml
+name: Publish Index to CKB Server
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+
+      - name: Install SCIP indexer
+        run: go install github.com/sourcegraph/scip-go/cmd/scip-go@latest
+
+      - name: Generate SCIP index
+        run: scip-go
+
+      - name: Upload to CKB server
+        env:
+          CKB_TOKEN: ${{ secrets.CKB_TOKEN }}
+        run: |
+          curl -X POST "${{ vars.CKB_SERVER_URL }}/index/repos/${{ github.repository }}/upload" \
+            -H "Authorization: Bearer $CKB_TOKEN" \
+            -H "Content-Type: application/octet-stream" \
+            -H "Content-Encoding: gzip" \
+            -H "X-CKB-Commit: ${{ github.sha }}" \
+            -H "X-CKB-Language: go" \
+            --data-binary @<(gzip -c index.scip)
+```
+
+**With compression (recommended for large indexes):**
+
+```bash
+# gzip (widely available)
+gzip -c index.scip | curl -X POST "$URL/upload" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Encoding: gzip" \
+  --data-binary @-
+
+# zstd (faster, better compression)
+zstd -c index.scip | curl -X POST "$URL/upload" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Encoding: zstd" \
+  --data-binary @-
+```
+
+**Setting up tokens:**
+
+```bash
+# On the server, create a write-scoped token for CI
+ckb token create --name "GitHub CI" --scopes write --repos "myorg/*"
+# Add the returned token as CKB_TOKEN secret in GitHub
+```
+
+See [[Federation#authentication--api-keys-v74-phase-4]] for token configuration.
+
 ## Complete Example Workflows
 
 Full example workflows are available in the repository:
 - `examples/github-actions/pr-analysis.yml` — PR analysis with comments
 - `examples/github-actions/scheduled-refresh.yml` — Daily architecture refresh
+- `examples/github-actions/publish-index.yml` — Publish to central index server
