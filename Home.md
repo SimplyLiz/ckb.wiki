@@ -291,7 +291,7 @@ Identify volatile areas before they become problems:
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
 - [[Daemon Mode]] - Always-on service with scheduler, watcher, and webhooks (v6.2.1)
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (64 tools available)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (71 tools available)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
 - [[Performance]] - Latency targets and benchmarks
@@ -354,7 +354,7 @@ ckb decisions
 ckb mcp
 ```
 
-## MCP Tools (64 Available)
+## MCP Tools (71 Available)
 
 CKB exposes code intelligence through the Model Context Protocol:
 
