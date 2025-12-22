@@ -2404,27 +2404,24 @@ All v7.3 tools are implemented:
 
 ---
 
-## Troubleshooting
+## Caveats & Platform Notes
 
-### Server won't start
-```bash
-# Check if ckb is available
-npx @tastehub/ckb version
+### Global vs Project Configuration
 
-# Test MCP server
-echo '{"jsonrpc":"2.0","id":1,"method":"initialize"}' | npx @tastehub/ckb mcp
-```
+**Project-scoped configs** (e.g., `.mcp.json` in project root) work reliably because the AI tool launches CKB from within your project directory.
 
-### Claude Desktop shows "MCP server disconnected"
+**Global configs** can have issues because MCP servers may start in an undefined directory, not your project root. This affects:
 
-This usually means CKB doesn't know which repository to use. Claude Desktop doesn't have a project context, so you must specify the repo path:
+| Tool | Global Config Issue |
+|------|---------------------|
+| Claude Code | ✅ Works (uses project context) |
+| Cursor | ⚠️ Global config may lose project context |
+| Windsurf | ⚠️ Global-only, may need `CKB_REPO` |
+| VS Code | ⚠️ Global config may lose project context |
+| OpenCode | ⚠️ Global config may lose project context |
+| Claude Desktop | ⚠️ Always global, requires `CKB_REPO` |
 
-```bash
-# Re-run setup and specify your repository
-ckb setup --tool=claude-desktop
-```
-
-Or manually add `CKB_REPO` to your config:
+**Solution:** For any global config, add `CKB_REPO` to the environment:
 
 ```json
 {
@@ -2440,16 +2437,179 @@ Or manually add `CKB_REPO` to your config:
 }
 ```
 
-After updating the config, restart Claude Desktop completely.
+Or use the `--repo` flag:
+```json
+{
+  "args": ["-y", "@tastehub/ckb", "mcp", "--repo", "/path/to/your/repo"]
+}
+```
+
+**Limitation:** With `CKB_REPO`, CKB works with one repository at a time. To switch repos, update the config or use project-scoped configuration.
+
+---
+
+### NVM / asdf / Version Managers
+
+If you use NVM, asdf, or other Node version managers, `npx` may not work correctly because these tools rely on shell initialization that MCP clients don't run.
+
+**Symptoms:**
+- "command not found: npx"
+- Server starts but uses wrong Node version
+- Intermittent failures
+
+**Solution:** Use absolute paths instead of `npx`:
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "/Users/you/.nvm/versions/node/v22.11.0/bin/node",
+      "args": [
+        "/Users/you/.nvm/versions/node/v22.11.0/lib/node_modules/@tastehub/ckb/bin/ckb.js",
+        "mcp"
+      ]
+    }
+  }
+}
+```
+
+Find your paths:
+```bash
+# Find node path
+which node
+
+# Find global package location
+npm root -g
+```
+
+**Alternative:** Install CKB globally with the system Node (not NVM):
+```bash
+/usr/local/bin/npm install -g @tastehub/ckb
+```
+
+---
+
+### Environment Variables Not Passed
+
+MCP clients typically only pass `PATH` to servers. Other environment variables like `$HOME` are NOT automatically available.
+
+**What works:**
+- `PATH` (usually)
+- Variables explicitly listed in `env` config
+
+**What doesn't work:**
+- `$HOME`, `$USER`, custom variables
+- Variable substitution (`${VAR}`) in config files
+- Shell expansion
+
+**If CKB needs specific variables**, add them explicitly:
+```json
+{
+  "env": {
+    "HOME": "/Users/you",
+    "CKB_REPO": "/path/to/repo"
+  }
+}
+```
+
+---
+
+### Cursor-Specific Issues
+
+**Process orphaning:** Cursor doesn't always terminate MCP servers when closing. You may need to manually kill orphaned processes:
+```bash
+pkill -f "ckb mcp"
+```
+
+**Sandbox environment:** When using `npx`, Cursor runs servers in a sandboxed temp directory. Use `CKB_REPO` or project-scoped config.
+
+**Logging disabled:** Cursor breaks MCP logging connections. Debug by writing to a file instead:
+```bash
+ckb mcp 2>/tmp/ckb-debug.log
+```
+
+---
+
+### Windsurf-Specific Notes
+
+**Config location varies:**
+- Official: `~/.codeium/windsurf/mcp_config.json`
+- Legacy: `~/.codeium/mcp_config.json`
+
+CKB's setup command probes both locations and uses whichever exists.
+
+**Global-only:** Windsurf only supports global MCP configuration, not per-project. Consider using `CKB_REPO` if you work with multiple repositories.
+
+---
+
+## Troubleshooting
+
+### Server won't start
+
+```bash
+# Check if ckb is available
+npx @tastehub/ckb version
+
+# Test MCP server manually
+echo '{"jsonrpc":"2.0","id":1,"method":"initialize"}' | npx @tastehub/ckb mcp
+
+# If using NVM, check with absolute path
+/path/to/node /path/to/ckb mcp --help
+```
+
+### "MCP server disconnected" or "Connection closed"
+
+**Common causes:**
+
+1. **Wrong working directory** — CKB can't find `.ckb/` database
+   ```bash
+   # Fix: Add CKB_REPO to config
+   "env": { "CKB_REPO": "/path/to/your/repo" }
+   ```
+
+2. **npx not found** (NVM/asdf users)
+   ```bash
+   # Fix: Use absolute paths instead of npx
+   ```
+
+3. **Non-JSON output to stdout** — Check for rogue print statements
+   ```bash
+   # Test: Should output only JSON
+   echo '{}' | ckb mcp 2>/dev/null
+   ```
 
 ### No tools available
+
 ```bash
+# Check CKB is initialized
 ls -la .ckb/
-ckb init   # or: npx @tastehub/ckb init
+
+# Initialize if missing
+ckb init
+
+# Check status
+ckb status
 ```
 
 ### Stale results
+
 ```bash
-ckb index   # regenerate SCIP index
-ckb doctor  # check for issues
+# Regenerate SCIP index
+ckb index
+
+# Check for issues
+ckb doctor
+
+# Force refresh architecture
+ckb refresh --force
+```
+
+### Debug MCP communication
+
+```bash
+# macOS: Watch MCP logs (Claude Desktop)
+tail -f ~/Library/Logs/Claude/mcp*.log
+
+# Write debug output to file
+CKB_REPO=/path/to/repo ckb mcp 2>/tmp/ckb-mcp.log
 ```
