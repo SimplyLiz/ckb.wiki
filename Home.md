@@ -207,7 +207,7 @@ Go beyond *what* code does to understand *why* it exists:
 ### Zero-Friction UX (v7.0)
 Get started in seconds without building from source:
 - **npm distribution** - `npm install -g @tastehub/ckb` or `npx @tastehub/ckb`
-- **58 MCP tools** - Full code intelligence via Model Context Protocol
+- **74 MCP tools** - Full code intelligence via Model Context Protocol
 
 ### Zero-Friction Operation (v7.1)
 Code intelligence without requiring a SCIP index upfront:
@@ -291,7 +291,7 @@ Identify volatile areas before they become problems:
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
 - [[Daemon Mode]] - Always-on service with scheduler, watcher, and webhooks (v6.2.1)
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (71 tools available)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (74 tools available)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
 - [[Performance]] - Latency targets and benchmarks
