@@ -748,7 +748,7 @@ ckb federation remove platform old-api
 ckb federation delete platform --force
 ```
 
-**Remote Federation (v7.4):**
+**Remote Federation (v7.3):**
 
 ```bash
 # Add a remote CKB index server
@@ -785,13 +785,13 @@ ckb federation disable-remote <federation> <name>
 - `search-ownership` - Search ownership across federation
 - `hotspots` - Get hotspots across federation
 - `search-decisions` - Search decisions across federation
-- `add-remote` - Add a remote CKB index server (v7.4)
-- `remove-remote` - Remove a remote server (v7.4)
-- `list-remote` - List remote servers (v7.4)
-- `sync-remote` - Sync metadata from remote server(s) (v7.4)
-- `status-remote` - Check remote server status (v7.4)
-- `enable-remote` - Enable a remote server (v7.4)
-- `disable-remote` - Disable a remote server (v7.4)
+- `add-remote` - Add a remote CKB index server (v7.3)
+- `remove-remote` - Remove a remote server (v7.3)
+- `list-remote` - List remote servers (v7.3)
+- `sync-remote` - Sync metadata from remote server(s) (v7.3)
+- `status-remote` - Check remote server status (v7.3)
+- `enable-remote` - Enable a remote server (v7.3)
+- `disable-remote` - Disable a remote server (v7.3)
 
 ### `ckb daemon`
 

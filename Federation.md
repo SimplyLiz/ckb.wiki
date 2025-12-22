@@ -972,9 +972,9 @@ v7.3 adds scoped API key authentication for the index server. See [[Authenticati
 
 ---
 
-## Remote Federation (v7.4 Phase 5)
+## Remote Federation (v7.3 Phase 5)
 
-v7.4 adds remote federation client support — the ability to connect to remote CKB index servers and query them alongside local repositories. This transforms federation from local-only aggregation to a distributed code intelligence network.
+v7.3 adds remote federation client support — the ability to connect to remote CKB index servers and query them alongside local repositories. This transforms federation from local-only aggregation to a distributed code intelligence network.
 
 ### Overview
 

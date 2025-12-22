@@ -376,16 +376,16 @@ Tools are classified by performance budget.
 | `checkDocStaleness` | Heavy | Check for stale symbol references | v7.3 ✓ |
 | `getDocCoverage` | Heavy | Documentation coverage statistics | v7.3 ✓ |
 
-### Remote Federation (v7.4)
+### Remote Federation (v7.3)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `federationAddRemote` | Cheap | Add a remote CKB index server | v7.4 ✓ |
-| `federationRemoveRemote` | Cheap | Remove a remote server | v7.4 ✓ |
-| `federationListRemote` | Cheap | List remote servers in a federation | v7.4 ✓ |
-| `federationSyncRemote` | Heavy | Sync metadata from remote servers | v7.4 ✓ |
-| `federationStatusRemote` | Cheap | Get status of a remote server | v7.4 ✓ |
-| `federationSearchSymbolsHybrid` | Heavy | Search symbols across local + remote | v7.4 ✓ |
-| `federationListAllRepos` | Cheap | List repos from local and remote sources | v7.4 ✓ |
+| `federationAddRemote` | Cheap | Add a remote CKB index server | v7.3 ✓ |
+| `federationRemoveRemote` | Cheap | Remove a remote server | v7.3 ✓ |
+| `federationListRemote` | Cheap | List remote servers in a federation | v7.3 ✓ |
+| `federationSyncRemote` | Heavy | Sync metadata from remote servers | v7.3 ✓ |
+| `federationStatusRemote` | Cheap | Get status of a remote server | v7.3 ✓ |
+| `federationSearchSymbolsHybrid` | Heavy | Search symbols across local + remote | v7.3 ✓ |
+| `federationListAllRepos` | Cheap | List repos from local and remote sources | v7.3 ✓ |
 
 ---
 
@@ -751,12 +751,12 @@ indexDocs() → checkDocStaleness({ all: true }) → getDocsForSymbol() → getD
 searchSymbols() → getDocsForSymbol() → [rename symbol] → checkDocStaleness()
 ```
 
-### Remote Federation Setup (v7.4)
+### Remote Federation Setup (v7.3)
 ```
 federationAddRemote() → federationSyncRemote() → federationStatusRemote() → federationSearchSymbolsHybrid()
 ```
 
-### Cross-Organization Search (v7.4)
+### Cross-Organization Search (v7.3)
 ```
 federationListRemote() → federationSearchSymbolsHybrid({ servers: [...] }) → federationListAllRepos()
 ```
@@ -2296,7 +2296,7 @@ Exit codes:
 
 ---
 
-## v7.4 Remote Federation Tools
+## v7.3 Remote Federation Tools
 
 Remote federation enables querying remote CKB index servers alongside local repositories. This transforms federation from local-only aggregation to a distributed code intelligence network.
 
@@ -2681,8 +2681,8 @@ All v7.3 tools are implemented:
 - CI enforcement - `--fail-under` flag for documentation coverage thresholds
 - known_symbols directive - Allow single-segment symbol detection
 
-### v7.4 ✓ (Complete - Remote Federation)
-All v7.4 tools are implemented:
+### v7.3 ✓ (Complete - Remote Federation)
+All v7.3 tools are implemented:
 
 **Server Management:** `federationAddRemote`, `federationRemoveRemote`, `federationListRemote`
 
