@@ -20,6 +20,7 @@
   - [Organization](#ckb-ownership): ownership, decisions, federation
   - [Daemon & Scheduling](#ckb-daemon): daemon, webhooks
   - [Analysis](#ckb-contracts): contracts, telemetry, dead-code, explain, coupling, export, audit
+  - [Documentation](#ckb-docs): docs
   - [Advanced](#ckb-modules): modules, justify, callgraph, entrypoints, trace, hotspots, diff-summary, pr-summary, jobs, concepts, recent, complexity
 - [Working with Responses](#working-with-responses)
 - [CI/CD Integration](#cicd-integration)
@@ -1257,6 +1258,60 @@ ckb complexity path/to/file.go
 ckb complexity --functions path/to/file.go
 ```
 
+### `ckb docs`
+
+Manage documentation-symbol linking. See [[Doc-Symbol Linking]] for full documentation.
+
+```bash
+# Index documentation for symbol references
+ckb docs index
+
+# Force re-index all docs
+ckb docs index --force
+
+# Find docs that reference a symbol
+ckb docs symbol Engine.Start
+
+# List symbols referenced in a document
+ckb docs file README.md
+
+# Check for stale references in a document
+ckb docs stale README.md
+
+# Check all docs for stale references
+ckb docs stale --all
+
+# Get documentation coverage statistics
+ckb docs coverage
+
+# Fail CI if coverage below threshold
+ckb docs coverage --fail-under=80
+
+# Find docs linked to a module
+ckb docs module internal/api
+```
+
+**Subcommands:**
+- `index` - Scan and index documentation for symbol references
+- `symbol <name>` - Find docs referencing a symbol
+- `file <path>` - Show symbols in a document
+- `stale [path]` - Check for stale references (`--all` for all docs)
+- `coverage` - Documentation coverage statistics
+- `module <id>` - Find docs linked to a module via directive
+
+**Flags for `coverage`:**
+| Flag | Description |
+|------|-------------|
+| `--fail-under` | Exit code 1 if coverage below threshold (0-100) |
+| `--exported-only` | Only count exported/public symbols |
+| `--top` | Number of top undocumented symbols to show (default: 10) |
+
+**Detection Methods:**
+- Backtick references: `UserService.Authenticate`
+- Directive references: `<!-- ckb:symbol full.symbol.path -->`
+- Module linking: `<!-- ckb:module internal/auth -->`
+- Fence scanning: Extracts symbols from fenced code blocks (8 languages)
+
 ## Working with Responses
 
 ### Response Structure
@@ -1384,4 +1439,4 @@ Fix any issues before they impact queries.
 - [[API Reference]] - Detailed API documentation
 - [[Configuration]] - All configuration options, telemetry setup, MODULES.toml format, and ADR workflow
 - [[Architecture]] - How CKB works internally
-- [[MCP Integration]] - AI assistant integration with 58 MCP tools
+- [[MCP Integration]] - AI assistant integration with 64 MCP tools

@@ -480,6 +480,119 @@ When CKB detects a risky change, you can generate a checklist for the PR:
 
 ---
 
+## Documentation Coverage CI (v7.3)
+
+CKB can enforce documentation coverage thresholds and detect stale symbol references in CI.
+
+### Why This Matters
+
+Documentation that references deleted or renamed symbols becomes misleading. A function signature change can leave docs describing behavior that no longer exists.
+
+### Coverage Enforcement
+
+Fail the build if documentation coverage drops below a threshold:
+
+```yaml
+- name: Check Doc Coverage
+  run: |
+    # Initialize and index docs
+    ckb init
+    ckb docs index
+
+    # Fail if coverage below 80%
+    ckb docs coverage --fail-under=80
+```
+
+Exit codes:
+- `0`: Coverage meets or exceeds threshold
+- `1`: Coverage below threshold
+
+### Staleness Detection
+
+Check for broken symbol references:
+
+```yaml
+- name: Check Stale Docs
+  run: |
+    ckb docs index
+    STALE=$(ckb docs stale --all --format json | jq '.totalStale')
+
+    if [ "$STALE" -gt 0 ]; then
+      echo "::warning::Found $STALE stale symbol references in documentation"
+      ckb docs stale --all
+    fi
+```
+
+### Before Renaming Symbols
+
+Find what docs will break before you rename:
+
+```yaml
+- name: Check Docs Impact
+  run: |
+    SYMBOL="UserService.Authenticate"
+
+    # Find docs referencing this symbol
+    DOCS=$(ckb docs symbol "$SYMBOL" --format json | jq '.docs | length')
+
+    if [ "$DOCS" -gt 0 ]; then
+      echo "::warning::$DOCS docs reference $SYMBOL - update after rename"
+      ckb docs symbol "$SYMBOL"
+    fi
+```
+
+### Complete Doc CI Workflow
+
+```yaml
+# .github/workflows/doc-check.yml
+name: Documentation Quality
+
+on:
+  pull_request:
+    paths:
+      - '**/*.md'
+      - '**/*.go'
+      - '**/*.ts'
+
+jobs:
+  check-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install CKB
+        run: npm install -g @tastehub/ckb
+
+      - name: Initialize
+        run: |
+          ckb init
+          ckb index
+          ckb docs index
+
+      - name: Check Coverage
+        run: ckb docs coverage --fail-under=70
+
+      - name: Check Staleness
+        run: |
+          RESULT=$(ckb docs stale --all --format json)
+          STALE=$(echo "$RESULT" | jq '.totalStale')
+
+          if [ "$STALE" -gt 0 ]; then
+            echo "## Stale Documentation References" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "$RESULT" | jq -r '.reports[] | .stale[] | "- \(.docPath):\(.line): \(.rawText) (\(.reason))"' >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+```
+
+---
+
 ## What This Is (and Isn't)
 
 **This is:** A way to get structured JSON about PR changes that you can parse and post as comments. It combines git diff data with CKB's hotspot/ownership/contract analysis to surface risk before merge.

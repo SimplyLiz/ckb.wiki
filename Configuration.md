@@ -657,6 +657,65 @@ service:
 
 ---
 
+### docs (v7.3)
+
+Configure documentation indexing for doc-symbol linking. See [[Doc-Symbol Linking]] for full documentation.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `paths` | []string | ["docs", "README.md", ...] | Directories and files to scan |
+| `include` | []string | ["*.md"] | Glob patterns to include |
+| `exclude` | []string | ["node_modules", ...] | Glob patterns to exclude |
+
+**Default paths scanned:**
+- `docs/`
+- `README.md`
+- `ARCHITECTURE.md`
+- `DESIGN.md`
+- `CONTRIBUTING.md`
+
+**Default exclude patterns:**
+- `node_modules`
+- `vendor`
+- `.git`
+- `dist`
+- `build`
+
+```json
+{
+  "docs": {
+    "paths": ["docs", "README.md", "ARCHITECTURE.md", "DESIGN.md", "CONTRIBUTING.md"],
+    "include": ["*.md", "*.markdown"],
+    "exclude": ["node_modules", "vendor", ".git"]
+  }
+}
+```
+
+**Example: Custom documentation structure**
+
+```json
+{
+  "docs": {
+    "paths": ["documentation", "wiki", "*.md"],
+    "include": ["*.md"],
+    "exclude": ["node_modules", "vendor", ".git", "examples"]
+  }
+}
+```
+
+**Example: Only check specific docs**
+
+```json
+{
+  "docs": {
+    "paths": ["docs/api", "README.md"],
+    "include": ["*.md"]
+  }
+}
+```
+
+---
+
 ## CLI Command Flags
 
 Each CLI command has specific flags. Use `--help` to see all options:
