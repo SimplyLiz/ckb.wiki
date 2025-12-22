@@ -158,6 +158,68 @@ daily at 02:00  # Daily at 2 AM
 | `federation_sync` | Sync federation members |
 | `cleanup` | Clean old cache/logs |
 | `health_check` | Check system health |
+| `compaction` | Database compaction and snapshot cleanup (v7.3) |
+
+### Compaction Scheduler (v7.3)
+
+The compaction scheduler automatically maintains database health by:
+- **Snapshot cleanup** - Delete old snapshot files (keeps last N)
+- **Journal pruning** - Remove old change journal entries
+- **FTS optimization** - VACUUM FTS5 tables for better performance
+
+**Configuration:**
+
+```json
+{
+  "daemon": {
+    "compaction": {
+      "enabled": true,
+      "keepSnapshots": 5,
+      "keepDays": 30,
+      "compactJournalAfterDays": 7,
+      "schedule": "0 3 * * *",
+      "vacuumFTS": true,
+      "dryRun": false
+    }
+  }
+}
+```
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `enabled` | true | Enable compaction |
+| `keepSnapshots` | 5 | Keep last N snapshots |
+| `keepDays` | 30 | Delete snapshots older than N days |
+| `compactJournalAfterDays` | 7 | Prune journal entries older than N days |
+| `schedule` | `0 3 * * *` | Cron schedule (default: 3 AM daily) |
+| `vacuumFTS` | true | VACUUM FTS5 tables during compaction |
+| `dryRun` | false | Preview what would be deleted without deleting |
+
+**Manual compaction:**
+
+```bash
+# Run compaction immediately (dry run)
+ckb daemon compact --dry-run
+
+# Run compaction
+ckb daemon compact
+```
+
+**Compaction result:**
+
+```json
+{
+  "startedAt": "2024-12-22T03:00:00Z",
+  "completedAt": "2024-12-22T03:00:45Z",
+  "durationMs": 45000,
+  "snapshotsDeleted": 3,
+  "journalEntriesPurged": 1250,
+  "bytesReclaimed": 52428800,
+  "ftsVacuumed": true,
+  "dryRun": false,
+  "deletedSnapshots": ["snapshot_old1.db", "snapshot_old2.db", "snapshot_old3.db"]
+}
+```
 
 ### CLI Commands
 

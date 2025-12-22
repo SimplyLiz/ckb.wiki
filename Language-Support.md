@@ -53,6 +53,113 @@ Run `ckb index` to auto-detect your language and run the appropriate indexer.
 
 ---
 
+## Language Quality Tiers (v7.3)
+
+CKB classifies languages into **quality tiers** based on indexer maturity, known issues, and accuracy metrics. This helps you understand what to expect from each language.
+
+### Tier Overview
+
+| Tier | Guarantee | Languages |
+|------|-----------|-----------|
+| **Tier 1** (Full) | Full support, all features, stable | Go |
+| **Tier 2** (Standard) | Full support, known edge cases | TypeScript, JavaScript, Python |
+| **Tier 3** (Basic) | Basic support, callgraph may be incomplete | Rust, Java, Kotlin, C++, Ruby, Dart |
+| **Tier 4** (Experimental) | Experimental, use with caution | C#, PHP |
+
+### Known Issues by Language
+
+**Go (Tier 1)**
+- No known issues
+- Full support with scip-go
+
+**TypeScript/JavaScript (Tier 2)**
+- Monorepo with multiple tsconfig may need `--infer-tsconfig`
+- Path aliases require tsconfig.json
+- Dynamic imports may not be tracked
+- CommonJS `require()` patterns may have incomplete resolution
+
+**Python (Tier 2)**
+- Virtual environments must be activated or detected
+- Dynamic imports (`importlib`) not tracked
+- Type stubs may not be fully resolved
+
+**Rust (Tier 3)**
+- Macro expansions may have incomplete references
+- Proc macros may not be fully analyzed
+
+**Java/Kotlin (Tier 3)**
+- Gradle projects may need build task first
+- Annotation processors may have incomplete resolution
+- Kotlin extension functions may have incomplete resolution
+
+**C++ (Tier 3)**
+- Requires `compile_commands.json`
+- Templates may have incomplete resolution
+- Macros can affect accuracy
+
+**Ruby (Tier 3)**
+- Sorbet types improve accuracy
+- Metaprogramming may not be tracked
+
+**Dart (Tier 3)**
+- Flutter projects need `flutter pub get` first
+
+**C# (Tier 4)**
+- Requires .NET 8+ SDK
+- Source generators may have incomplete resolution
+
+**PHP (Tier 4)**
+- Requires PHP 8.2+
+- Dynamic calls may not be tracked
+
+### Quality Assessment API
+
+Use the `/meta/languages` endpoint to get quality metrics for your project:
+
+```bash
+curl http://localhost:8080/meta/languages
+```
+
+Response includes:
+- **tier**: 1-4 rating based on language maturity
+- **quality**: `ok`, `degraded`, `partial`, or `unknown`
+- **refAccuracy**: Estimated reference accuracy (0-1)
+- **callGraphQuality**: Call graph completeness
+- **knownIssues**: Language-specific issues to watch for
+- **recommendations**: Suggestions to improve quality
+
+### Python Environment Detection
+
+CKB detects Python virtual environments to provide better recommendations:
+
+```bash
+curl http://localhost:8080/meta/python-env
+```
+
+If no venv is active, CKB will recommend activating one before indexing:
+```
+source .venv/bin/activate && ckb index
+```
+
+### TypeScript Monorepo Detection
+
+CKB detects TypeScript monorepo configurations:
+
+```bash
+curl http://localhost:8080/meta/typescript-monorepo
+```
+
+Detects:
+- pnpm workspaces (`pnpm-workspace.yaml`)
+- Yarn/npm workspaces (`package.json` with `workspaces`)
+- Lerna (`lerna.json`)
+- Nx (`nx.json`)
+- Per-package tsconfig status
+
+For monorepos, CKB recommends using `scip-typescript --infer-tsconfig`.
+
+---
+
 ### Fast Tier (LSP/tree-sitter only)
 
 Real-time analysis via language server or tree-sitter. Good for navigation, but slower and less complete for large queries.

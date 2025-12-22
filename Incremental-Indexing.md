@@ -2,11 +2,13 @@
 
 Incremental indexing makes SCIP index updates O(changed files) instead of O(entire repo). After editing a file, the index updates in seconds instead of requiring a full reindex.
 
-> **Availability:** Go projects only (v7.4+). Other languages fall back to full reindexing.
+> **Availability:** Go projects only (v7.3+). Other languages fall back to full reindexing.
 >
-> **v1.1 (v7.4):** Adds incremental callgraph maintenance—outgoing calls from changed files are always accurate.
+> **v1.1 (v7.3):** Adds incremental callgraph maintenance—outgoing calls from changed files are always accurate.
 >
-> **v2.0 (v7.4):** Adds transitive invalidation—files depending on changed files can be automatically queued for rescanning.
+> **v2.0 (v7.3):** Adds transitive invalidation—files depending on changed files can be automatically queued for rescanning.
+>
+> **v4.0 (v7.3):** Adds CI-generated delta artifacts for O(delta) server-side ingestion.
 
 ## Why Incremental Indexing?
 
@@ -325,6 +327,176 @@ ckb index --force
 ```
 
 Or increase budgets in configuration to process more files per run.
+
+## Delta Artifacts (v4)
+
+Delta artifacts enable O(delta) server-side ingestion by pre-computing the diff in CI. Instead of the server comparing databases, CI generates a manifest of exactly what changed.
+
+### Why Delta Artifacts?
+
+Traditional incremental indexing computes diffs by comparing the staging DB to the current DB—O(N) over all symbols/refs/calls. For repos with 500k+ symbols, this becomes a bottleneck.
+
+Delta artifacts solve this by having CI emit the diff alongside the index:
+
+```
+┌──────────┐     ┌──────────────┐     ┌─────────────┐
+│ CI Build │ ──► │ ckb diff     │ ──► │ delta.json  │
+│ (scip)   │     │ (compare DBs)│     │ (manifest)  │
+└──────────┘     └──────────────┘     └─────────────┘
+                                             │
+                                             ▼
+┌──────────────┐     ┌─────────────────┐     ┌──────────────┐
+│ CKB Server   │ ◄── │ POST /delta     │ ◄── │ CI Upload    │
+│ (apply delta)│     │ /ingest         │     │ (artifact)   │
+└──────────────┘     └─────────────────┘     └──────────────┘
+```
+
+### Generating Delta Artifacts
+
+Use `ckb diff` to generate a delta manifest:
+
+```bash
+# Compare two snapshot databases
+ckb diff \
+  --base /path/to/old-snapshot.db \
+  --new /path/to/new-snapshot.db \
+  --output delta.json
+
+# Output: delta.json with changes
+```
+
+### Delta JSON Schema
+
+```json
+{
+  "delta_schema_version": 1,
+  "base_snapshot_id": "sha256:abc123...",
+  "new_snapshot_id": "sha256:def456...",
+  "commit": "def456789",
+  "timestamp": 1703260800,
+  "deltas": {
+    "symbols": {
+      "added": ["scip-go...NewFunc()."],
+      "modified": ["scip-go...ChangedFunc()."],
+      "deleted": ["scip-go...RemovedFunc()."]
+    },
+    "refs": {
+      "added": [{"pk": "f_abc:42:12:scip-go...Foo().", "data": {...}}],
+      "deleted": ["f_abc:50:5:scip-go...Old()."]
+    },
+    "callgraph": { "added": [...], "deleted": [...] },
+    "files": { "added": [...], "modified": [...], "deleted": [...] }
+  },
+  "stats": { "total_added": 45, "total_modified": 12, "total_deleted": 8 }
+}
+```
+
+### Ingesting Delta Artifacts
+
+Upload delta artifacts to CKB server via the API:
+
+```bash
+# Validate delta without applying
+curl -X POST http://localhost:8080/delta/validate \
+  -H "Content-Type: application/json" \
+  -d @delta.json
+
+# Ingest delta artifact
+curl -X POST http://localhost:8080/delta/ingest \
+  -H "Content-Type: application/json" \
+  -d @delta.json
+```
+
+### Server Validation
+
+Before applying a delta, the server validates:
+
+1. **Schema version** - `delta_schema_version` must be supported
+2. **Base snapshot** - `base_snapshot_id` must match current active snapshot
+3. **Counts** - Entity counts must match stats
+4. **Hashes** - Spot-check hashes for modified entities
+5. **Integrity** - Foreign key relationships must be valid
+
+If validation fails, the server rejects the delta and requires a full snapshot.
+
+### Configuration
+
+```json
+{
+  "ingestion": {
+    "deltaArtifacts": true,
+    "deltaValidation": "strict",
+    "fallbackToStagingDiff": true
+  }
+}
+```
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `deltaArtifacts` | true | Enable delta artifact ingestion |
+| `deltaValidation` | `strict` | Validation mode: `strict` or `permissive` |
+| `fallbackToStagingDiff` | true | Fall back to staging diff if delta fails |
+
+### CI Integration Example (GitHub Actions)
+
+```yaml
+name: Index and Upload Delta
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download previous snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: ckb-snapshot
+          path: .ckb/
+        continue-on-error: true
+
+      - name: Run SCIP indexer
+        run: ckb index
+
+      - name: Generate delta
+        run: |
+          if [ -f .ckb/previous.db ]; then
+            ckb diff --base .ckb/previous.db --new .ckb/ckb.db --output delta.json
+          fi
+
+      - name: Upload delta to CKB server
+        if: hashFiles('delta.json') != ''
+        run: |
+          curl -X POST ${{ secrets.CKB_SERVER_URL }}/delta/ingest \
+            -H "Authorization: Bearer ${{ secrets.CKB_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d @delta.json
+
+      - name: Save snapshot for next run
+        run: cp .ckb/ckb.db .ckb/previous.db
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ckb-snapshot
+          path: .ckb/previous.db
+          retention-days: 7
+```
+
+### Performance Impact
+
+| Repo Size | Traditional Diff | Delta Artifact |
+|-----------|------------------|----------------|
+| 10k symbols | 50ms | 5ms |
+| 100k symbols | 500ms | 10ms |
+| 500k symbols | 5s | 20ms |
+
+Delta artifacts shift the diff computation to CI (where it runs once) instead of the server (where it would run on every request).
 
 ## Related
 

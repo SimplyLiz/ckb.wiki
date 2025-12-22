@@ -42,6 +42,52 @@ Response:
 }
 ```
 
+#### `GET /health/detailed` (v7.3)
+Detailed health status with per-repository metrics, storage info, and memory usage.
+
+```bash
+curl http://localhost:8080/health/detailed
+```
+
+Response:
+```json
+{
+  "status": "healthy",
+  "timestamp": "2024-12-22T12:00:00Z",
+  "version": "7.3.0",
+  "uptime": "2h15m30s",
+  "repos": {
+    "my-project": {
+      "status": "healthy",
+      "symbolCount": 4520,
+      "refCount": 18500,
+      "lastIndexed": "2024-12-22T10:00:00Z",
+      "indexAgeMinutes": 120
+    }
+  },
+  "storage": {
+    "databaseSize": 52428800,
+    "snapshotCount": 3,
+    "oldestSnapshot": "2024-12-20T12:00:00Z"
+  },
+  "journal": {
+    "entryCount": 1250,
+    "oldestEntry": "2024-12-21T08:00:00Z",
+    "pendingCompaction": false
+  },
+  "memory": {
+    "allocBytes": 104857600,
+    "heapInUse": 83886080,
+    "goroutines": 24
+  },
+  "backends": {
+    "scip": {"available": true, "latencyMs": 5},
+    "lsp": {"available": true, "latencyMs": 12},
+    "git": {"available": true, "latencyMs": 2}
+  }
+}
+```
+
 #### `GET /ready`
 Readiness check that verifies backend availability.
 
@@ -230,6 +276,229 @@ Response:
   "fileCount": 156,
   "locked": false,
   "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+### Delta Ingestion (v7.3)
+
+Delta artifacts enable O(delta) server-side ingestion. See [[Incremental-Indexing]] for details.
+
+#### `GET /delta`
+Get delta ingestion status and info.
+
+```bash
+curl http://localhost:8080/delta
+```
+
+Response:
+```json
+{
+  "enabled": true,
+  "schemaVersion": 1,
+  "activeSnapshotId": "sha256:abc123...",
+  "lastDeltaIngested": "2024-12-22T10:00:00Z",
+  "pendingDeltas": 0,
+  "timestamp": "2024-12-22T12:00:00Z"
+}
+```
+
+#### `POST /delta/validate`
+Validate a delta artifact without applying it.
+
+**Request Body:** Delta JSON (see [[Incremental-Indexing#Delta JSON Schema]])
+
+```bash
+curl -X POST http://localhost:8080/delta/validate \
+  -H "Content-Type: application/json" \
+  -d @delta.json
+```
+
+Response (valid):
+```json
+{
+  "valid": true,
+  "schemaVersion": 1,
+  "baseSnapshotMatch": true,
+  "stats": {
+    "symbolsAdded": 15,
+    "symbolsModified": 8,
+    "symbolsDeleted": 3,
+    "refsAdded": 42,
+    "refsDeleted": 12
+  },
+  "timestamp": "2024-12-22T12:00:00Z"
+}
+```
+
+Response (invalid):
+```json
+{
+  "valid": false,
+  "errors": [
+    "base_snapshot_id mismatch: expected sha256:abc123, got sha256:def456",
+    "stats count mismatch: claimed 15 added, found 14"
+  ],
+  "timestamp": "2024-12-22T12:00:00Z"
+}
+```
+
+#### `POST /delta/ingest`
+Ingest a delta artifact to incrementally update the index.
+
+**Request Body:** Delta JSON (see [[Incremental-Indexing#Delta JSON Schema]])
+
+```bash
+curl -X POST http://localhost:8080/delta/ingest \
+  -H "Content-Type: application/json" \
+  -d @delta.json
+```
+
+Response:
+```json
+{
+  "status": "success",
+  "applied": {
+    "symbolsAdded": 15,
+    "symbolsModified": 8,
+    "symbolsDeleted": 3,
+    "refsAdded": 42,
+    "refsDeleted": 12,
+    "callEdgesAdded": 27,
+    "callEdgesDeleted": 5
+  },
+  "newSnapshotId": "sha256:def456...",
+  "duration": "45ms",
+  "timestamp": "2024-12-22T12:00:00Z"
+}
+```
+
+### Prometheus Metrics (v7.3)
+
+#### `GET /metrics`
+Prometheus-format metrics for monitoring and alerting.
+
+```bash
+curl http://localhost:8080/metrics
+```
+
+Response:
+```
+# HELP ckb_ingestion_total Total ingestion operations
+# TYPE ckb_ingestion_total counter
+ckb_ingestion_total{repo="my-project",type="delta"} 42
+ckb_ingestion_total{repo="my-project",type="full"} 3
+
+# HELP ckb_ingestion_duration_seconds Ingestion duration histogram
+# TYPE ckb_ingestion_duration_seconds histogram
+ckb_ingestion_duration_seconds_bucket{repo="my-project",type="delta",le="0.1"} 38
+ckb_ingestion_duration_seconds_bucket{repo="my-project",type="delta",le="1"} 42
+ckb_ingestion_duration_seconds_sum{repo="my-project",type="delta"} 2.5
+ckb_ingestion_duration_seconds_count{repo="my-project",type="delta"} 42
+
+# HELP ckb_search_total Total search operations
+# TYPE ckb_search_total counter
+ckb_search_total{repo="my-project",type="fts5"} 1250
+
+# HELP ckb_storage_bytes Storage usage in bytes
+# TYPE ckb_storage_bytes gauge
+ckb_storage_bytes{repo="my-project",type="database"} 52428800
+ckb_storage_bytes{repo="my-project",type="snapshots"} 157286400
+
+# HELP ckb_symbols_total Total symbol count
+# TYPE ckb_symbols_total gauge
+ckb_symbols_total{repo="my-project"} 4520
+
+# HELP ckb_goroutines Current goroutine count
+# TYPE ckb_goroutines gauge
+ckb_goroutines 24
+
+# HELP ckb_memory_alloc_bytes Memory allocated in bytes
+# TYPE ckb_memory_alloc_bytes gauge
+ckb_memory_alloc_bytes 104857600
+
+# HELP ckb_uptime_seconds Server uptime in seconds
+# TYPE ckb_uptime_seconds counter
+ckb_uptime_seconds 8130
+```
+
+### Language Quality (v7.3)
+
+Quality assessment endpoints for language support tiers.
+
+#### `GET /meta/languages`
+Get language quality dashboard with tier information and metrics.
+
+```bash
+curl http://localhost:8080/meta/languages
+```
+
+Response:
+```json
+{
+  "timestamp": "2024-12-22T12:00:00Z",
+  "primaryLanguage": "go",
+  "overallQuality": "ok",
+  "totalSymbols": 4520,
+  "totalRefs": 18500,
+  "totalCallEdges": 2800,
+  "summary": "All languages indexed with good quality",
+  "languages": {
+    "go": {
+      "displayName": "Go",
+      "tier": 1,
+      "tierName": "Tier 1 (Full)",
+      "quality": "ok",
+      "symbolCount": 4520,
+      "refCount": 18500,
+      "callEdgeCount": 2800,
+      "fileCount": 156,
+      "refAccuracy": 0.98,
+      "callGraphQuality": "ok",
+      "knownIssues": [],
+      "recommendations": []
+    }
+  }
+}
+```
+
+#### `GET /meta/python-env`
+Detect Python virtual environment status and provide recommendations.
+
+```bash
+curl http://localhost:8080/meta/python-env
+```
+
+Response:
+```json
+{
+  "timestamp": "2024-12-22T12:00:00Z",
+  "activeVenv": "",
+  "isActive": false,
+  "detectedVenvs": [".venv", "venv"],
+  "hasPyproject": true,
+  "hasRequirements": true,
+  "hasPipfile": false,
+  "recommendation": "Activate virtual environment before running 'ckb index' for best results: source .venv/bin/activate"
+}
+```
+
+#### `GET /meta/typescript-monorepo`
+Detect TypeScript monorepo configuration and workspace type.
+
+```bash
+curl http://localhost:8080/meta/typescript-monorepo
+```
+
+Response:
+```json
+{
+  "timestamp": "2024-12-22T12:00:00Z",
+  "isMonorepo": true,
+  "workspaceType": "pnpm",
+  "hasRootTsconfig": true,
+  "packages": ["pkg-a", "pkg-b", "pkg-c"],
+  "packagesWithTsconfig": ["pkg-a", "pkg-b"],
+  "recommendation": "Add tsconfig.json to packages for better type resolution. Use scip-typescript --infer-tsconfig for monorepos."
 }
 ```
 

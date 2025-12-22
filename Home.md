@@ -464,15 +464,34 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `ckb index` | Auto-detect language and run SCIP indexer |
 | Analysis tiers | Works without SCIP (basic), better with it (enhanced) |
 
-### v7.3 — Doc-Symbol Linking
-| Tool | Purpose |
-|------|---------|
+### v7.3 — Doc-Symbol Linking & Production Hardening
+| Feature | Description |
+|---------|-------------|
+| **Doc-Symbol Linking** | Bridge documentation and code with automatic symbol detection |
 | `indexDocs` | Scan and index documentation |
 | `getDocsForSymbol` | Find docs referencing a symbol |
 | `getSymbolsInDoc` | List symbols in a document |
 | `getDocsForModule` | Find docs linked to a module |
 | `checkDocStaleness` | Check for stale references |
 | `getDocCoverage` | Documentation coverage stats |
+
+**Incremental Indexing v4** (Production-grade):
+| Feature | Description |
+|---------|-------------|
+| Delta Artifacts | CI-generated diffs for O(delta) ingestion instead of O(N) |
+| FTS5 Search | SQLite FTS5 for instant search (replaces LIKE scans) |
+| Compaction Scheduler | Automatic snapshot cleanup and database maintenance |
+| Prometheus Metrics | `/metrics` endpoint for monitoring |
+| Load Shedding | Graceful degradation under load with priority endpoints |
+
+**Language Quality** (v7.3):
+| Feature | Description |
+|---------|-------------|
+| Language Tiers | 4-tier classification based on indexer maturity |
+| Quality Assessment | Per-language metrics (ref accuracy, callgraph quality) |
+| `/meta/languages` | Language quality dashboard endpoint |
+| `/meta/python-env` | Python venv detection with recommendations |
+| `/meta/typescript-monorepo` | TypeScript monorepo detection (pnpm, lerna, nx) |
 
 ## Interfaces
 
