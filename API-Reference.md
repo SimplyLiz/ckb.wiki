@@ -1,4 +1,4 @@
-# CKB HTTP API (v7.0)
+# CKB HTTP API
 
 REST API for Code Knowledge Backend (CKB) providing codebase comprehension capabilities with background job support, CI/CD integration, and runtime telemetry.
 
@@ -1251,6 +1251,195 @@ Response:
   "eventsReceived": 1,
   "eventsMatched": 1,
   "eventsUnmatched": 0,
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+### Doc-Symbol Linking (v7.3)
+
+Bridge documentation and code with automatic symbol detection.
+
+#### `POST /docs/index`
+Scan and index documentation for symbol references.
+
+**Request Body:**
+```json
+{
+  "force": false
+}
+```
+
+```bash
+# Index docs (incremental)
+curl -X POST http://localhost:8080/docs/index
+
+# Force re-index all docs
+curl -X POST http://localhost:8080/docs/index \
+  -H "Content-Type: application/json" \
+  -d '{"force": true}'
+```
+
+Response:
+```json
+{
+  "filesIndexed": 12,
+  "symbolsFound": 156,
+  "resolved": 142,
+  "unresolved": 14,
+  "duration": "1.2s",
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /docs/symbol/:name`
+Find documentation that references a symbol.
+
+**Query Parameters:**
+- `limit` - Maximum results (default: 10)
+
+```bash
+curl "http://localhost:8080/docs/symbol/Engine.Start?limit=5"
+```
+
+Response:
+```json
+{
+  "symbol": "Engine.Start",
+  "docs": [
+    {
+      "path": "docs/architecture.md",
+      "line": 42,
+      "context": "The `Engine.Start` method initializes...",
+      "resolution": "resolved",
+      "symbolId": "ckb:repo:sym:abc123"
+    }
+  ],
+  "total": 1,
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /docs/file/:path`
+List all symbol references in a documentation file.
+
+```bash
+curl "http://localhost:8080/docs/file/docs/architecture.md"
+```
+
+Response:
+```json
+{
+  "path": "docs/architecture.md",
+  "symbols": [
+    {
+      "rawText": "Engine.Start",
+      "line": 42,
+      "resolution": "resolved",
+      "symbolId": "ckb:repo:sym:abc123",
+      "kind": "method"
+    },
+    {
+      "rawText": "OldFunction",
+      "line": 58,
+      "resolution": "stale",
+      "reason": "symbol_deleted"
+    }
+  ],
+  "summary": {
+    "total": 15,
+    "resolved": 14,
+    "stale": 1
+  },
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /docs/stale`
+Check documentation for stale symbol references.
+
+**Query Parameters:**
+- `path` - Specific file to check (optional, checks all if omitted)
+
+```bash
+# Check all docs
+curl http://localhost:8080/docs/stale
+
+# Check specific file
+curl "http://localhost:8080/docs/stale?path=docs/api.md"
+```
+
+Response:
+```json
+{
+  "reports": [
+    {
+      "docPath": "docs/api.md",
+      "stale": [
+        {
+          "rawText": "OldHandler",
+          "line": 23,
+          "reason": "symbol_renamed",
+          "suggestion": "NewHandler"
+        }
+      ]
+    }
+  ],
+  "totalStale": 1,
+  "totalDocs": 12,
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /docs/coverage`
+Get documentation coverage statistics.
+
+**Query Parameters:**
+- `exportedOnly` - Only count exported/public symbols (default: false)
+- `topN` - Number of undocumented symbols to return (default: 10)
+
+```bash
+curl "http://localhost:8080/docs/coverage?exportedOnly=true&topN=5"
+```
+
+Response:
+```json
+{
+  "totalSymbols": 450,
+  "documentedSymbols": 312,
+  "coverage": 0.69,
+  "topUndocumented": [
+    {
+      "symbolId": "ckb:repo:sym:xyz789",
+      "name": "CriticalFunction",
+      "kind": "function",
+      "centrality": 0.85,
+      "filePath": "internal/core/engine.go",
+      "line": 120
+    }
+  ],
+  "timestamp": "2024-12-18T12:00:00Z"
+}
+```
+
+#### `GET /docs/module/:moduleId`
+Find documentation linked to a module via directives.
+
+```bash
+curl "http://localhost:8080/docs/module/internal/query"
+```
+
+Response:
+```json
+{
+  "moduleId": "internal/query",
+  "docs": [
+    {
+      "path": "docs/query-engine.md",
+      "directive": "<!-- ckb:module internal/query -->",
+      "line": 1
+    }
+  ],
+  "total": 1,
   "timestamp": "2024-12-18T12:00:00Z"
 }
 ```
