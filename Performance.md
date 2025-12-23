@@ -42,9 +42,28 @@ The SCIP backend uses pre-computed indexes for dramatically faster lookups:
 |-------|---------|------------|
 | `RefIndex` | Inverted index: symbolId → occurrences | O(1) lookup vs O(n×m) scan |
 | `ConvertedSymbols` | Pre-converted SCIPSymbol cache | Avoids repeated SCIP parsing |
+| `ContainerIndex` | Maps occurrence positions to containing symbols | O(1) lookup vs O(n²) scan |
 | `findSymbolLocationFast` | Definition lookup via RefIndex | O(k) where k = occurrences |
 
 These indexes are built during SCIP index load with minimal memory overhead (~20-30% increase).
+
+### v7.4 Git Backend Optimizations
+
+The `getHotspots` tool was dramatically optimized by consolidating git commands:
+
+| Operation | Before | After | Improvement |
+|-----------|--------|-------|-------------|
+| getHotspots (20 files) | 26.7s | 498ms | **53x** |
+
+**Problem:** For each changed file, the old code ran 4 separate git commands:
+- `git rev-list --count` (commit count)
+- `git shortlog -sn` (authors)
+- `git log` (last modified)
+- `git log --numstat` (line changes)
+
+With 100+ files changed in 30 days = 400+ process spawns.
+
+**Solution:** Single `git log --format=%H|%an|%aI --numstat` command parses all data in one pass.
 
 ### Helper Function Performance
 
