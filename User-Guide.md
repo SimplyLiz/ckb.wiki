@@ -582,6 +582,9 @@ Start the MCP (Model Context Protocol) server for AI assistant integration:
 # Start MCP server (stdio mode)
 ckb mcp
 
+# Start with a specific tool preset (v7.4)
+ckb mcp --preset=review
+
 # Start with verbose logging
 ckb mcp --verbose
 
@@ -591,6 +594,22 @@ ckb mcp --watch
 # Start for a specific repository (v7.3)
 ckb mcp --repo /path/to/repo
 ```
+
+**Tool Presets (v7.4):**
+
+Presets reduce token overhead by limiting exposed tools to task-relevant sets:
+
+| Preset | Tools | Use Case |
+|--------|------:|----------|
+| `core` | 14 | Essential navigation and analysis (default) |
+| `review` | 19 | Code review: PR summary, ownership |
+| `refactor` | 19 | Refactoring: coupling, dead code |
+| `docs` | 20 | Documentation: coverage, staleness |
+| `ops` | 25 | Operations: jobs, webhooks, metrics |
+| `federation` | 28 | Multi-repo: cross-repo search |
+| `full` | 76 | All tools (legacy behavior) |
+
+The AI can dynamically expand the toolset mid-session using the `expandToolset` tool.
 
 **Repository Selection (v7.3):**
 
@@ -611,7 +630,7 @@ With `--watch`, CKB polls for changes every 30 seconds:
 
 This is useful for long-running MCP sessions where you want the index to stay fresh automatically.
 
-See [[MCP Integration]] for setup with Claude Desktop.
+See [[MCP Integration]] for setup with Claude Desktop and preset configuration.
 
 ### `ckb diag`
 
@@ -1627,4 +1646,4 @@ Fix any issues before they impact queries.
 - [[API Reference]] - Detailed API documentation
 - [[Configuration]] - All configuration options, telemetry setup, MODULES.toml format, and ADR workflow
 - [[Architecture]] - How CKB works internally
-- [[MCP Integration]] - AI assistant integration with 74 MCP tools
+- [[MCP Integration]] - AI assistant integration with 76 MCP tools

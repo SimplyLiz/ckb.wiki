@@ -309,7 +309,7 @@ Tools are classified by performance budget.
 
 ### Response Envelope (v7.4)
 
-All 74 MCP tools now return responses wrapped in a standardized envelope with metadata:
+All 76 MCP tools now return responses wrapped in a standardized envelope with metadata:
 
 ```json
 {
@@ -3025,7 +3025,7 @@ All 74 MCP tool responses now include structured metadata:
 - `internal/envelope/envelope.go` — Core types and builder
 - `internal/mcp/tool_helpers.go` — MCP-specific response helpers
 
-**Total: 74 MCP tools available**
+**Total: 76 MCP tools available**
 
 ---
 

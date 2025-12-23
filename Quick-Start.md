@@ -307,6 +307,20 @@ If you prefer manual setup, add to `.mcp.json` in your project:
 }
 ```
 
+**With a specific preset (v7.4):**
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp", "--preset=review"]
+    }
+  }
+}
+```
+
+Available presets: `core` (default, 14 tools), `review`, `refactor`, `docs`, `ops`, `federation`, `full` (76 tools). See [[MCP Integration]] for details.
+
 **Using local binary (build from source):**
 ```json
 {

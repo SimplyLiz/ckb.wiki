@@ -207,7 +207,7 @@ Go beyond *what* code does to understand *why* it exists:
 ### Zero-Friction UX (v7.0)
 Get started in seconds without building from source:
 - **npm distribution** - `npm install -g @tastehub/ckb` or `npx @tastehub/ckb`
-- **74 MCP tools** - Full code intelligence via Model Context Protocol
+- **76 MCP tools** - Full code intelligence via Model Context Protocol
 
 ### Zero-Friction Operation (v7.1)
 Code intelligence without requiring a SCIP index upfront:
@@ -249,6 +249,15 @@ Graph-based search enhancement for dramatically improved retrieval quality:
 - **Export Organizer** - Module map and cross-module bridges for LLM context
 - **Eval Suite** - Measure recall@K, MRR, latency with `ckb eval`
 - **Results** - +61% recall@10 (62% → 100%), +67% MRR, -85% latency
+
+### Tool Presets & Token Optimization (v7.4)
+Reduce context window overhead by up to 83%:
+- **7 presets** - `core` (14 tools), `review`, `refactor`, `docs`, `ops`, `federation`, `full` (76 tools)
+- **Default: core** - Essential navigation and analysis tools for most sessions
+- **Dynamic expansion** - `expandToolset` meta-tool adds more tools mid-session
+- **MCP-compliant pagination** - `tools/list` cursor-based pagination per spec
+- **Core-first ordering** - Page 1 always contains functional toolset
+- **Wide-result metrics** - Track tool output sizes for optimization work
 
 ### Ownership Intelligence
 Know who owns what code:
@@ -300,7 +309,7 @@ Identify volatile areas before they become problems:
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
 - [[API Reference]] - HTTP API documentation
 - [[Daemon Mode]] - Always-on service with scheduler, watcher, and webhooks (v6.2.1)
-- [[MCP Integration]] - Claude Desktop / AI assistant setup (74 tools available)
+- [[MCP Integration]] - Claude Desktop / AI assistant setup (76 tools available)
 - [[Architecture]] - System design and components
 - [[Configuration]] - All configuration options, MODULES.toml format, and ADR workflow
 - [[Performance]] - Latency targets and benchmarks
