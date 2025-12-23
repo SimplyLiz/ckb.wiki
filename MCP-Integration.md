@@ -228,15 +228,87 @@ Tools are classified by performance budget.
 
 ---
 
-### Confidence Rules
+### Response Envelope (v7.4)
 
-| Condition | Max confidence |
-|-----------|----------------|
-| Full static analysis (SCIP/LSP) | 1.0 |
-| Partial static analysis | 0.89 |
-| Heuristics only | 0.79 |
-| Key backend missing | 0.69 |
-| Multiple backends missing | 0.39 |
+All 74 MCP tools now return responses wrapped in a standardized envelope with metadata:
+
+```json
+{
+  "schemaVersion": "1.0",
+  "data": { /* tool-specific payload */ },
+  "meta": {
+    "confidence": {
+      "score": 0.85,
+      "tier": "medium",
+      "reasons": ["SCIP+git hybrid"]
+    },
+    "provenance": {
+      "backends": ["scip", "git"],
+      "repoStateId": "abc123def456"
+    },
+    "freshness": {
+      "indexAge": {
+        "commitsBehind": 3,
+        "staleReason": "behind-head"
+      }
+    },
+    "truncation": {
+      "isTruncated": true,
+      "shown": 10,
+      "total": 47,
+      "reason": "max-results"
+    }
+  },
+  "warnings": [
+    { "code": "W001", "message": "Index slightly stale" }
+  ],
+  "error": null,
+  "suggestedNextCalls": [
+    {
+      "tool": "getModuleOverview",
+      "params": { "path": "internal/query" },
+      "reason": "Explore top impacted module"
+    }
+  ]
+}
+```
+
+**Key Envelope Fields:**
+
+| Field | Description |
+|-------|-------------|
+| `schemaVersion` | Envelope format version (currently "1.0") |
+| `data` | Tool-specific response payload |
+| `meta.confidence` | How trustworthy the results are |
+| `meta.provenance` | Which backends contributed data |
+| `meta.freshness` | Index staleness information |
+| `meta.truncation` | When results are cut off by limits |
+| `warnings` | Non-fatal issues to be aware of |
+| `error` | Error message if request failed |
+| `suggestedNextCalls` | Structured follow-up recommendations |
+
+---
+
+### Confidence Tiers
+
+| Tier | Score Range | Conditions |
+|------|-------------|------------|
+| `high` | ≥ 0.95 | Fresh SCIP index, full static analysis |
+| `medium` | 0.70 - 0.94 | Stale SCIP, LSP fallback, partial analysis |
+| `low` | 0.30 - 0.69 | Heuristics only, git-based analysis |
+| `speculative` | < 0.30 | Cross-repo queries, uncommitted changes |
+
+**Score Modifiers:**
+
+| Condition | Effect |
+|-----------|--------|
+| Full static analysis (SCIP/LSP) | Base 1.0 |
+| Partial static analysis | Cap at 0.89 |
+| Heuristics only | Cap at 0.79 |
+| Key backend missing | Cap at 0.69 |
+| Multiple backends missing | Cap at 0.39 |
+| Index > 5 commits behind | Downgrade to medium |
+| Cross-repo query | Force speculative |
 
 ---
 
@@ -2858,6 +2930,21 @@ All v7.3 multi-repo tools are implemented:
 - `ckb repo default [name]` - Get or set default repo
 - `ckb repo which` - Print current repo (for scripts)
 - `ckb repo check` - Validate all registered repos
+
+### v7.4 ✓ (Complete - Standardized Response Envelope)
+All 74 MCP tool responses now include structured metadata:
+
+**Envelope Features:**
+- Schema version for forward compatibility
+- Confidence scoring with tiers (high/medium/low/speculative)
+- Provenance tracking (which backends contributed)
+- Freshness metadata (index staleness)
+- Truncation awareness (shown vs total counts)
+- Structured suggested next calls
+
+**Files Added:**
+- `internal/envelope/envelope.go` — Core types and builder
+- `internal/mcp/tool_helpers.go` — MCP-specific response helpers
 
 **Total: 74 MCP tools available**
 
