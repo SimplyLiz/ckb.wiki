@@ -242,6 +242,14 @@ Serve symbol indexes over HTTP for remote federation clients:
 - **Privacy Redaction** - Per-repo controls for exposing paths, docs, and signatures
 - **TOML Configuration** - Configure repos, privacy settings, and pagination limits
 
+### Hybrid Retrieval (v7.4)
+Graph-based search enhancement for dramatically improved retrieval quality:
+- **Personalized PageRank** - Re-rank results by symbol graph proximity
+- **Multi-Signal Fusion** - Combine FTS, PPR, hotspots, recency for optimal ranking
+- **Export Organizer** - Module map and cross-module bridges for LLM context
+- **Eval Suite** - Measure recall@K, MRR, latency with `ckb eval`
+- **Results** - +50% recall@10 (62% → 93%), +63% MRR, no latency regression
+
 ### Ownership Intelligence
 Know who owns what code:
 - Parse CODEOWNERS files automatically
@@ -286,6 +294,7 @@ Identify volatile areas before they become problems:
 - [[Incremental Indexing]] - Fast index updates for Go projects, accuracy guarantees (v7.3)
 - [[Doc-Symbol Linking]] - Automatic symbol detection in documentation, staleness checking (v7.3)
 - [[Authentication]] - API tokens, scopes, rate limiting for index server (v7.3)
+- [[Hybrid Retrieval]] - PPR graph ranking, fusion scoring, eval suite (v7.4)
 - [[Federation]] - Cross-repository queries, contract analysis, and unified visibility (v6.3)
 - [[Telemetry]] - Runtime observability, dead code detection, observed usage (v6.4)
 - [[CI/CD Integration]] - GitHub Actions workflows, PR analysis, automated refresh
