@@ -362,6 +362,7 @@ For each wide-result tool invocation:
 - **Total results** — How many results were found
 - **Returned results** — How many were returned after truncation
 - **Truncation count** — How many were dropped
+- **Response bytes** — Actual JSON response size in bytes
 - **Estimated tokens** — Approximate token cost (~4 bytes per token)
 - **Execution time** — Latency in milliseconds
 
@@ -391,14 +392,16 @@ Example output:
   "totalRecords": 847,
   "tools": [
     {
-      "name": "findReferences",
+      "name": "searchSymbols",
       "queryCount": 312,
       "totalResults": 15234,
       "totalReturned": 8456,
       "totalTruncated": 6778,
       "truncationRate": 0.445,
-      "avgTokens": 2150,
-      "avgLatencyMs": 45,
+      "totalBytes": 4780000,
+      "avgBytes": 15321,
+      "avgTokens": 3830,
+      "avgLatencyMs": 125,
       "needsFrontier": true
     },
     {
@@ -408,7 +411,9 @@ Example output:
       "totalReturned": 2341,
       "totalTruncated": 0,
       "truncationRate": 0,
-      "avgTokens": 890,
+      "totalBytes": 890000,
+      "avgBytes": 4708,
+      "avgTokens": 1177,
       "avgLatencyMs": 32,
       "needsFrontier": false
     }
@@ -417,6 +422,21 @@ Example output:
 ```
 
 The `needsFrontier` flag is `true` when truncation rate exceeds 30%.
+
+### Byte Tracking
+
+Response bytes are measured by JSON-marshaling the response data before sending. This captures the actual payload size consumed by the LLM context window.
+
+Typical response sizes observed:
+| Tool | Avg Response | Avg Tokens |
+|------|--------------|------------|
+| searchSymbols | 15-43 KB | 4,000-11,000 |
+| getHotspots | 20-40 KB | 5,000-10,000 |
+| findReferences | 8-15 KB | 2,000-4,000 |
+| getCallGraph | 5-10 KB | 1,250-2,500 |
+| analyzeImpact | 2-5 KB | 500-1,250 |
+
+This data helps measure the actual impact of Frontier mode by comparing bytes before/after pagination.
 
 ### MCP Tool
 
