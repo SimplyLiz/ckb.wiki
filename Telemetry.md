@@ -409,12 +409,14 @@ Export includes:
 - `exportedAt` — ISO 8601 timestamp
 - `period` / `since` — Time window for the data
 
-Example output:
+Example export output:
 ```json
 {
-  "period": "last 7 days",
-  "since": "2025-12-16",
-  "totalRecords": 847,
+  "version": "v7.4",
+  "ckbVersion": "7.4.0",
+  "exportedAt": "2025-12-23T13:20:30Z",
+  "period": "last 30 days",
+  "since": "2025-11-23",
   "tools": [
     {
       "name": "searchSymbols",
@@ -447,6 +449,20 @@ Example output:
 ```
 
 The `needsFrontier` flag is `true` when truncation rate exceeds 30%.
+
+### v7.4 Telemetry Findings
+
+Initial telemetry data from CKB's own usage shows:
+
+| Tool | Truncation Rate | Needs Frontier? |
+|------|-----------------|-----------------|
+| **searchSymbols** | 45% | Yes |
+| **getHotspots** | 50% | Yes |
+| findReferences | 18% | No |
+| getCallGraph | 0% | No |
+| analyzeImpact | 0% | No |
+
+**Conclusion:** Frontier mode is worth implementing for `searchSymbols` and `getHotspots` only. The other tools rarely or never truncate with current limits.
 
 ### Byte Tracking
 
