@@ -25,7 +25,7 @@ CKB tools are classified by performance budget:
 
 **Environment:** Apple M4 Pro, Go 1.23, macOS
 
-### v7.5 SCIP Backend Optimizations
+### v7.4 SCIP Backend Optimizations
 
 The SCIP backend uses pre-computed indexes for dramatically faster lookups:
 

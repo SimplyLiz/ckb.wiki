@@ -118,7 +118,7 @@ Optimizes responses for LLM consumption:
 - Reads pre-computed SCIP indexes
 - Fastest and most accurate
 - Requires index generation
-- **v7.5 Optimizations:**
+- **v7.4 Optimizations:**
   - `RefIndex`: Inverted index for O(1) reference lookups
   - `ConvertedSymbols`: Pre-converted symbol cache
   - `findSymbolLocationFast`: O(k) definition lookup
