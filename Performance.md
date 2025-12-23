@@ -25,6 +25,27 @@ CKB tools are classified by performance budget:
 
 **Environment:** Apple M4 Pro, Go 1.23, macOS
 
+### v7.5 SCIP Backend Optimizations
+
+The SCIP backend uses pre-computed indexes for dramatically faster lookups:
+
+| Operation | Before | After | Improvement |
+|-----------|--------|-------|-------------|
+| FindReferences | 340μs | 2.5μs | **136x** |
+| SearchSymbols | 930μs | 136μs | **7x** |
+| FindSymbolLocation | 70μs | 28ns | **2,500x** |
+| GetCachedSymbol | 210ns | 7.5ns | **28x** |
+
+**Implementation Details:**
+
+| Index | Purpose | Complexity |
+|-------|---------|------------|
+| `RefIndex` | Inverted index: symbolId → occurrences | O(1) lookup vs O(n×m) scan |
+| `ConvertedSymbols` | Pre-converted SCIPSymbol cache | Avoids repeated SCIP parsing |
+| `findSymbolLocationFast` | Definition lookup via RefIndex | O(k) where k = occurrences |
+
+These indexes are built during SCIP index load with minimal memory overhead (~20-30% increase).
+
 ### Helper Function Performance
 
 In-memory processing functions complete in nanoseconds to microseconds:
