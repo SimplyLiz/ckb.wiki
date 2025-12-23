@@ -382,7 +382,32 @@ ckb metrics --tool=findReferences
 
 # Human-readable format
 ckb metrics --format=human
+
+# Export for version comparison
+ckb metrics export --version=v7.4 > benchmarks/baseline.json
+ckb metrics export --version=v7.5 --output=benchmarks/v7.5.json
 ```
+
+### Exporting for Version Comparison
+
+Use `ckb metrics export` to create versioned snapshots for comparing across releases:
+
+```bash
+# Before v7.5 Frontier release
+ckb metrics export --version=v7.4 > benchmarks/v7.4-baseline.json
+
+# After Frontier implementation
+ckb metrics export --version=v7.5 > benchmarks/v7.5-frontier.json
+
+# Compare
+diff benchmarks/v7.4-baseline.json benchmarks/v7.5-frontier.json
+```
+
+Export includes:
+- `version` — Your custom version tag
+- `ckbVersion` — Actual CKB version (e.g., "7.4.0")
+- `exportedAt` — ISO 8601 timestamp
+- `period` / `since` — Time window for the data
 
 Example output:
 ```json
