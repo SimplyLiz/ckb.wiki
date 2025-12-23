@@ -351,6 +351,108 @@ Reduce retention or aggregation interval:
 
 ---
 
+## Wide-Result Metrics (v7.4)
+
+In addition to runtime telemetry, CKB tracks internal metrics for MCP wide-result tools. This helps identify which tools experience heavy truncation and may benefit from Frontier mode.
+
+### What's Tracked
+
+For each wide-result tool invocation:
+- **Tool name** — findReferences, searchSymbols, analyzeImpact, getCallGraph, getHotspots, summarizePr
+- **Total results** — How many results were found
+- **Returned results** — How many were returned after truncation
+- **Truncation count** — How many were dropped
+- **Estimated tokens** — Approximate token cost (~4 bytes per token)
+- **Execution time** — Latency in milliseconds
+
+Metrics are stored in SQLite (`.ckb/ckb.db`) and persist across MCP sessions.
+
+### CLI: `ckb metrics`
+
+```bash
+# Last 7 days (default)
+ckb metrics
+
+# Last 30 days
+ckb metrics --days=30
+
+# Filter to specific tool
+ckb metrics --tool=findReferences
+
+# Human-readable format
+ckb metrics --format=human
+```
+
+Example output:
+```json
+{
+  "period": "last 7 days",
+  "since": "2025-12-16",
+  "totalRecords": 847,
+  "tools": [
+    {
+      "name": "findReferences",
+      "queryCount": 312,
+      "totalResults": 15234,
+      "totalReturned": 8456,
+      "totalTruncated": 6778,
+      "truncationRate": 0.445,
+      "avgTokens": 2150,
+      "avgLatencyMs": 45,
+      "needsFrontier": true
+    },
+    {
+      "name": "getCallGraph",
+      "queryCount": 189,
+      "totalResults": 2341,
+      "totalReturned": 2341,
+      "totalTruncated": 0,
+      "truncationRate": 0,
+      "avgTokens": 890,
+      "avgLatencyMs": 32,
+      "needsFrontier": false
+    }
+  ]
+}
+```
+
+The `needsFrontier` flag is `true` when truncation rate exceeds 30%.
+
+### MCP Tool
+
+```
+getWideResultMetrics
+```
+
+Returns the same aggregated metrics via MCP. Useful for AI-driven analysis of tool performance.
+
+### Interpreting Results
+
+| Truncation Rate | Recommendation |
+|-----------------|----------------|
+| **< 10%** | Tool is performing well, no action needed |
+| **10-30%** | Monitor usage patterns |
+| **> 30%** | Consider Frontier mode for this tool |
+| **> 50%** | Frontier mode strongly recommended |
+
+### Data Retention
+
+Metrics are retained for 90 days by default. Old records are cleaned up automatically.
+
+### Architecture
+
+```
+RecordWideResult() → In-memory aggregator + SQLite persistence
+                                    ↓
+          ckb metrics CLI ← GetWideResultAggregates()
+                                    ↓
+       getWideResultMetrics MCP ← Same data via MCP
+```
+
+Persistence is non-blocking (async writes) to avoid impacting tool latency.
+
+---
+
 ## Related Pages
 
 - [[Configuration]] — Full config reference including telemetry
