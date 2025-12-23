@@ -248,7 +248,7 @@ Graph-based search enhancement for dramatically improved retrieval quality:
 - **Multi-Signal Fusion** - Combine FTS, PPR, hotspots, recency for optimal ranking
 - **Export Organizer** - Module map and cross-module bridges for LLM context
 - **Eval Suite** - Measure recall@K, MRR, latency with `ckb eval`
-- **Results** - +50% recall@10 (62% → 93%), +63% MRR, no latency regression
+- **Results** - +61% recall@10 (62% → 100%), +67% MRR, -85% latency
 
 ### Ownership Intelligence
 Know who owns what code:
