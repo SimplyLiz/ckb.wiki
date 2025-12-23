@@ -258,83 +258,25 @@ ckb status
 
 ---
 
-## Using CKB
+## Common Commands
 
-Once set up, here are the most common commands:
-
-### Search for Code
+Once set up, here are the essential commands:
 
 ```bash
-# Find a function or type by name
-ckb search MyFunction
-
-# Find with more results
-ckb search MyFunction --limit 20
+ckb search MyFunction    # Find symbols by name
+ckb refs MyFunction      # Find where a symbol is used
+ckb status               # Check system status
+ckb arch                 # Get architecture overview
+ckb doctor               # Run diagnostics
 ```
 
-### Find References
-
-```bash
-# Find where a symbol is used
-ckb refs MyFunction
-```
-
-### Check System Status
-
-```bash
-# See what backends are available
-ckb status
-```
-
-### Get Architecture Overview
-
-```bash
-# See high-level code structure
-ckb arch
-```
-
-### Run Diagnostics
-
-```bash
-# Check for issues
-ckb doctor
-```
-
-### Query Code Ownership
-
-```bash
-# See who owns a file
-ckb ownership internal/api/handler.go
-
-# See who owns a module
-ckb ownership --module internal/api
-```
-
-### Work with Architectural Decisions
-
-```bash
-# List all decisions
-ckb decisions
-
-# Search decisions
-ckb decisions --search "caching"
-```
-
-### Refresh Architectural Data
-
-```bash
-# Refresh ownership, hotspots, and module info
-ckb refresh
-
-# Refresh only ownership data
-ckb refresh --scope ownership
-```
+See the [[User Guide]] for the full command reference including ownership, decisions, federation, and 40+ other commands.
 
 ---
 
-## Using with Claude Code
+## MCP Integration
 
-CKB integrates directly with Claude Code via MCP (Model Context Protocol).
+CKB integrates with AI coding tools via MCP (Model Context Protocol). This section covers Claude Code; see [[MCP Integration]] for Cursor, Windsurf, VS Code, and others.
 
 ### Easiest: Use the Setup Command
 
@@ -377,9 +319,15 @@ If you prefer manual setup, add to `.mcp.json` in your project:
 }
 ```
 
-### Restart Claude Code
+### How It Works
 
-Close and reopen Claude Code. CKB tools will now be available.
+You don't need to run `ckb mcp` manually. Claude Code automatically spawns the MCP server as a subprocess based on your configuration. The server auto-detects your repository from the project directory.
+
+### Restart Your AI Tool
+
+Close and reopen Claude Code (or your AI tool). CKB tools will now be available.
+
+For other tools, use `ckb setup --tool=<name>` where name is `cursor`, `windsurf`, `vscode`, `opencode`, or `claude-desktop`.
 
 ---
 
@@ -457,8 +405,9 @@ ckb search --help
 
 ## Next Steps
 
-- Read the [[User Guide]] for more details on CLI commands
+- Read the [[User Guide]] for the full CLI command reference
 - See [[Language Support]] for SCIP indexers and what features each language gets
 - Check the [[API Reference]] for HTTP API usage
-- See [[MCP Integration]] for Claude Code setup
+- See [[MCP Integration]] for detailed setup with Claude Code, Cursor, Windsurf, and other tools
+- Use `ckb repo` commands to manage multiple repositories (see [[User Guide#ckb-repo]])
 - Run `ckb doctor` to diagnose any issues
