@@ -199,6 +199,85 @@ If you built from source or installed globally, use the binary directly:
 
 ---
 
+## Tool Presets (v7.4)
+
+CKB exposes 76 tools, but most sessions only need a subset. Presets reduce token overhead by up to 83% by limiting exposed tools to task-relevant sets.
+
+### Available Presets
+
+| Preset | Tools | Tokens | Use Case |
+|--------|------:|-------:|----------|
+| `core` | 14 | ~1,531 | Essential navigation and analysis (default) |
+| `review` | 19 | ~2,294 | Code review: PR summary, ownership, diff |
+| `refactor` | 19 | ~2,216 | Refactoring: coupling, dead code, impact |
+| `docs` | 20 | ~2,093 | Documentation: coverage, staleness checks |
+| `ops` | 25 | ~2,366 | Operations: jobs, webhooks, metrics |
+| `federation` | 28 | ~3,122 | Multi-repo: cross-repo search |
+| `full` | 76 | ~9,043 | All tools (legacy behavior) |
+
+### CLI Usage
+
+```bash
+ckb mcp                      # Default: core preset (14 tools)
+ckb mcp --preset=review      # Code review workflow
+ckb mcp --preset=full        # All 76 tools (legacy)
+```
+
+### MCP Configuration
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp", "--preset=review"]
+    }
+  }
+}
+```
+
+### Core Preset Tools
+
+The core preset includes 14 essential tools for investigation and impact analysis:
+
+| Category | Tools |
+|----------|-------|
+| **Discovery** | `searchSymbols`, `getSymbol` |
+| **Understanding** | `explainSymbol`, `explainFile`, `findReferences`, `getCallGraph`, `traceUsage` |
+| **Architecture** | `getArchitecture`, `getModuleOverview`, `listKeyConcepts` |
+| **Impact** | `analyzeImpact`, `getHotspots` |
+| **System** | `getStatus`, `expandToolset` |
+
+### Dynamic Expansion
+
+The `expandToolset` meta-tool allows AI to request additional tools mid-session:
+
+```json
+{
+  "name": "expandToolset",
+  "arguments": {
+    "preset": "federation",
+    "reason": "User asked about cross-repository dependencies"
+  }
+}
+```
+
+**Guardrails:**
+- Requires a reason (minimum 10 characters) explaining why expansion is needed
+- Rate-limited to one expansion per session
+- Emits `tools/list_changed` notification for compliant clients
+
+### Pagination
+
+For MCP clients that support pagination, CKB uses cursor-based pagination with:
+- **Page size:** 15 tools per page
+- **Core-first ordering:** Page 1 always contains the complete core toolset
+- **Cursor invalidation:** Cursors rejected when preset or toolset changes
+
+Non-paginating clients receive all tools in the current preset on the first request.
+
+---
+
 ## Platform Contracts
 
 ### Backend Budget Classification

@@ -25,6 +25,26 @@ CKB tools are classified by performance budget:
 
 **Environment:** Apple M4 Pro, Go 1.23, macOS
 
+### v7.4 Tool Discovery Token Optimization
+
+Tool presets reduce the token cost of MCP `tools/list` by up to 83%:
+
+| Preset | Tools | Bytes | Tokens | vs Full |
+|--------|------:|------:|-------:|--------:|
+| `core` (default) | 14 | 6,127 | ~1,531 | **-83%** |
+| `review` | 19 | 9,177 | ~2,294 | -75% |
+| `refactor` | 19 | 8,864 | ~2,216 | -75% |
+| `docs` | 20 | 8,375 | ~2,093 | -77% |
+| `ops` | 25 | 9,464 | ~2,366 | -74% |
+| `federation` | 28 | 12,488 | ~3,122 | -65% |
+| `full` | 76 | 36,172 | ~9,043 | baseline |
+
+**Before v7.4:** Every session loaded all 76 tools (~9,000 tokens) before any work could begin.
+
+**After v7.4:** Default `core` preset loads 14 tools (~1,500 tokens). AI can expand dynamically with `expandToolset` if needed.
+
+Token estimate: `bytes / 4` (conservative for structured JSON)
+
 ### v7.4 SCIP Backend Optimizations
 
 The SCIP backend uses pre-computed indexes for dramatically faster lookups:
