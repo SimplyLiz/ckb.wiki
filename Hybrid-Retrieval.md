@@ -12,7 +12,9 @@ Traditional code search relies on text matching (FTS), which finds symbols by na
 |--------|--------|-------|-------------|
 | Recall@10 | 62.1% | 100% | +61% |
 | MRR | 0.546 | 0.914 | +67% |
-| Latency | 29.4ms | 4.5ms | -85% |
+| Latency | 29.4ms | 29.0ms | ~0% |
+
+Note: Latency remains similar because PPR computation is cheap. The improvement is in search quality, not speed.
 
 ## How It Works
 
@@ -36,19 +38,30 @@ PPR: Propagate importance through graph
 Output: Re-ranked by graph proximity + FTS score
 ```
 
-### 3. Fusion Scoring
+#### Seed Expansion
 
-Multiple signals are combined with learned weights:
+When FTS returns struct fields (e.g., `Engine#logger`), seed expansion automatically includes related methods:
 
-| Signal | Weight | Description |
-|--------|--------|-------------|
-| FTS score | 0.40 | Text match quality |
-| PPR score | 0.30 | Graph proximity |
-| Hotspot | 0.15 | Recent code churn |
-| Recency | 0.10 | File modification time |
-| Exact match | 0.05 | Name equality bonus |
+```
+FTS seeds: Engine#logger, Engine#config, Engine#db
+Expanded: + Engine#SearchSymbols(), Engine#GetCallGraph(), ...
+```
 
-Final score = weighted sum of normalized signals.
+This helps PPR discover cross-module dependencies through method calls, not just field references.
+
+### 3. Combined Scoring
+
+The final ranking combines FTS position with PPR scores:
+
+```
+combined = 0.6 * position_score + 0.4 * ppr_score
+```
+
+Where:
+- **position_score** = 1 / (rank + 1) — Original FTS ranking bonus
+- **ppr_score** — Normalized PPR importance from graph traversal
+
+This simple approach achieves 100% recall without the complexity of multi-signal fusion.
 
 ## Eval Suite
 
