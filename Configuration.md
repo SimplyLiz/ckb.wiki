@@ -1064,6 +1064,31 @@ Configuration can be overridden with environment variables:
 | `CKB_LOG_LEVEL` | Override log level |
 | `CKB_LOG_FORMAT` | Override log format |
 | `CKB_CONFIG_PATH` | Custom config file path |
+| `CKB_TIER` | Analysis tier mode (fast, standard, full, auto) |
+| `CKB_REPO` | Repository path for Claude Desktop (no project context) |
+| `CKB_NO_UPDATE_CHECK` | Disable npm update notifications (set to any value) |
+
+### Update Check (v7.4)
+
+When installed via npm (`npm install -g @tastehub/ckb`), CKB automatically checks for updates once per day. The check:
+
+- Runs asynchronously (never blocks command execution)
+- Caches results for 24 hours in `~/.ckb/update-check.json`
+- Has a 3-second timeout (fails silently if network is slow/unavailable)
+- Skips `mcp` and `serve` commands to avoid breaking protocols
+
+**Disable update checks:**
+```bash
+export CKB_NO_UPDATE_CHECK=1
+```
+
+**Example notification:**
+```
+╭─────────────────────────────────────────────────────╮
+│  Update available: 7.3.0 → 7.4.0                    │
+│  Run: npm update -g @tastehub/ckb                   │
+╰─────────────────────────────────────────────────────╯
+```
 
 ---
 
