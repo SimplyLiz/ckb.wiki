@@ -6,12 +6,18 @@ CKB becomes your **single source of truth for change risk** in CI/CD pipelines. 
 - **Suggested reviewers** — Based on actual code ownership, not guesswork
 - **Boundary detection** — Flag when "local" changes cross API contracts
 - **Risk scoring** — Quantified risk based on hotspots, module spread, and history
+- **Complexity gates** — Block merges that exceed complexity thresholds
+- **Coupling analysis** — Warn when tightly-coupled files change independently
+- **Dead code detection** — Identify unused code from runtime telemetry
+- **Health monitoring** — Prometheus metrics and Kubernetes-ready probes
+- **Risk audit** — 8-factor risk scoring with quick wins recommendations
+- **Eval suite** — Regression testing for code intelligence quality
 
-The pattern: start CKB as a local server, call it with `curl`, parse JSON responses.
+The pattern: run CLI commands and parse JSON output. (HTTP API also available for advanced use cases.)
 
 ## What It Actually Does
 
-When you call `POST /pr/summary`, CKB:
+When you call `ckb pr-summary`, CKB:
 
 1. **Diffs the branches** using git (base vs head)
 2. **Maps files to modules** based on path structure
@@ -47,13 +53,13 @@ When you call `POST /pr/summary`, CKB:
 
 ## How It Works in GitHub Actions
 
-CKB runs as a local HTTP server inside the runner. The workflow:
+CKB runs as CLI commands inside the runner. The workflow:
 
 1. Checkout with full history (`fetch-depth: 0`)
-2. Install CKB
-3. Start server: `ckb serve --port 8080 &`
-4. Call endpoints with `curl`
-5. Parse JSON, post PR comment
+2. Install CKB via npm or binary download
+3. Initialize: `ckb init`
+4. Run analysis: `ckb pr-summary --base=origin/main`
+5. Parse JSON output, post PR comment
 
 ## Installation in CI
 
@@ -192,46 +198,39 @@ jobs:
         run: npm install -g @tastehub/ckb
 
       - name: Initialize CKB
-        run: |
-          ckb init
-          ckb doctor --fix
-
-      - name: Start CKB Server
-        run: |
-          ckb serve --port 8080 &
-          sleep 2  # Wait for server to start
+        run: ckb init
 
       - name: Run PR Summary
         id: summary
         run: |
-          RESULT=$(curl -s -X POST http://localhost:8080/pr/summary \
-            -H "Content-Type: application/json" \
-            -d '{"baseBranch": "${{ github.base_ref }}"}')
+          # Run CLI command, output JSON to stdout
+          ckb pr-summary --base=origin/${{ github.base_ref }} > pr-analysis.json 2>pr-analysis-err.txt || true
 
-          RISK=$(echo "$RESULT" | jq -r '.riskAssessment.level // "unknown"')
+          RISK=$(jq -r '.riskAssessment.level // "unknown"' pr-analysis.json)
           echo "risk=$RISK" >> $GITHUB_OUTPUT
-          echo "result<<EOF" >> $GITHUB_OUTPUT
-          echo "$RESULT" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
 
       - name: Post Comment
         uses: actions/github-script@v7
         with:
           script: |
-            const data = JSON.parse(`${{ steps.summary.outputs.result }}`);
-            let emoji = data.riskAssessment?.level === 'high' ? '🔴' :
-                        data.riskAssessment?.level === 'medium' ? '🟡' : '🟢';
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('pr-analysis.json', 'utf8'));
 
-            let body = `## CKB Analysis ${emoji}\n\n`;
-            body += `**Risk:** ${data.riskAssessment?.level || 'unknown'}\n`;
-            body += `**Files:** ${data.summary?.totalFiles || 0}\n`;
-            body += `**Hotspots touched:** ${data.summary?.hotspotsTouched || 0}\n\n`;
+            const emoji = {high: '🔴', medium: '🟡', low: '🟢'}[data.riskAssessment?.level] || '⚪';
+            const s = data.summary || {};
+            const risk = data.riskAssessment || {};
 
-            if (data.suggestedReviewers?.length) {
-              body += `### Suggested Reviewers\n`;
-              data.suggestedReviewers.slice(0,3).forEach(r => {
-                body += `- ${r.owner}\n`;
-              });
+            let body = '## CKB PR Analysis ' + emoji + ' ' + (risk.level || 'unknown').toUpperCase() + '\n\n';
+            body += '| Metric | Value |\n';
+            body += '|--------|------:|\n';
+            body += '| Files | ' + (s.totalFiles || 0) + ' |\n';
+            body += '| Additions | +' + (s.totalAdditions || 0) + ' |\n';
+            body += '| Deletions | -' + (s.totalDeletions || 0) + ' |\n';
+            body += '| Hotspots | ' + (s.hotspotsTouched || 0) + ' |\n';
+
+            if (risk.factors?.length) {
+              body += '\n### Risk Factors\n';
+              risk.factors.forEach(f => body += '- ' + f + '\n');
             }
 
             github.rest.issues.createComment({
@@ -514,22 +513,51 @@ For large repositories, use async mode to avoid timeouts:
     done
 ```
 
-## Available Endpoints
+## Available Interfaces
 
-**`POST /pr/summary`** — The main CI endpoint
+CKB provides two interfaces for CI/CD integration:
 
-Request:
-```json
-{"baseBranch": "main", "headBranch": "HEAD"}
+1. **CLI commands** — Direct invocation, simpler setup, recommended for most use cases
+2. **HTTP API** — Start server first, useful for multiple queries or daemon mode
+
+### CLI Commands (Recommended)
+
+These commands work directly without starting a server:
+
+```bash
+# PR analysis
+ckb pr-summary --base=main --head=HEAD
+
+# Complexity analysis
+ckb complexity internal/query/engine.go
+
+# Coupling analysis
+ckb coupling --files=file1.go,file2.go --min-correlation=0.7
+
+# Risk audit
+ckb audit --min-score=60 --limit=20
+
+# Dead code detection
+ckb dead-code --threshold=0.9 --limit=20
+
+# Hotspots
+ckb hotspots --limit=20
+
+# Ownership drift
+ckb ownership --drift --threshold=0.3
 ```
 
-Returns: File counts, module impacts, hotspots touched, risk assessment (low/medium/high), suggested reviewers with coverage percentages.
+### HTTP API Endpoints
 
-Risk is calculated from:
-- File count (>20 files = +0.3 risk)
-- Lines changed (>1000 = +0.3 risk)
-- Hotspots touched (+0.1 per hotspot, max 0.3)
-- Module spread (>5 modules = +0.2 risk)
+Start the server first: `ckb serve --port 8080 &`
+
+**`POST /pr/summary`** — PR analysis
+
+```bash
+curl -s -X POST http://localhost:8080/pr/summary \
+  -H "Content-Type: application/json" \
+  -d '{"baseBranch": "main"}'
+```
 
 ---
 
@@ -539,8 +567,6 @@ Risk is calculated from:
 curl "http://localhost:8080/ownership/drift?threshold=0.3&limit=10"
 ```
 
-Compares declared owners (CODEOWNERS) vs actual contributors (git-blame). Returns files where ownership has drifted, with drift scores.
-
 ---
 
 **`GET /hotspots`** — High-churn files
@@ -548,8 +574,6 @@ Compares declared owners (CODEOWNERS) vs actual contributors (git-blame). Return
 ```bash
 curl "http://localhost:8080/hotspots?limit=20"
 ```
-
-Returns files ranked by volatility (commit frequency, author count, complexity).
 
 ---
 
@@ -561,8 +585,6 @@ curl -X POST http://localhost:8080/architecture/refresh \
   -d '{"scope": "all", "async": true}'
 ```
 
-With `async: true`, returns a `jobId` immediately. Poll `/jobs/:id` for completion.
-
 ---
 
 **`GET /jobs/:id`** — Check async job status
@@ -571,7 +593,75 @@ With `async: true`, returns a `jobId` immediately. Poll `/jobs/:id` for completi
 curl "http://localhost:8080/jobs/job-abc123"
 ```
 
-Returns: `status` (queued/running/completed/failed), `progress` (0-100), `result` (when done).
+---
+
+**`GET /health`** — Liveness probe
+
+```bash
+curl "http://localhost:8080/health"
+```
+
+---
+
+**`GET /ready`** — Readiness probe
+
+```bash
+curl "http://localhost:8080/ready"
+```
+
+---
+
+**`GET /metrics`** — Prometheus metrics
+
+```bash
+curl "http://localhost:8080/metrics"
+```
+
+---
+
+**`GET /telemetry/dead-code`** — Dead code candidates
+
+```bash
+curl "http://localhost:8080/telemetry/dead-code?threshold=0.9&limit=20"
+```
+
+---
+
+**`GET /meta/languages`** — Language quality dashboard
+
+```bash
+curl "http://localhost:8080/meta/languages"
+```
+
+---
+
+**`POST /cache/warm`** — Pre-warm cache
+
+```bash
+curl -X POST "http://localhost:8080/cache/warm" \
+  -H "Content-Type: application/json" \
+  -d '{"scope": "architecture"}'
+```
+
+---
+
+**`POST /cache/clear`** — Clear cache
+
+```bash
+curl -X POST "http://localhost:8080/cache/clear"
+```
+
+### CLI-Only Features
+
+These features are only available via CLI, not HTTP API:
+
+| Feature | CLI Command | Notes |
+|---------|-------------|-------|
+| Complexity | `ckb complexity <file>` | Per-file cyclomatic/cognitive metrics |
+| Coupling | `ckb coupling --files=...` | Co-change analysis |
+| Risk Audit | `ckb audit` | 8-factor risk scoring |
+| Diff Summary | `ckb diff-summary` | Summarize git ranges |
+| Eval Suite | `ckb eval` | Quality regression testing |
 
 ---
 
@@ -809,17 +899,631 @@ jobs:
 
 ---
 
+## Health and Readiness Checks
+
+For Kubernetes deployments or orchestration systems, CKB provides standard health endpoints.
+
+### Basic Health Check
+
+```yaml
+- name: Start CKB Server
+  run: |
+    ckb serve --port 8080 &
+    # Wait for server to be ready
+    until curl -sf http://localhost:8080/ready; do
+      echo "Waiting for CKB..."
+      sleep 1
+    done
+```
+
+### Available Endpoints
+
+| Endpoint | Purpose | Response |
+|----------|---------|----------|
+| `GET /health` | Liveness probe | `{"status": "ok"}` |
+| `GET /health/detailed` | Full component status | Status of each subsystem |
+| `GET /ready` | Readiness probe | 200 if ready, 503 if not |
+
+### Kubernetes Probes
+
+```yaml
+# In your k8s deployment
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /ready
+    port: 8080
+  initialDelaySeconds: 2
+  periodSeconds: 5
+```
+
+---
+
+## Prometheus Metrics
+
+CKB exports metrics in Prometheus format for monitoring and dashboards.
+
+### Collecting Metrics
+
+```yaml
+- name: Collect CKB Metrics
+  run: |
+    curl -s http://localhost:8080/metrics > ckb-metrics.txt
+
+    # Example: extract cache hit rate
+    CACHE_HITS=$(grep 'ckb_cache_hits_total' ckb-metrics.txt | awk '{print $2}')
+    echo "Cache hits: $CACHE_HITS"
+```
+
+### Key Metrics
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `ckb_requests_total` | Counter | Total API requests |
+| `ckb_request_duration_seconds` | Histogram | Request latency |
+| `ckb_cache_hits_total` | Counter | Cache hit count |
+| `ckb_symbols_indexed` | Gauge | Number of indexed symbols |
+| `ckb_index_age_seconds` | Gauge | Time since last index |
+
+### CI Dashboard Integration
+
+```yaml
+- name: Export Metrics to Datadog
+  env:
+    DD_API_KEY: ${{ secrets.DD_API_KEY }}
+  run: |
+    # Send CKB metrics to Datadog
+    curl -s http://localhost:8080/metrics | \
+      curl -X POST "https://api.datadoghq.com/api/v2/series" \
+        -H "DD-API-KEY: $DD_API_KEY" \
+        -H "Content-Type: application/json" \
+        -d @-
+```
+
+---
+
+## Complexity Gates (v7.4)
+
+Fail CI when code complexity exceeds thresholds. Prevents merging overly complex code.
+
+### Why This Matters
+
+High cyclomatic complexity correlates with bugs and maintenance burden. Catching complexity early prevents technical debt accumulation.
+
+### Basic Complexity Check
+
+```yaml
+- name: Complexity Gate
+  run: |
+    # Check complexity of changed files using CLI
+    for FILE in $(git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -E '\.(go|ts|py)$'); do
+      if [ -f "$FILE" ]; then
+        RESULT=$(ckb complexity "$FILE" 2>/dev/null || echo '{}')
+        CYCLOMATIC=$(echo "$RESULT" | jq '.cyclomatic // 0')
+        COGNITIVE=$(echo "$RESULT" | jq '.cognitive // 0')
+
+        if [ "$CYCLOMATIC" -gt 15 ]; then
+          echo "::error file=$FILE::Cyclomatic complexity $CYCLOMATIC exceeds threshold (15)"
+          exit 1
+        fi
+
+        if [ "$COGNITIVE" -gt 20 ]; then
+          echo "::warning file=$FILE::Cognitive complexity $COGNITIVE is high"
+        fi
+      fi
+    done
+```
+
+### Complexity Response
+
+```json
+{
+  "path": "internal/query/engine.go",
+  "cyclomatic": 12,
+  "cognitive": 18,
+  "lines": 450,
+  "functions": [
+    {"name": "Execute", "cyclomatic": 8, "cognitive": 12},
+    {"name": "parseQuery", "cyclomatic": 4, "cognitive": 6}
+  ],
+  "hotFunctions": ["Execute"]
+}
+```
+
+### Team-Specific Thresholds
+
+```yaml
+- name: Complexity Check
+  run: |
+    # Different thresholds for different areas
+    check_complexity() {
+      FILE=$1
+      THRESHOLD=$2
+      RESULT=$(curl -s "http://localhost:8080/complexity?path=$FILE")
+      CYCLOMATIC=$(echo "$RESULT" | jq '.cyclomatic // 0')
+
+      if [ "$CYCLOMATIC" -gt "$THRESHOLD" ]; then
+        echo "::error::$FILE has complexity $CYCLOMATIC (threshold: $THRESHOLD)"
+        return 1
+      fi
+    }
+
+    # Core code: strict threshold
+    for FILE in $(git diff --name-only ${{ github.base_ref }}...HEAD | grep 'internal/core'); do
+      check_complexity "$FILE" 10
+    done
+
+    # Generated code: relaxed threshold
+    for FILE in $(git diff --name-only ${{ github.base_ref }}...HEAD | grep 'generated/'); do
+      check_complexity "$FILE" 50
+    done
+```
+
+---
+
+## Dead Code Detection (v6.4)
+
+Identify unused code using telemetry data. Requires runtime telemetry to be enabled.
+
+### Why This Matters
+
+Dead code increases maintenance burden, binary size, and security surface. Catching it in CI prevents accumulation.
+
+### Basic Dead Code Check
+
+```yaml
+- name: Dead Code Check
+  run: |
+    RESULT=$(curl -s "http://localhost:8080/telemetry/dead-code?threshold=0.9&limit=20")
+    CANDIDATES=$(echo "$RESULT" | jq '.candidates | length')
+
+    if [ "$CANDIDATES" -gt 0 ]; then
+      echo "## Dead Code Candidates" >> $GITHUB_STEP_SUMMARY
+      echo "" >> $GITHUB_STEP_SUMMARY
+      echo "$RESULT" | jq -r '.candidates[] | "- \(.symbol): \(.reason)"' >> $GITHUB_STEP_SUMMARY
+
+      # Warning, not failure (telemetry may be incomplete)
+      echo "::warning::Found $CANDIDATES potential dead code candidates"
+    fi
+```
+
+### Response Format
+
+```json
+{
+  "candidates": [
+    {
+      "symbol": "ckb:repo:sym:abc123",
+      "name": "legacyHandler",
+      "path": "internal/api/legacy.go:45",
+      "reason": "No calls observed in 90 days",
+      "confidence": 0.95,
+      "lastSeen": "2024-09-15T00:00:00Z"
+    }
+  ],
+  "telemetryPeriod": "90d",
+  "coverage": 0.85
+}
+```
+
+### Blocking on New Dead Code
+
+```yaml
+- name: Prevent New Dead Code
+  run: |
+    # Get dead code before and after
+    BEFORE=$(curl -s "http://localhost:8080/telemetry/dead-code?ref=${{ github.base_ref }}" | jq '.candidates | length')
+    AFTER=$(curl -s "http://localhost:8080/telemetry/dead-code" | jq '.candidates | length')
+
+    if [ "$AFTER" -gt "$BEFORE" ]; then
+      echo "::error::PR introduces $((AFTER - BEFORE)) new dead code candidates"
+      exit 1
+    fi
+```
+
+---
+
+## Coupling Analysis (v6.5)
+
+Detect tightly coupled files that change together. Warns when coupled files change independently.
+
+### Why This Matters
+
+When files are coupled (change together 80%+ of the time), changing one without the other is often a bug. CI can catch this.
+
+### Check for Broken Coupling
+
+```yaml
+- name: Coupling Check
+  run: |
+    CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | tr '\n' ',' | sed 's/,$//')
+
+    if [ -n "$CHANGED" ]; then
+      # Use CLI command for coupling analysis
+      ckb coupling --files="$CHANGED" --min-correlation=0.7 > coupling-result.json 2>/dev/null || echo '{}' > coupling-result.json
+
+      MISSING=$(jq '.missingCoupled // [] | length' coupling-result.json)
+
+      if [ "$MISSING" -gt 0 ]; then
+        echo "## Coupling Warning" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "These files usually change together but weren't included:" >> $GITHUB_STEP_SUMMARY
+        jq -r '.missingCoupled[] | "- \(.file) (coupled with \(.coupledTo), \(.correlation * 100 | floor)%)"' coupling-result.json >> $GITHUB_STEP_SUMMARY
+
+        echo "::warning::$MISSING tightly-coupled files may need updates"
+      fi
+    fi
+```
+
+### Response Format
+
+```json
+{
+  "changedFiles": ["internal/api/handler.go"],
+  "missingCoupled": [
+    {
+      "file": "internal/api/handler_test.go",
+      "coupledTo": "internal/api/handler.go",
+      "couplingScore": 0.92,
+      "cochangeCount": 45
+    }
+  ],
+  "recommendation": "Consider updating handler_test.go"
+}
+```
+
+---
+
+## Cache Management
+
+Control CKB's cache for optimal CI performance.
+
+### Pre-warming Cache
+
+Warm the cache before analysis for faster queries:
+
+```yaml
+- name: Warm Cache
+  run: |
+    ckb serve --port 8080 &
+    sleep 2
+
+    # Warm common queries
+    curl -X POST "http://localhost:8080/cache/warm" \
+      -H "Content-Type: application/json" \
+      -d '{"scope": "architecture"}'
+```
+
+### Clearing Cache
+
+When you need fresh data:
+
+```yaml
+- name: Clear Stale Cache
+  run: |
+    # Clear all cache
+    curl -X POST "http://localhost:8080/cache/clear"
+
+    # Or clear specific tier
+    curl -X POST "http://localhost:8080/cache/clear" \
+      -H "Content-Type: application/json" \
+      -d '{"tier": "query"}'
+```
+
+### Cache Tiers
+
+| Tier | Contents | TTL |
+|------|----------|-----|
+| `query` | Symbol lookups, references | 5 min |
+| `view` | Architecture, hotspots | 1 hour |
+| `negative` | "Not found" results | 10 min |
+
+---
+
+## Language Quality Dashboard (v7.3)
+
+Validate multi-language project readiness across all languages in your codebase.
+
+### Check All Languages
+
+```yaml
+- name: Language Quality Check
+  run: |
+    RESULT=$(curl -s "http://localhost:8080/meta/languages")
+
+    # Find languages below quality threshold
+    LOW_QUALITY=$(echo "$RESULT" | jq '[.languages[] | select(.quality < 0.7)] | length')
+
+    if [ "$LOW_QUALITY" -gt 0 ]; then
+      echo "## Language Quality Issues" >> $GITHUB_STEP_SUMMARY
+      echo "" >> $GITHUB_STEP_SUMMARY
+      echo "$RESULT" | jq -r '.languages[] | select(.quality < 0.7) | "- \(.name): \(.quality * 100 | floor)% (\(.issues | join(", ")))"' >> $GITHUB_STEP_SUMMARY
+
+      echo "::warning::$LOW_QUALITY languages have quality issues"
+    fi
+```
+
+### Response Format
+
+```json
+{
+  "languages": [
+    {
+      "name": "go",
+      "quality": 0.95,
+      "indexer": "scip-go",
+      "version": "0.3.0",
+      "issues": []
+    },
+    {
+      "name": "python",
+      "quality": 0.60,
+      "indexer": "scip-python",
+      "version": null,
+      "issues": ["Indexer not installed", "Virtual env not detected"]
+    }
+  ],
+  "overallQuality": 0.78
+}
+```
+
+### Python-Specific Validation
+
+```yaml
+- name: Python Environment Check
+  if: hashFiles('**/*.py') != ''
+  run: |
+    RESULT=$(curl -s "http://localhost:8080/meta/python-env")
+
+    if ! echo "$RESULT" | jq -e '.detected' > /dev/null; then
+      echo "::warning::Python virtual environment not detected"
+      echo "$RESULT" | jq .
+    fi
+```
+
+### TypeScript Monorepo Detection
+
+```yaml
+- name: TypeScript Monorepo Check
+  if: hashFiles('**/tsconfig.json') != ''
+  run: |
+    RESULT=$(curl -s "http://localhost:8080/meta/typescript-monorepo")
+
+    PACKAGES=$(echo "$RESULT" | jq '.packages | length')
+    echo "Detected $PACKAGES TypeScript packages"
+
+    # Check for missing references
+    MISSING=$(echo "$RESULT" | jq '.missingReferences | length')
+    if [ "$MISSING" -gt 0 ]; then
+      echo "::warning::$MISSING packages have missing tsconfig references"
+    fi
+```
+
+---
+
+## Risk Audit (v6.5)
+
+Comprehensive codebase risk analysis using 8 weighted factors. Identifies critical areas and suggests quick wins.
+
+### Risk Factors
+
+| Factor | Weight | Description |
+|--------|--------|-------------|
+| `complexity` | 20% | Cyclomatic/cognitive complexity |
+| `test_coverage` | 20% | Percentage of code covered by tests |
+| `bus_factor` | 15% | Number of contributors (single-author = risky) |
+| `security_sensitive` | 15% | Contains auth/crypto/credential code |
+| `staleness` | 10% | Time since last modification |
+| `error_rate` | 10% | Runtime errors from telemetry |
+| `co_change_coupling` | 5% | Tightly coupled files |
+| `churn` | 5% | Frequency of changes |
+
+### Basic Audit
+
+```yaml
+- name: Risk Audit
+  run: |
+    RESULT=$(curl -s "http://localhost:8080/audit?minScore=60&limit=20")
+
+    CRITICAL=$(echo "$RESULT" | jq '.summary.critical')
+    HIGH=$(echo "$RESULT" | jq '.summary.high')
+
+    echo "## Risk Audit Results" >> $GITHUB_STEP_SUMMARY
+    echo "| Level | Count |" >> $GITHUB_STEP_SUMMARY
+    echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
+    echo "| Critical | $CRITICAL |" >> $GITHUB_STEP_SUMMARY
+    echo "| High | $HIGH |" >> $GITHUB_STEP_SUMMARY
+
+    if [ "$CRITICAL" -gt 0 ]; then
+      echo "::error::Found $CRITICAL critical risk files"
+      exit 1
+    fi
+```
+
+### Response Format
+
+```json
+{
+  "repo": "myproject",
+  "analyzedAt": "2024-12-23T10:00:00Z",
+  "items": [
+    {
+      "file": "internal/auth/login.go",
+      "riskScore": 82,
+      "riskLevel": "critical",
+      "factors": [
+        {"factor": "security_sensitive", "value": "auth, token", "weight": 0.15, "contribution": 15},
+        {"factor": "complexity", "value": "42", "weight": 0.20, "contribution": 20},
+        {"factor": "bus_factor", "value": "1 author", "weight": 0.15, "contribution": 15}
+      ],
+      "recommendation": "Add tests and second reviewer for auth code"
+    }
+  ],
+  "summary": {
+    "critical": 3,
+    "high": 12,
+    "medium": 45,
+    "low": 200,
+    "topRiskFactors": [
+      {"factor": "test_coverage", "count": 38},
+      {"factor": "bus_factor", "count": 25}
+    ]
+  },
+  "quickWins": [
+    {"action": "Add tests", "target": "internal/auth/login.go", "effort": "medium", "impact": "high"}
+  ]
+}
+```
+
+### Filter by Factor
+
+```yaml
+- name: Security-Sensitive Audit
+  run: |
+    # Only show files with security-sensitive code
+    curl -s "http://localhost:8080/audit?factor=security_sensitive&minScore=40" | jq '.items[] | "\(.file): \(.riskScore)"'
+```
+
+### Quick Wins Report
+
+```yaml
+- name: Quick Wins
+  run: |
+    RESULT=$(curl -s "http://localhost:8080/audit?quickWins=true")
+
+    echo "## Quick Wins" >> $GITHUB_STEP_SUMMARY
+    echo "$RESULT" | jq -r '.quickWins[] | "- **\(.action)**: \(.target) (effort: \(.effort), impact: \(.impact))"' >> $GITHUB_STEP_SUMMARY
+```
+
+---
+
+## Eval Suite (v7.0)
+
+Built-in evaluation framework for validating CKB's code intelligence quality. Useful for CI regression testing.
+
+### Why This Matters
+
+When upgrading CKB or changing indexes, you want to verify search quality hasn't regressed. The eval suite runs test cases against your codebase and reports pass/fail rates.
+
+### Basic Usage
+
+```yaml
+- name: CKB Eval
+  run: |
+    # Run eval with fixture directory
+    ckb eval --fixtures=.ckb/fixtures --format=json > eval-results.json
+
+    PASSED=$(jq '.passed' eval-results.json)
+    TOTAL=$(jq '.total' eval-results.json)
+
+    echo "## CKB Eval Results" >> $GITHUB_STEP_SUMMARY
+    echo "Passed: $PASSED / $TOTAL" >> $GITHUB_STEP_SUMMARY
+
+    # Fail if pass rate drops below threshold
+    RATE=$(echo "scale=2; $PASSED / $TOTAL" | bc)
+    if (( $(echo "$RATE < 0.90" | bc -l) )); then
+      echo "::error::Eval pass rate $RATE below threshold (0.90)"
+      exit 1
+    fi
+```
+
+### Fixture Format
+
+Test fixtures are YAML files in `.ckb/fixtures/`:
+
+```yaml
+# .ckb/fixtures/search-tests.yaml
+- id: find-engine
+  type: needle
+  description: "Should find Engine struct"
+  query: "Engine"
+  expectedSymbols:
+    - "internal/query/Engine"
+  topK: 5
+
+- id: ranking-handler
+  type: ranking
+  description: "Handler should rank above helper functions"
+  query: "handle"
+  expectedSymbols:
+    - "handleRequest"
+    - "handleResponse"
+  scope: "internal/api"
+```
+
+### Regression Detection
+
+```yaml
+- name: Eval Regression Check
+  run: |
+    # Compare against baseline
+    ckb eval --fixtures=.ckb/fixtures --format=json > current.json
+
+    # Get baseline from artifact
+    BASELINE_PASSED=$(cat baseline.json | jq '.passed')
+    CURRENT_PASSED=$(cat current.json | jq '.passed')
+
+    if [ "$CURRENT_PASSED" -lt "$BASELINE_PASSED" ]; then
+      echo "::error::Eval regression: $CURRENT_PASSED passed vs baseline $BASELINE_PASSED"
+      exit 1
+    fi
+```
+
+---
+
+## Diff Summary (v6.5)
+
+Summarize arbitrary git ranges, not just PRs. Useful for release notes and changelog generation.
+
+### Basic Usage
+
+```yaml
+- name: Release Summary
+  run: |
+    # Summarize changes between tags
+    RESULT=$(curl -s -X POST "http://localhost:8080/diff/summary" \
+      -H "Content-Type: application/json" \
+      -d '{"from": "v1.0.0", "to": "v1.1.0"}')
+
+    echo "## Release Summary" >> $GITHUB_STEP_SUMMARY
+    echo "" >> $GITHUB_STEP_SUMMARY
+    echo "$RESULT" | jq -r '.summary' >> $GITHUB_STEP_SUMMARY
+```
+
+### Response Format
+
+```json
+{
+  "from": "v1.0.0",
+  "to": "v1.1.0",
+  "summary": "15 files changed across 4 modules",
+  "modules": [
+    {"name": "internal/api", "additions": 200, "deletions": 50},
+    {"name": "internal/query", "additions": 100, "deletions": 20}
+  ],
+  "breakingChanges": [
+    {"symbol": "QueryOptions", "change": "Field 'Timeout' removed"}
+  ],
+  "newPublicSymbols": ["NewQueryEngine", "QueryResult"]
+}
+```
+
+---
+
 ## What This Is (and Isn't)
 
 **This is:** A way to get structured JSON about PR changes that you can parse and post as comments. It combines git diff data with CKB's hotspot/ownership/contract analysis to surface risk before merge.
 
 **This is not:**
-- A CLI command you can run directly (`ckb summarize-pr` doesn't exist yet)
 - Enforcement — it posts warnings, doesn't block merges by default
 - Magic — if you don't have CODEOWNERS, reviewers come from git-blame heuristics
 - Real-time — hotspot data comes from the last `refreshArchitecture` run
-
-**The awkward part:** You have to start a server (`ckb serve &`) and call it with `curl`. This is because v6.1 implemented the logic as HTTP handlers, not CLI commands. It works, but it's not as clean as `ckb summarize-pr --base=main`.
 
 **Recommended rollout:**
 1. Start with just the PR comment (informational)
@@ -848,6 +1552,13 @@ jobs:
 7. **Use `--force` for nightly builds** — Ensures maximum accuracy
 8. **Validate with `ckb doctor --tier`** — Catch missing tools early
 9. **Set `CKB_TIER` environment variable** — Control analysis depth explicitly
+10. **Use `/ready` for health checks** — Wait for server before queries
+11. **Export `/metrics` for dashboards** — Track CKB performance over time
+12. **Set complexity thresholds** — Prevent complex code from merging
+13. **Check coupling on PRs** — Catch incomplete changes early
+14. **Warm cache before analysis** — Speed up repeated queries
+15. **Run risk audit weekly** — Track technical debt trends
+16. **Use eval suite for upgrades** — Catch search quality regressions
 
 ## Example: Block High-Risk PRs
 
