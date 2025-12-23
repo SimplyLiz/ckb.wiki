@@ -999,6 +999,54 @@ ckb serve --help     # Server command help
 | `--index-server` | false | Enable index-serving endpoints (v7.3) |
 | `--index-config` | "" | Path to index server config file (TOML) (v7.3) |
 
+### Load Shedding (v7.3)
+
+Load shedding protects the server under heavy load by queuing and rejecting excess requests. Disabled by default.
+
+**Configuration in config.json:**
+
+```json
+{
+  "loadShedding": {
+    "enabled": true,
+    "maxConcurrentRequests": 100,
+    "queueSize": 50,
+    "queueTimeoutMs": 5000,
+    "priorityEndpoints": ["/health", "/ready", "/metrics", "/symbol/", "/search"],
+    "retryAfterSeconds": 5
+  }
+}
+```
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `enabled` | false | Enable load shedding |
+| `maxConcurrentRequests` | 100 | Max concurrent requests before queuing |
+| `queueSize` | 50 | Max requests waiting in queue |
+| `queueTimeoutMs` | 5000 | How long to wait in queue (ms) |
+| `priorityEndpoints` | [...] | Endpoints that bypass load shedding |
+| `retryAfterSeconds` | 5 | Value for Retry-After header |
+
+**Behavior:**
+- Requests beyond `maxConcurrentRequests` enter a queue
+- If queue is full or timeout expires, returns `503 Service Unavailable`
+- Priority endpoints (`/health`, `/ready`, `/metrics`) always proceed
+- Response includes `Retry-After` header
+
+**Adaptive Mode:**
+
+For latency-aware shedding, the adaptive shedder tracks response times and sheds earlier when latency exceeds targets:
+
+```json
+{
+  "loadShedding": {
+    "enabled": true,
+    "adaptive": true,
+    "targetLatencyMs": 100
+  }
+}
+```
+
 #### `ckb diag`
 | Flag | Default | Description |
 |------|---------|-------------|
