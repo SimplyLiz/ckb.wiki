@@ -13,6 +13,9 @@ CKB (Code Knowledge Backend) is designed as a layered system that abstracts mult
 - **v6.4** — Runtime Telemetry
 - **v6.5** — Developer Intelligence
 - **v7.0** — Zero-Friction UX (npm distribution, auto-setup)
+- **v7.1** — Tree-sitter Symbol Fallback (no-index operation)
+- **v7.2** — Multi-Tool Setup & Analysis Tiers
+- **v7.3** — Doc-Symbol Linking, Incremental Indexing & Callgraph
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -696,3 +699,248 @@ Observed usage from production runtime.
 **Hotspot Enhancement:**
 - Adds `observedUsage` field to hotspots
 - Usage weight (0.20) in scoring formula
+
+---
+
+## Zero-Friction Subsystems (v7.x)
+
+### Tree-sitter Symbol Fallback (`internal/symbols/`) — v7.1
+
+Zero-index operation for code intelligence without SCIP.
+
+```
+┌─────────────────────────────────────────┐
+│      Tree-sitter Symbol Extraction       │
+│                                         │
+│  Languages: Go, TS, JS, TSX, Python,    │
+│             Rust, Java, Kotlin          │
+│                                         │
+│  Triggers when:                         │
+│  - No SCIP index exists                 │
+│  - SCIP query fails                     │
+│  - User requests basic tier             │
+│                                         │
+│  Output:                                │
+│  - Source: "treesitter"                 │
+│  - Confidence: 0.7                      │
+│  - Symbol kind, name, location          │
+└─────────────────────────────────────────┘
+```
+
+**Extracted Symbols:**
+- Functions and methods
+- Classes, structs, interfaces
+- Constants and variables
+- Type definitions
+
+### Analysis Tiers (`internal/tier/`) — v7.2
+
+User-controllable analysis depth for performance/accuracy tradeoffs.
+
+```
+┌─────────────────────────────────────────┐
+│           Analysis Tiers                 │
+│                                         │
+│  ┌─────────────────────────────────┐   │
+│  │ Fast (Basic)                    │   │
+│  │ - Tree-sitter symbols only      │   │
+│  │ - No SCIP required              │   │
+│  │ - ~100ms latency                │   │
+│  ├─────────────────────────────────┤   │
+│  │ Standard (Enhanced)             │   │
+│  │ - SCIP index                    │   │
+│  │ - Full references               │   │
+│  │ - ~500ms latency                │   │
+│  ├─────────────────────────────────┤   │
+│  │ Full                            │   │
+│  │ - SCIP + LSP                    │   │
+│  │ - Complete analysis             │   │
+│  │ - ~2s latency                   │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  Precedence: CLI > ENV > Config > Auto  │
+└─────────────────────────────────────────┘
+```
+
+**Configuration:**
+- CLI: `ckb search "foo" --tier=fast`
+- Env: `CKB_TIER=standard`
+- Config: `"tier": "standard"` in `.ckb/config.json`
+
+### Doc-Symbol Linking (`internal/docs/`) — v7.3
+
+Bidirectional mapping between documentation and code symbols.
+
+```
+┌─────────────────────────────────────────┐
+│        Doc-Symbol Linking                │
+│                                         │
+│  Detection Methods:                     │
+│  ┌─────────────────────────────────┐   │
+│  │ Backtick: `Foo.Bar`             │   │
+│  │   Requires 2+ segments          │   │
+│  │   Confidence: 1.0               │   │
+│  ├─────────────────────────────────┤   │
+│  │ Directive: <!-- ckb:symbol -->  │   │
+│  │   Explicit full path            │   │
+│  │   Confidence: 1.0               │   │
+│  ├─────────────────────────────────┤   │
+│  │ Fence: Code block identifiers   │   │
+│  │   Tree-sitter extraction        │   │
+│  │   Confidence: 0.7               │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  Resolution:                            │
+│  1. Exact match → confidence 1.0        │
+│  2. Suffix match → confidence 0.95      │
+│  3. Ambiguous → multiple candidates     │
+│  4. Missing → symbol not found          │
+│                                         │
+│  Staleness Detection:                   │
+│  - missing_symbol: deleted              │
+│  - symbol_renamed: via alias chain      │
+│  - ambiguous_symbol: multiple matches   │
+│  - index_incomplete: lang not indexed   │
+└─────────────────────────────────────────┘
+```
+
+**MCP Tools (6 new):**
+- `indexDocs` — Scan and index documentation
+- `getDocsForSymbol` — Find docs referencing a symbol
+- `getSymbolsInDoc` — List symbols in a document
+- `getDocsForModule` — Find docs linked to a module
+- `checkDocStaleness` — Check for stale references
+- `getDocCoverage` — Documentation coverage stats
+
+### Incremental Indexing (`internal/incremental/`) — v7.3
+
+O(changed files) index updates instead of O(entire repo).
+
+```
+┌─────────────────────────────────────────┐
+│        Incremental Indexing              │
+│                                         │
+│  Pipeline:                              │
+│  ┌─────────────────────────────────┐   │
+│  │ 1. Change Detection             │   │
+│  │    git diff -z <last>..HEAD     │   │
+│  │    Tracks: A/M/D/R              │   │
+│  ├─────────────────────────────────┤   │
+│  │ 2. SCIP Extraction              │   │
+│  │    Run full scip-go             │   │
+│  │    Filter to changed files only │   │
+│  │    Extract symbols + calls      │   │
+│  ├─────────────────────────────────┤   │
+│  │ 3. Delta Application            │   │
+│  │    DELETE old data for file     │   │
+│  │    INSERT new symbols/edges     │   │
+│  │    Caller-owned edge invariant  │   │
+│  ├─────────────────────────────────┤   │
+│  │ 4. Transitive Invalidation (v2) │   │
+│  │    Track file dependencies      │   │
+│  │    Enqueue dependent files      │   │
+│  │    Drain on next full/eager     │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  Availability: Go projects only         │
+└─────────────────────────────────────────┘
+```
+
+**Accuracy Guarantees:**
+
+| Query Type | After Incremental | After Queue Drained |
+|------------|-------------------|---------------------|
+| Go to definition | Always accurate | Always accurate |
+| Find refs (forward) | Always accurate | Always accurate |
+| Find refs (reverse) | May be stale | Accurate |
+| Callees (outgoing) | Always accurate | Always accurate |
+| Callers (incoming) | May be stale | Accurate |
+
+**Transitive Invalidation Modes:**
+- `none` — Disabled
+- `lazy` — Enqueue, drain on `--force` (default)
+- `eager` — Enqueue and drain immediately
+- `deferred` — Drain periodically in background
+
+**Automatic Fallback:**
+- Falls back to full reindex when >50% files changed
+- Falls back on schema version mismatch
+- Falls back when no tracked commit exists
+
+**Database Tables (Schema v7):**
+- `indexed_files` — Per-file state and hash
+- `file_symbols` — Symbols per file
+- `index_meta` — Index state and commit tracking
+- `callgraph` — Call edges with location anchors
+- `file_deps` — File dependency graph (v2)
+- `rescan_queue` — Pending transitive rescans (v2)
+
+### Multi-Tool Setup (`cmd/ckb/setup.go`) — v7.2
+
+Interactive MCP configuration for 6 AI coding tools.
+
+```
+┌─────────────────────────────────────────┐
+│           ckb setup                      │
+│                                         │
+│  Supported Tools:                       │
+│  ┌─────────────────────────────────┐   │
+│  │ Claude Code  .mcp.json          │   │
+│  │ Cursor       .cursor/mcp.json   │   │
+│  │ Windsurf     ~/.codeium/...     │   │
+│  │ VS Code      .vscode/mcp.json   │   │
+│  │ OpenCode     opencode.json      │   │
+│  │ Claude Desktop platform-specific│   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  Modes:                                 │
+│  - Interactive (default)               │
+│  - Direct: --tool=cursor               │
+│  - Portable: --npx                     │
+│  - Global: --global                    │
+└─────────────────────────────────────────┘
+```
+
+### Index Management (`internal/index/`) — v7.2
+
+Smart indexing with freshness tracking and skip-if-fresh.
+
+```
+┌─────────────────────────────────────────┐
+│        Index Management                  │
+│                                         │
+│  Features:                              │
+│  ┌─────────────────────────────────┐   │
+│  │ Language Detection              │   │
+│  │   go.mod, package.json, etc.    │   │
+│  ├─────────────────────────────────┤   │
+│  │ Indexer Discovery               │   │
+│  │   Check if scip-* installed     │   │
+│  │   Show install instructions     │   │
+│  ├─────────────────────────────────┤   │
+│  │ Skip-if-Fresh                   │   │
+│  │   Compare HEAD to indexed commit│   │
+│  │   Skip if unchanged             │   │
+│  ├─────────────────────────────────┤   │
+│  │ Lock File                       │   │
+│  │   .ckb/index.lock (flock)       │   │
+│  │   Prevents concurrent indexing  │   │
+│  └─────────────────────────────────┘   │
+│                                         │
+│  Metadata: .ckb/index-meta.json         │
+│  - commitHash, fileCount, duration      │
+└─────────────────────────────────────────┘
+```
+
+**Languages Supported (v7.2):**
+- Go (scip-go)
+- TypeScript/JavaScript (scip-typescript)
+- Python (scip-python)
+- Rust (rust-analyzer + scip-rust)
+- Java (scip-java)
+- Kotlin (scip-kotlin)
+- C/C++ (scip-clang)
+- Dart (scip-dart)
+- Ruby (scip-ruby)
+- C# (scip-dotnet)
+- PHP (scip-php)

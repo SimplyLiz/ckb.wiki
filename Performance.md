@@ -89,7 +89,7 @@ Simulated tool processing with multiple items:
 |----------|-------|------|--------|----------|
 | OwnershipResolution | 100 files × 50 rules | 9.2 ms | 300ms | 96.9% |
 
-## v7.4 Incremental Indexing
+## v7.3 Incremental Indexing
 
 Incremental indexing (Go only) makes `ckb index` O(changed files) instead of O(entire repo).
 

@@ -320,3 +320,9 @@ ckb docs coverage --fail-under=80
 - Suffix-based resolution with confidence scoring
 - Staleness detection for missing/ambiguous references
 - MCP tools: `indexDocs`, `getDocsForSymbol`, `checkDocStaleness`, `getDocCoverage`
+
+## Related
+
+- [[CI-CD-Integration]] - Documentation coverage enforcement in CI
+- [[User Guide]] - CLI commands including `ckb docs`
+- [[Configuration]] - Documentation path configuration
