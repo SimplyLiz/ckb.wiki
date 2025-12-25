@@ -2,49 +2,108 @@
 
 CKB (Code Knowledge Backend) gives AI assistants deep understanding of your codebase. This guide organizes all features by **what you can accomplish** rather than by version or implementation.
 
-## What CKB Enables
+---
 
-| Use Case | What You Can Do |
-|----------|-----------------|
-| [Code Navigation](#code-navigation--discovery) | Find symbols, trace call graphs, understand structure |
-| [Impact Analysis](#impact-analysis--safety) | Assess change safety, find blast radius, detect breaking changes |
-| [Architecture](#architectural-understanding) | Understand module structure, document decisions, track responsibilities |
-| [Ownership](#ownership--review) | Find who owns what, identify reviewers, track ownership drift |
-| [Code Quality](#code-quality--risk) | Find hotspots, detect dead code, audit risk, analyze coupling |
-| [Documentation](#documentation-intelligence) | Link docs to code, detect staleness, enforce coverage |
-| [Multi-Repo](#multi-repo--federation) | Search across repos, analyze contracts, serve indexes remotely |
-| [Runtime Intelligence](#runtime-intelligence) | Connect telemetry to code, detect production dead code |
-| [Automation](#automation--cicd) | Daemon mode, webhooks, scheduled tasks, PR analysis |
-| [Language Support](#language-support) | Quality tiers, indexer requirements |
-| [Response Quality](#response-quality) | Confidence tiers, provenance, drilldowns |
+## Quick Reference
+
+Jump to any feature:
+
+| Category | Key Features | Best For |
+|----------|--------------|----------|
+| [Code Navigation](#code-navigation--discovery) | [Symbol Search](#symbol-search) · [Call Graph](#call-graph) · [Trace Usage](#trace-usage) · [Entrypoints](#list-entrypoints) | Finding and understanding code |
+| [Impact Analysis](#impact-analysis--safety) | [Blast Radius](#impact-analysis-1) · [Risk Scoring](#risk-audit) · [Hotspots](#hotspot-detection) · [PR Summary](#pr-summary) | Safe refactoring and changes |
+| [Architecture](#architectural-understanding) | [Module Overview](#module-overview) · [ADRs](#architectural-decision-records-adrs) · [Explain Origin](#explain-origin) | Understanding system design |
+| [Ownership](#ownership--review) | [CODEOWNERS](#ownership-lookup) · [Ownership Drift](#ownership-drift) · [Reviewer Suggestions](#reviewer-suggestions) | Code review and accountability |
+| [Code Quality](#code-quality--risk) | [Dead Code](#dead-code-detection) · [Coupling](#coupling-analysis) · [Justify Symbol](#justify-symbol) · [Quick Wins](#quick-wins) | Technical debt reduction |
+| [Documentation](#documentation-intelligence) | [Doc-Symbol Linking](#doc-symbol-linking) · [Staleness Detection](#staleness-detection) · [Coverage](#coverage-metrics) | Keeping docs accurate |
+| [Multi-Repo](#multi-repo--federation) | [Federation](#federation-management) · [Contracts](#contract-detection) · [Remote Serving](#remote-index-serving) | Cross-repo visibility |
+| [Runtime](#runtime-intelligence) | [Telemetry](#telemetry-integration) · [Observed Usage](#observed-usage) · [Production Dead Code](#dead-code-from-telemetry) | Production insights |
+| [Automation](#automation--cicd) | [Daemon](#daemon-mode) · [Watch Mode](#watch-mode) · [Webhooks](#webhooks) · [Incremental Index](#incremental-indexing) | CI/CD integration |
 
 ---
 
 ## Code Navigation & Discovery
 
-**Find and understand code without reading every file.**
+### Why This Matters
+
+**The Problem:** In large codebases, developers spend 60%+ of their time reading and understanding code. AI assistants make this worse by guessing at code structure, returning text matches instead of semantic results, and missing cross-file relationships.
+
+**The Solution:** CKB provides semantic code navigation—find any symbol instantly, trace how code flows through your system, and understand what matters without reading every file.
+
+### When to Use
+
+- Onboarding to a new codebase
+- Understanding unfamiliar code before modifying it
+- Finding all the places that use a particular function
+- Tracing how a request flows through your system
+- Identifying the main entry points of an application
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Symbol Search** | Find functions, types, interfaces by name | `searchSymbols`, `ckb search` |
-| **Find References** | All places a symbol is used | `findReferences`, `ckb refs` |
-| **Go to Definition** | Jump to where a symbol is defined | `getSymbol`, `ckb symbol` |
-| **Call Graph** | Who calls this? What does it call? | `getCallGraph`, `ckb callgraph` |
-| **Trace Usage** | How is this symbol reached from entrypoints? | `traceUsage`, `ckb trace` |
-| **List Entrypoints** | API handlers, CLI mains, background jobs | `listEntrypoints`, `ckb entrypoints` |
-| **Key Concepts** | Important symbols and patterns in the codebase | `listKeyConcepts`, `ckb concepts` |
-| **Explain File** | File-level orientation and purpose | `explainFile` |
-| **Explain Path** | Why does this path/directory exist? | `explainPath` |
-| **Recently Relevant** | What files matter right now? | `recentlyRelevant`, `ckb recent` |
+#### Symbol Search
+Find functions, types, interfaces, and variables by name with semantic understanding.
 
-### Example Prompts
+```bash
+ckb search "Handler"           # Find all Handler-related symbols
+ckb search "User" --kind=type  # Find only types
+```
 
-> "Find all functions that handle HTTP requests"
-> "Show me the call graph for `ProcessPayment`"
-> "What code paths lead to `sendEmail`?"
-> "List the main entry points in this service"
+**Value:** Unlike grep, this finds semantic matches—`UserHandler` when you search "Handler", even if "Handler" isn't a substring.
+
+#### Find References
+All places a symbol is used across your entire codebase.
+
+```bash
+ckb refs "internal/api.HandleRequest"
+```
+
+**Value:** Returns semantic references, not text matches. Won't match comments or strings containing the same text.
+
+#### Call Graph
+See who calls a function and what it calls—the backbone of impact analysis.
+
+```bash
+ckb callgraph "ProcessPayment" --depth=2
+```
+
+**Value:** Understand the dependency chain. If `ProcessPayment` fails, what else breaks?
+
+#### Trace Usage
+How is this symbol reached from system entry points?
+
+```bash
+ckb trace "sendEmail"
+```
+
+**Value:** Answers "How does a user action eventually trigger this code?" Shows the path from API handlers, CLI commands, or background jobs.
+
+#### List Entrypoints
+API handlers, CLI commands, scheduled jobs, event handlers.
+
+```bash
+ckb entrypoints
+```
+
+**Value:** Quickly understand what your application actually does—its public surface area.
+
+#### Key Concepts
+The most important symbols and patterns in the codebase.
+
+```bash
+ckb concepts
+```
+
+**Value:** Get oriented in an unfamiliar codebase. Surfaces the domain concepts that matter most.
+
+#### Explain File / Explain Path
+Understand why a file or directory exists.
+
+**Value:** "What is `internal/adapters/` for?" Get architectural context without reading every file.
+
+#### Recently Relevant
+What files and symbols have been active lately?
+
+**Value:** Focus on what matters now, not ancient code nobody touches.
 
 ### How It Works
 
@@ -55,33 +114,54 @@ CKB uses a **backend ladder** for queries:
 
 **Hybrid Retrieval (v7.4):** Search combines text matching with graph-based ranking (Personalized PageRank) to surface structurally related symbols, achieving 100% recall on benchmarks.
 
+### Example Prompts
+
+> "Find all functions that handle HTTP requests"
+> "Show me the call graph for `ProcessPayment`"
+> "What code paths lead to `sendEmail`?"
+> "List the main entry points in this service"
+> "What are the key domain concepts in this codebase?"
+
 **See also:** [[User-Guide#cli-commands]], [[Hybrid-Retrieval]]
 
 ---
 
 ## Impact Analysis & Safety
 
-**Know what will break before you change it.**
+### Why This Matters
+
+**The Problem:** Refactoring is risky. A "simple rename" can break production. Developers either avoid changes (accumulating tech debt) or make changes blind (causing incidents).
+
+**The Solution:** CKB tells you exactly what will break before you change it. Know the blast radius, understand the risk, and make informed decisions.
+
+### When to Use
+
+- Before refactoring any code
+- Reviewing pull requests
+- Deciding whether to delete "dead" code
+- Prioritizing which tech debt to pay down
+- Assessing risk of a change
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Impact Analysis** | Blast radius of changing a symbol | `analyzeImpact`, `ckb impact` |
-| **Risk Scoring** | Multi-factor risk assessment | `auditRisk`, `ckb audit` |
-| **Hotspot Detection** | High-churn, high-complexity code | `getHotspots`, `ckb hotspots` |
-| **Diff Summary** | What changed and what might break | `summarizeDiff`, `ckb diff-summary` |
-| **PR Summary** | Pull request analysis with risk assessment | `summarizePr`, `ckb pr-summary` |
-| **Breaking Changes** | Detect signature/contract changes | `analyzeImpact --breaking` |
+#### Impact Analysis
+The blast radius of changing a symbol—who depends on it?
 
-### Example Prompts
+```bash
+ckb impact "UserService.Authenticate"
+```
 
-> "What will break if I rename `UserService`?"
-> "Analyze the risk of this PR"
-> "Which files are the most dangerous to change?"
-> "Is it safe to delete `legacyHandler`?"
+**Value:** Shows all callers across all modules, with module spread and risk score. A function called from 1 place is safe to change; one called from 47 places across 12 modules needs careful planning.
 
-### Risk Factors (8 Weighted Signals)
+#### Risk Audit
+Multi-factor risk scoring based on 8 weighted signals.
+
+```bash
+ckb audit "internal/payments"
+ckb audit --quick-wins  # High-impact, low-risk improvements
+```
+
+**Value:** Prioritize what to fix. Don't refactor randomly—fix the highest-risk code first.
 
 | Factor | Weight | Description |
 |--------|--------|-------------|
@@ -94,36 +174,99 @@ CKB uses a **backend ladder** for queries:
 | Coupling | 5% | High co-change coupling |
 | Churn | 5% | Frequent modifications |
 
+#### Hotspot Detection
+High-churn + high-complexity files—where bugs hide.
+
+```bash
+ckb hotspots
+ckb hotspots --trend  # Show 30-day trend
+```
+
+**Value:** Research shows hotspots predict future bugs. Fix these first.
+
+#### Diff Summary
+What changed in a diff and what might break?
+
+```bash
+ckb diff-summary HEAD~1..HEAD
+```
+
+**Value:** Quick risk assessment of any commit or range of commits.
+
+#### PR Summary
+Pull request analysis with risk assessment and reviewer suggestions.
+
+```bash
+ckb pr-summary --base=main --head=feature-branch
+```
+
+**Value:** Automated first-pass code review. Catches risky changes before humans review.
+
+#### Breaking Changes
+Detect signature or contract changes that break callers.
+
+```bash
+ckb impact "MyAPI" --breaking
+```
+
+**Value:** Find changes that require updating callers—before you merge.
+
+### Example Prompts
+
+> "What will break if I rename `UserService`?"
+> "Analyze the risk of this PR"
+> "Which files are the most dangerous to change?"
+> "Is it safe to delete `legacyHandler`?"
+> "Give me quick wins for reducing technical debt"
+
 **See also:** [[User-Guide#ckb-impact]], [[User-Guide#ckb-audit]]
 
 ---
 
 ## Architectural Understanding
 
-**Know how the codebase is organized and why decisions were made.**
+### Why This Matters
+
+**The Problem:** Architecture knowledge lives in people's heads. When they leave, it's lost. New developers can't understand why code is structured the way it is. "Why did we choose Redis?" has no written answer.
+
+**The Solution:** CKB captures and surfaces architectural knowledge—module boundaries, responsibilities, and decision records (ADRs). Architecture becomes queryable.
+
+### When to Use
+
+- Onboarding new team members
+- Understanding why past decisions were made
+- Documenting new architectural decisions
+- Reviewing module boundaries and responsibilities
+- Explaining unfamiliar code to AI assistants
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Architecture Overview** | High-level structure and dependencies | `getArchitecture`, `ckb arch` |
-| **Module Overview** | Boundaries, responsibilities, owners | `getModuleOverview`, `ckb modules` |
-| **Module Responsibilities** | What each module is responsible for | `getModuleResponsibilities` |
-| **Module Annotations** | Add metadata to modules | `ckb modules annotate` |
-| **ADR Management** | Create/query Architectural Decision Records | `listDecisions`, `createDecision`, `ckb decisions` |
-| **Explain Symbol** | Full context: origin, evolution, warnings | `explainSymbol`, `ckb explain` |
-| **Explain Origin** | Trace history through renames | `explainOrigin` |
+#### Architecture Overview
+High-level structure showing module dependencies.
 
-### Example Prompts
+```bash
+ckb arch
+```
 
-> "Give me an architecture overview"
-> "What is the `internal/auth` module responsible for?"
-> "Why was Redis chosen for caching?" (finds ADR)
-> "Explain why `LegacyParser` exists and who added it"
+**Value:** Get a map of the system in seconds. See how modules connect without reading every import statement.
 
-### Architectural Decision Records (ADRs)
+#### Module Overview
+Boundaries, responsibilities, and owners for any module.
 
-ADRs document important architectural choices:
+```bash
+ckb modules
+ckb modules internal/auth
+```
+
+**Value:** Understand what a module is supposed to do, not just what files it contains.
+
+#### Module Responsibilities
+What each module is responsible for.
+
+**Value:** "What does the `internal/events` module handle?" Get a concise answer.
+
+#### Architectural Decision Records (ADRs)
+Document and query important architectural choices.
 
 ```bash
 # Create an ADR
@@ -137,7 +280,33 @@ ckb decisions create \
 ckb decisions --search "caching"
 ```
 
-ADRs automatically surface in `explain`, `justify`, and `impact` commands for their linked modules.
+**Value:** Architecture decisions survive team changes. "Why Redis?" has a searchable answer. ADRs automatically surface in `explain`, `justify`, and `impact` commands.
+
+#### Explain Symbol
+Full context for any symbol—origin, evolution, warnings.
+
+```bash
+ckb explain "LegacyParser"
+```
+
+**Value:** Understand not just what code does, but why it exists and whether it's safe to touch.
+
+#### Explain Origin
+Trace history through renames and moves.
+
+```bash
+ckb origin "CurrentName"
+```
+
+**Value:** "This was called X before, renamed in commit Y by Z for reason W."
+
+### Example Prompts
+
+> "Give me an architecture overview"
+> "What is the `internal/auth` module responsible for?"
+> "Why was Redis chosen for caching?"
+> "Explain why `LegacyParser` exists and who added it"
+> "What architectural decisions affect the payment system?"
 
 **See also:** [[Configuration#architectural-decision-records]], [[User-Guide#ckb-decisions]]
 
@@ -145,23 +314,58 @@ ADRs automatically surface in `explain`, `justify`, and `impact` commands for th
 
 ## Ownership & Review
 
-**Know who owns what and who should review changes.**
+### Why This Matters
+
+**The Problem:** Code reviews are slow because finding the right reviewer is hard. CODEOWNERS files get stale. The person who "owns" code in CODEOWNERS hasn't touched it in 2 years.
+
+**The Solution:** CKB combines explicit ownership (CODEOWNERS) with actual git history to find who really owns code and who should review changes.
+
+### When to Use
+
+- Finding the right reviewer for a PR
+- Identifying who to ask about unfamiliar code
+- Detecting ownership drift (CODEOWNERS vs reality)
+- Understanding team boundaries
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Ownership Lookup** | CODEOWNERS + git blame | `getOwnership`, `ckb ownership` |
-| **Ownership Drift** | Detect ownership changes over time | `getOwnershipDrift` |
-| **Reviewer Suggestions** | Who should review this change? | `summarizePr` |
-| **Recent Contributors** | Who has been active in this area? | `recentlyRelevant`, `ckb recent` |
+#### Ownership Lookup
+Who owns this code? Combines CODEOWNERS with git blame.
 
-### Example Prompts
+```bash
+ckb ownership internal/api/handler.go
+ckb ownership --module internal/auth
+```
 
-> "Who owns the authentication code?"
-> "Who should review changes to `payment/processor.go`?"
-> "Has ownership of the API layer changed recently?"
-> "Who has been working on the search module?"
+**Value:** Get the real owner, not just what CODEOWNERS says. Time-weighted blame gives higher weight to recent contributors.
+
+#### Ownership Drift
+When CODEOWNERS doesn't match reality.
+
+```bash
+ckb ownership-drift
+```
+
+**Value:** Keep CODEOWNERS accurate. Find modules where the listed owner hasn't contributed in months.
+
+#### Reviewer Suggestions
+Who should review this change?
+
+Built into `summarizePr`—automatically suggests reviewers based on:
+- CODEOWNERS rules
+- Recent contributors to affected files
+- Module expertise
+
+**Value:** Stop guessing who should review. Get data-driven suggestions.
+
+#### Recent Contributors
+Who has been active in this area?
+
+```bash
+ckb recent internal/payments
+```
+
+**Value:** Find the people who actually know this code right now.
 
 ### How Ownership Works
 
@@ -170,25 +374,104 @@ CKB combines multiple signals:
 - **Git Blame** — Weighted by recency, filters bot commits
 - **Commit History** — Active contributors in time window
 
+### Example Prompts
+
+> "Who owns the authentication code?"
+> "Who should review changes to `payment/processor.go`?"
+> "Has ownership of the API layer changed recently?"
+> "Who has been working on the search module?"
+
 **See also:** [[User-Guide#ckb-ownership]]
 
 ---
 
 ## Code Quality & Risk
 
-**Find problem areas and prioritize refactoring.**
+### Why This Matters
+
+**The Problem:** Technical debt accumulates invisibly. Teams don't know which code is most dangerous. Dead code lingers forever. Refactoring efforts are scattered and unfocused.
+
+**The Solution:** CKB quantifies code quality—find hotspots, detect dead code, analyze coupling, and prioritize improvements based on data.
+
+### When to Use
+
+- Planning refactoring efforts
+- Deciding what to delete
+- Finding high-risk code before it causes problems
+- Prioritizing tech debt reduction
+- Preparing codebase for new developers
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Hotspots** | High-churn + high-complexity files | `getHotspots`, `ckb hotspots` |
-| **Complexity Analysis** | Cyclomatic/cognitive complexity per file | `getComplexity`, `ckb complexity` |
-| **Coupling Analysis** | Files that change together | `analyzeCoupling`, `ckb coupling` |
-| **Dead Code Detection** | Unused code (static + telemetry) | `findDeadCodeCandidates`, `ckb dead-code` |
-| **Justify Symbol** | Keep/investigate/remove verdict | `justifySymbol`, `ckb justify` |
-| **Risk Audit** | Multi-factor risk scoring | `auditRisk`, `ckb audit` |
-| **Quick Wins** | High-impact, low-effort improvements | `auditRisk --quick-wins` |
+#### Hotspots
+Files with high churn AND high complexity—where bugs live.
+
+```bash
+ckb hotspots
+ckb hotspots --trend  # 30-day projection
+```
+
+**Value:** Research shows hotspots predict 70%+ of future defects. Fix these first.
+
+#### Complexity Analysis
+Cyclomatic and cognitive complexity per file.
+
+```bash
+ckb complexity internal/query/engine.go
+```
+
+**Value:** Find files that are too complex to maintain safely.
+
+#### Coupling Analysis
+Files that change together—hidden dependencies.
+
+```bash
+ckb coupling internal/query/engine.go --min-correlation=0.5
+```
+
+**Value:** High coupling means changes ripple unexpectedly. These are refactoring candidates.
+
+#### Dead Code Detection
+Code with no references (static) or no runtime calls (with telemetry).
+
+```bash
+ckb dead-code
+ckb dead-code --min-confidence=0.8
+```
+
+**Value:** Delete code safely. Less code = fewer bugs, faster builds, easier onboarding.
+
+#### Justify Symbol
+Keep, investigate, or remove? A verdict for any symbol.
+
+```bash
+ckb justify "oldHelper"
+```
+
+Returns one of:
+- **keep** — Has references, is entrypoint, or has ADR justifying it
+- **investigate** — Unclear, needs human review
+- **remove** — No references, no runtime usage, safe to delete
+
+**Value:** Don't guess about dead code. Get a data-driven verdict.
+
+#### Quick Wins
+High-impact, low-risk improvements.
+
+```bash
+ckb audit --quick-wins
+```
+
+**Value:** Get immediate ROI from refactoring. Fix the easy things first.
+
+#### Export for LLM
+LLM-optimized codebase export with importance ranking.
+
+```bash
+ckb export --min-complexity=10 --max-symbols=200
+```
+
+**Value:** Feed your AI assistant the most important symbols, not random files.
 
 ### Example Prompts
 
@@ -196,23 +479,7 @@ CKB combines multiple signals:
 > "Is `oldHelper` still used anywhere?"
 > "Which files always change together?"
 > "Give me quick wins for reducing technical debt"
-
-### Justify Verdicts
-
-`justifySymbol` returns one of:
-- **keep** — Has references, is entrypoint, or has ADR justifying it
-- **investigate** — Unclear, needs human review
-- **remove** — No references, no runtime usage, safe to delete
-
-### Export for LLM
-
-Export your codebase in an LLM-optimized format:
-
-```bash
-ckb export --min-complexity=10 --max-symbols=200
-```
-
-Output includes module map, cross-module connections, and importance-ranked symbols.
+> "What code can I safely delete?"
 
 **See also:** [[User-Guide#ckb-hotspots]], [[User-Guide#ckb-justify]], [[Telemetry]]
 
@@ -220,18 +487,73 @@ Output includes module map, cross-module connections, and importance-ranked symb
 
 ## Documentation Intelligence
 
-**Keep documentation in sync with code.**
+### Why This Matters
+
+**The Problem:** Documentation lies. Code changes, docs don't. References to `OldClassName` stay in docs forever. There's no way to know if docs are accurate.
+
+**The Solution:** CKB links documentation to code symbols and detects when references become stale. Enforce documentation coverage in CI.
+
+### When to Use
+
+- Maintaining API documentation
+- Finding docs that reference specific code
+- Detecting outdated documentation
+- Enforcing documentation standards in CI
+- Keeping READMEs accurate
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Doc-Symbol Linking** | Connect docs to code symbols | `indexDocs`, `ckb docs index` |
-| **Find Docs for Symbol** | What docs mention this code? | `getDocsForSymbol`, `ckb docs symbol` |
-| **Find Symbols in Doc** | What code does this doc reference? | `getSymbolsInDoc`, `ckb docs file` |
-| **Staleness Detection** | Find outdated symbol references | `checkDocStaleness`, `ckb docs stale` |
-| **Coverage Metrics** | Documentation coverage stats | `getDocCoverage`, `ckb docs coverage` |
-| **CI Enforcement** | Fail if coverage drops | `ckb docs coverage --fail-under=80` |
+#### Doc-Symbol Linking
+Connect documentation to code symbols automatically.
+
+```bash
+ckb docs index
+```
+
+**Value:** CKB scans your markdown for code references and links them to actual symbols.
+
+Detection methods:
+- **Backticks:** `UserService.Authenticate` in markdown
+- **Directives:** `<!-- ckb:symbol internal.auth.UserService -->`
+- **Fenced Code:** Parses code blocks in 8 languages
+
+#### Find Docs for Symbol
+What documentation mentions this code?
+
+```bash
+ckb docs symbol "Engine.Start"
+```
+
+**Value:** "Is this function documented anywhere?" Get an instant answer.
+
+#### Find Symbols in Doc
+What code does this document reference?
+
+```bash
+ckb docs file README.md
+```
+
+**Value:** See all the code symbols a document claims to document.
+
+#### Staleness Detection
+Find documentation with broken or renamed symbol references.
+
+```bash
+ckb docs stale
+ckb docs stale README.md
+```
+
+**Value:** Find docs that lie. If a symbol was renamed, CKB tells you the new name.
+
+#### Coverage Metrics
+Documentation coverage statistics.
+
+```bash
+ckb docs coverage
+ckb docs coverage --fail-under=80  # CI enforcement
+```
+
+**Value:** Track and enforce documentation standards.
 
 ### Example Prompts
 
@@ -240,33 +562,105 @@ Output includes module map, cross-module connections, and importance-ranked symb
 > "What's our documentation coverage?"
 > "Which symbols are completely undocumented?"
 
-### Detection Methods
-
-CKB detects symbol references via:
-- **Backticks:** `UserService.Authenticate` in markdown
-- **Directives:** `<!-- ckb:symbol internal.auth.UserService -->`
-- **Fenced Code:** Parses code blocks in 8 languages
-
 **See also:** [[Doc-Symbol-Linking]]
 
 ---
 
 ## Multi-Repo & Federation
 
-**Search and analyze across multiple repositories.**
+### Why This Matters
+
+**The Problem:** Microservices and monorepos create silos. You can't search across repos. API changes in one repo break consumers in another. There's no cross-repo visibility.
+
+**The Solution:** CKB federation provides unified search and analysis across multiple repositories. Find symbols, trace contracts, and analyze impact organization-wide.
+
+### When to Use
+
+- Searching across all your microservices
+- Understanding API consumers before changing contracts
+- Finding hotspots across an entire platform
+- Serving indexes to remote teams
+- Managing multiple local repositories
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Federation Management** | Create/manage repo collections | `ckb federation create/add/sync` |
-| **Cross-Repo Search** | Search modules, ownership, decisions | `federationSearchModules`, `federationSearchOwnership` |
-| **Cross-Repo Hotspots** | Hotspots across all repos | `federationGetHotspots` |
-| **Contract Detection** | Find proto/OpenAPI contracts | `listContracts`, `ckb contracts list` |
-| **Contract Impact** | What breaks if I change this API? | `analyzeContractImpact`, `ckb contracts impact` |
-| **Remote Index Serving** | Serve indexes over HTTP | `ckb serve --index-server` |
-| **Remote Federation** | Query remote CKB servers | `federationAddRemote`, `federationSearchSymbolsHybrid` |
-| **Repo Registry** | Register and switch between repos | `listRepos`, `switchRepo`, `ckb repo` |
+#### Federation Management
+Create and manage collections of repositories.
+
+```bash
+ckb federation create platform --description "Our microservices"
+ckb federation add platform --repo-id=api --path=/code/api
+ckb federation sync platform
+```
+
+**Value:** Query across all repos as if they were one codebase.
+
+#### Cross-Repo Search
+Search modules, ownership, and decisions across all federated repos.
+
+**Value:** "Find all authentication modules across our microservices"—answered in seconds.
+
+#### Cross-Repo Hotspots
+Aggregated hotspots across all repositories.
+
+```bash
+ckb federation hotspots platform
+```
+
+**Value:** See which repos and files are most volatile across your entire platform.
+
+#### Contract Detection
+Find Protocol Buffer and OpenAPI contracts.
+
+```bash
+ckb contracts list platform
+```
+
+| Type | Extensions | Detection |
+|------|------------|-----------|
+| Protocol Buffers | `.proto` | Package, imports, services |
+| OpenAPI | `.yaml`, `.json` | Paths, servers, version |
+
+**Value:** Know what APIs exist across your organization.
+
+#### Contract Impact
+What breaks if you change an API?
+
+```bash
+ckb contracts impact platform --repo=api --path=proto/user.proto
+```
+
+**Value:** Before changing a proto, know all consumers—direct and transitive.
+
+#### Remote Index Serving
+Serve indexes over HTTP for remote clients.
+
+```bash
+ckb serve --index-server --index-config config.toml
+```
+
+**Value:** Central teams can serve indexes to the entire organization.
+
+#### Remote Federation
+Query remote CKB servers alongside local repos.
+
+```bash
+ckb federation add-remote platform prod --url=https://ckb.company.com
+ckb federation search-hybrid platform "Handler"
+```
+
+**Value:** Distributed code intelligence—query across teams without sharing databases.
+
+#### Repo Registry
+Register and switch between local repositories.
+
+```bash
+ckb repo add api /code/api
+ckb repo add frontend /code/frontend
+ckb mcp --repo=api
+```
+
+**Value:** Manage multiple projects without changing directories.
 
 ### Example Prompts
 
@@ -275,49 +669,72 @@ CKB detects symbol references via:
 > "Show hotspots across all backend repos"
 > "Who should I notify before changing `user.proto`?"
 
-### Contract-Aware Analysis
-
-CKB detects and tracks API contracts:
-
-| Type | Extensions | Detection |
-|------|------------|-----------|
-| Protocol Buffers | `.proto` | Package, imports, services |
-| OpenAPI | `.yaml`, `.json` | Paths, servers, version |
-
-Impact analysis shows direct and transitive consumers with confidence tiers.
-
 **See also:** [[Federation]], [[Configuration#index-server-configuration-v73]], [[Authentication]]
 
 ---
 
 ## Runtime Intelligence
 
-**Connect production telemetry to code understanding.**
+### Why This Matters
+
+**The Problem:** Static analysis can't tell you what code actually runs in production. You might delete "dead" code that's actually called by a critical cron job. Impact analysis misses runtime call patterns.
+
+**The Solution:** CKB integrates with OpenTelemetry to ingest production call data. Know which functions are actually called, how often, and by whom.
+
+### When to Use
+
+- Finding truly dead code (never called in production)
+- Enriching impact analysis with production data
+- Understanding which code paths are critical
+- Validating static analysis with runtime reality
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Telemetry Integration** | Ingest OTLP metrics | `ckb telemetry status` |
-| **Service Mapping** | Map services to repos | `serviceMap` configuration |
-| **Observed Usage** | Which functions are called in production? | `ckb telemetry usage` |
-| **Dead Code Detection** | Find code not called in production | `findDeadCodeCandidates`, `ckb dead-code` |
-| **Coverage Levels** | High/medium/low/insufficient | `ckb telemetry status` |
+#### Telemetry Integration
+Ingest OTLP metrics from your production systems.
 
-### Example Prompts
+```bash
+ckb telemetry status
+```
 
-> "Is `legacyEndpoint` actually used in production?"
-> "What's our telemetry coverage?"
-> "Find functions that haven't been called in 30 days"
+**Value:** Connect production behavior to code understanding.
 
-### How It Works
+#### Service Mapping
+Map service names to repositories.
 
-1. Configure OTEL Collector to send `calls` metrics to CKB
-2. Map `service.name` to repository via `serviceMap`
-3. CKB tracks which symbols are called at runtime
-4. Dead code detection combines static analysis + runtime data
+```json
+{
+  "telemetry": {
+    "serviceMap": {
+      "api-gateway": "repo-api",
+      "user-service": "repo-users"
+    }
+  }
+}
+```
 
-**Coverage Levels:**
+**Value:** CKB knows that calls to "api-gateway" map to the "repo-api" codebase.
+
+#### Observed Usage
+Which functions are actually called in production?
+
+```bash
+ckb telemetry usage --symbol="HandleRequest"
+```
+
+**Value:** See real call counts, not just static analysis guesses.
+
+#### Dead Code from Telemetry
+Find code that's never called in production.
+
+```bash
+ckb dead-code --source=telemetry
+```
+
+**Value:** Delete with confidence. If telemetry says it's never called, it's really dead.
+
+#### Coverage Levels
+How much of your code has telemetry coverage?
 
 | Level | Score | Feature Access |
 |-------|-------|----------------|
@@ -326,29 +743,101 @@ Impact analysis shows direct and transitive consumers with confidence tiers.
 | Low | ≥ 0.40 | Limited: usage display only |
 | Insufficient | < 0.40 | None: telemetry features disabled |
 
+### Example Prompts
+
+> "Is `legacyEndpoint` actually used in production?"
+> "What's our telemetry coverage?"
+> "Find functions that haven't been called in 30 days"
+> "Which endpoints are most heavily used?"
+
 **See also:** [[Telemetry]], [[Configuration#telemetry-v64]]
 
 ---
 
 ## Automation & CI/CD
 
-**Run CKB as a service with scheduled tasks and webhooks.**
+### Why This Matters
+
+**The Problem:** Manual index updates are forgotten. Stale indexes give wrong answers. PR analysis is manual and inconsistent. There's no automation.
+
+**The Solution:** CKB runs as a service with automatic updates, scheduled tasks, webhooks, and CI integration.
+
+### When to Use
+
+- Keeping indexes fresh automatically
+- Running CKB as an always-on service
+- Integrating with CI/CD pipelines
+- Automating PR analysis
+- Triggering reindexing from webhooks
 
 ### Features
 
-| Feature | Description | Tools |
-|---------|-------------|-------|
-| **Daemon Mode** | Always-on CKB service | `ckb daemon start/stop/status` |
-| **Watch Mode (MCP)** | Auto-reindex during AI sessions | `ckb mcp --watch` |
-| **Watch Mode (CLI)** | Standalone auto-reindex | `ckb index --watch` |
-| **Webhook Refresh** | Trigger reindex via HTTP | `POST /api/v1/refresh` |
-| **Scheduled Tasks** | Cron-style task scheduling | `ckb daemon schedule` |
-| **Webhooks** | Notify on events | `ckb webhooks` |
-| **Token Management** | Scoped API tokens | `ckb token create/revoke/rotate` |
-| **Incremental Indexing** | Fast updates (Go only) | `ckb index` (automatic) |
-| **PR Analysis** | Risk assessment in CI | `ckb pr-summary` |
+#### Daemon Mode
+Run CKB as an always-on service.
 
-### Example CI Workflow
+```bash
+ckb daemon start
+ckb daemon status
+ckb daemon stop
+```
+
+**Value:** Background service with HTTP API, scheduled tasks, and file watching.
+
+#### Watch Mode
+Auto-reindex when files change.
+
+```bash
+ckb mcp --watch          # During AI sessions
+ckb index --watch        # Standalone
+```
+
+**Value:** Never have a stale index. Changes are detected and indexed automatically.
+
+#### Webhook Refresh
+Trigger reindexing via HTTP.
+
+```bash
+curl -X POST http://localhost:9120/api/v1/refresh
+```
+
+**Value:** CI/CD can trigger reindexing after each merge.
+
+#### Scheduled Tasks
+Cron-style task scheduling.
+
+```bash
+ckb daemon schedule "0 */6 * * *" "ckb index"
+```
+
+**Value:** Regular maintenance without manual intervention.
+
+#### Webhooks
+Notify external systems on events.
+
+**Value:** Trigger downstream actions when indexes update, decisions change, etc.
+
+#### Token Management
+Scoped API tokens for secure access.
+
+```bash
+ckb token create --name "CI" --scopes write
+ckb token revoke ckb_key_xxx
+```
+
+**Value:** Secure multi-tenant access with rate limiting.
+
+#### Incremental Indexing
+Fast updates—only reindex changed files (Go only).
+
+| Scenario | Full Index | Incremental |
+|----------|------------|-------------|
+| 10,000 files | ~60s | ~2-5s |
+| Single file change | ~60s | ~1s |
+
+**Value:** Keep indexes fresh without waiting minutes for each update.
+
+#### PR Analysis
+Automated risk assessment in CI.
 
 ```yaml
 - name: Analyze PR
@@ -357,14 +846,31 @@ Impact analysis shows direct and transitive consumers with confidence tiers.
     ckb pr-summary --base=main --head=${{ github.head_ref }}
 ```
 
-### Incremental Indexing
+**Value:** Catch risky changes before human review. Automate first-pass analysis.
 
-For Go projects, CKB only reindexes changed files:
+### Example CI Workflow
 
-| Scenario | Full Index | Incremental |
-|----------|------------|-------------|
-| 10,000 files | ~60s | ~2-5s |
-| Single file change | ~60s | ~1s |
+```yaml
+name: CKB Analysis
+on: [pull_request]
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for blame
+
+      - name: Install CKB
+        run: npm install -g @tastehub/ckb
+
+      - name: Index
+        run: ckb index
+
+      - name: Analyze PR
+        run: ckb pr-summary --base=main
+```
 
 **See also:** [[Daemon-Mode]], [[CI-CD-Integration]], [[Incremental-Indexing]], [[Authentication]]
 
@@ -372,7 +878,11 @@ For Go projects, CKB only reindexes changed files:
 
 ## MCP Integration
 
-**76 tools for AI assistants, organized into efficient presets.**
+### Why This Matters
+
+**The Problem:** MCP tool definitions consume tokens. Some servers use 50-80k tokens just for tool definitions before you ask a single question.
+
+**The Solution:** CKB uses presets—load only the tools you need. Start with 14 core tools (~2k tokens) and expand dynamically.
 
 ### Tool Presets
 
@@ -387,10 +897,7 @@ For Go projects, CKB only reindexes changed files:
 | `full` | 76 | ~9k | Everything |
 
 ```bash
-# Start with a preset
 ckb mcp --preset=review
-
-# List available presets
 ckb mcp --list-presets
 ```
 
@@ -408,6 +915,8 @@ Start with `core` and let the AI expand mid-session:
 }
 ```
 
+**Value:** 83% token savings while maintaining full functionality.
+
 **See also:** [[Presets]], [[MCP-Integration]]
 
 ---
@@ -423,13 +932,8 @@ CKB operates in three tiers based on available backends:
 | **Full** | SCIP + Telemetry | Runtime usage, dead code detection |
 
 ```bash
-# Control tier per-command
 ckb search "Handler" --tier=fast
-
-# Or via environment
 export CKB_TIER=standard
-
-# Check what's needed for a tier
 ckb doctor --tier=standard
 ```
 
@@ -439,7 +943,7 @@ ckb doctor --tier=standard
 
 ## Language Support
 
-Not all languages are equal. CKB classifies languages into quality tiers:
+CKB classifies languages into quality tiers:
 
 | Tier | Quality | Languages |
 |------|---------|-----------|
@@ -455,7 +959,6 @@ Not all languages are equal. CKB classifies languages into quality tiers:
 - Python works best with activated virtual environment
 
 ```bash
-# Check language tools
 ckb doctor --tier standard
 ```
 
@@ -465,7 +968,7 @@ ckb doctor --tier standard
 
 ## Response Quality
 
-CKB provides metadata about result quality so you know how much to trust them.
+CKB provides metadata about result quality.
 
 ### Confidence Tiers
 
@@ -506,7 +1009,7 @@ When results are truncated, CKB suggests follow-up queries:
 
 ## What CKB Doesn't Do
 
-CKB is static analysis. It has known limitations:
+CKB is static analysis with optional runtime enrichment. It has known limitations:
 
 | Limitation | Why | Workaround |
 |------------|-----|------------|
@@ -515,6 +1018,7 @@ CKB is static analysis. It has known limitations:
 | Cross-repo callers | Indexes one repo at a time | Use federation |
 | Runtime behavior | Static analysis only | Use debugger/profiler |
 | Code generation | Not CKB's job | Use AI assistant directly |
+| Linting/formatting | Not CKB's job | Use ESLint, Prettier, etc. |
 
 **See also:** [[Practical-Limits]]
 
