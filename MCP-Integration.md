@@ -223,6 +223,32 @@ ckb mcp --preset=review      # Code review workflow
 ckb mcp --preset=full        # All 76 tools (legacy)
 ```
 
+### Token Efficiency Visibility
+
+CKB shows token savings at startup:
+
+```
+CKB MCP Server v7.5.0
+  Active tools: 14 / 76 (18%)
+  Estimated context: ~1k tokens
+  Preset: core
+```
+
+The `getStatus` tool also returns token estimates:
+
+```json
+"preset": {
+  "active": "core",
+  "exposed": 14,
+  "total": 76,
+  "estimatedTokens": 1529,
+  "fullPresetTokens": 9040,
+  "tokenSavings": "83%"
+}
+```
+
+This addresses community concerns about MCP tools consuming 50-80k tokens before conversations even start.
+
 ### MCP Configuration
 
 ```json
@@ -752,9 +778,41 @@ What should I care about now?
 
 ### getStatus
 
+Get system status including backend availability, cache statistics, and index freshness.
+
 ```json
 {}
 ```
+
+Response includes (v7.5):
+```json
+{
+  "version": "7.5.0",
+  "repository": "/path/to/repo",
+  "backends": {
+    "scip": "available",
+    "treeSitter": "available"
+  },
+  "index": {
+    "fresh": false,
+    "commitsBehind": 5,
+    "hasUncommitted": true,
+    "indexAge": "2 hours",
+    "reason": "5 commit(s) behind HEAD + uncommitted changes"
+  },
+  "cache": {
+    "queries": 156,
+    "hitRate": 0.85
+  }
+}
+```
+
+The `index` field (v7.5) provides staleness visibility:
+- `fresh` — Whether the index is up to date
+- `commitsBehind` — Number of commits since last index
+- `hasUncommitted` — Whether there are uncommitted changes in the working tree
+- `indexAge` — Human-readable age (e.g., "2 hours", "1 day")
+- `reason` — Staleness reason when not fresh
 
 ### doctor
 
