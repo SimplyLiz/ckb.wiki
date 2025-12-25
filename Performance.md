@@ -27,7 +27,7 @@ CKB tools are classified by performance budget:
 
 ### v7.4 Tool Discovery Token Optimization
 
-Tool presets reduce the token cost of MCP `tools/list` by up to 83%:
+[[Presets|Tool presets]] reduce the token cost of MCP `tools/list` by up to 83%:
 
 | Preset | Tools | Bytes | Tokens | vs Full |
 |--------|------:|------:|-------:|--------:|
