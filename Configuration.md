@@ -914,7 +914,7 @@ expose_signatures = true
    ckb serve --index-server --host 0.0.0.0
    ```
 
-4. **Authentication**: Use `--auth-token` or `CKB_AUTH_TOKEN` environment variable for API authentication. See [[Authentication]] for scoped tokens, rate limiting, and TOML-based auth configuration.
+4. **Authentication**: Use `--auth-token` or `CKB_AUTH_TOKEN` for simple authentication. For scoped tokens and rate limiting, configure the `[auth]` section in your `--index-config` TOML file. See [[Authentication]].
 
 See [[Federation]] for more details on Remote Index Serving use cases.
 
