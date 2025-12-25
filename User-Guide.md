@@ -226,6 +226,10 @@ ckb index --dry-run
 # Specify language manually
 ckb index --lang go
 ckb index --lang typescript
+
+# Watch for changes and auto-reindex (v7.5)
+ckb index --watch
+ckb index --watch --watch-interval 15s
 ```
 
 **Smart Indexing (v7.2):**
@@ -304,6 +308,10 @@ Use `--force` when you need 100% accurate reverse references. See [[Incremental 
 | `--dry-run` | Show command without executing |
 | `--lang` | Force specific language (go, ts, py, rs, java, cpp, etc.) |
 | `--compdb` | Path to compile_commands.json (C/C++ only) |
+| `--watch` | Watch for changes and auto-reindex (v7.5) |
+| `--watch-interval` | Polling interval for watch mode (min 5s, max 5m, default 30s) (v7.5) |
+
+See [[Index Management]] for a complete guide to keeping your index fresh, including auto-refresh methods and troubleshooting.
 
 ### `ckb status`
 
@@ -591,6 +599,9 @@ ckb mcp --verbose
 # Start with auto-reindex on changes (v7.2)
 ckb mcp --watch
 
+# Custom watch interval (v7.5, min 5s, max 5m)
+ckb mcp --watch --watch-interval 15s
+
 # Start for a specific repository (v7.3)
 ckb mcp --repo /path/to/repo
 ```
@@ -620,9 +631,10 @@ By default, CKB uses the current directory. For tools like Claude Desktop that d
 
 Priority: `--repo` flag > `CKB_REPO` env var > current directory
 
-**Watch Mode (v7.2):**
+**Watch Mode (v7.2, enhanced v7.5):**
 
-With `--watch`, CKB polls for changes every 30 seconds:
+With `--watch`, CKB polls for changes at a configurable interval:
+- Default interval: 30 seconds (configurable with `--watch-interval`, min 5s, max 5m)
 - Checks index freshness against current repo state
 - If stale (commits behind or uncommitted changes), triggers reindex
 - Logs reindex activity to stderr
@@ -630,7 +642,7 @@ With `--watch`, CKB polls for changes every 30 seconds:
 
 This is useful for long-running MCP sessions where you want the index to stay fresh automatically.
 
-See [[MCP Integration]] for setup with Claude Desktop and preset configuration.
+See [[Index Management]] for all auto-refresh methods and [[MCP Integration]] for Claude Desktop setup.
 
 ### `ckb diag`
 

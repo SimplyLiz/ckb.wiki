@@ -1,5 +1,7 @@
 # Incremental Indexing
 
+> For an overview of all index refresh methods, see [[Index Management]].
+
 Incremental indexing makes SCIP index updates O(changed files) instead of O(entire repo). After editing a file, the index updates in seconds instead of requiring a full reindex.
 
 > **Availability:** Go projects only (v7.3+). Other languages fall back to full reindexing.

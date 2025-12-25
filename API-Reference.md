@@ -279,6 +279,53 @@ Response:
 }
 ```
 
+#### `POST /api/v1/refresh` (v7.5 - Daemon API)
+
+Trigger incremental or full index refresh via the daemon. Returns immediately with queued status.
+
+> **Note:** This endpoint is served by the daemon (default port 9120), not the main CKB server.
+
+**Request Body:**
+```json
+{
+  "full": false,
+  "repo": "/path/to/repo"
+}
+```
+
+**Parameters:**
+- `full` - Force full reindex instead of incremental (default: false)
+- `repo` - Repository path; uses first watched repo if omitted
+
+```bash
+# Trigger incremental refresh
+curl -X POST http://localhost:9120/api/v1/refresh
+
+# Force full reindex
+curl -X POST http://localhost:9120/api/v1/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"full": true}'
+
+# Specify repository
+curl -X POST http://localhost:9120/api/v1/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"repo": "/path/to/repo"}'
+```
+
+Response:
+```json
+{
+  "status": "queued",
+  "repo": "/path/to/repo",
+  "type": "incremental"
+}
+```
+
+Status values:
+- `queued` - Refresh started in background
+- `already_queued` - Refresh already in progress for this repo
+- `error` - Request failed (see `error` field)
+
 ### Delta Ingestion (v7.3)
 
 Delta artifacts enable O(delta) server-side ingestion. See [[Incremental-Indexing]] for details.

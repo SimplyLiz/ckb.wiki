@@ -1522,6 +1522,307 @@ Summarize arbitrary git ranges, not just PRs. Useful for release notes and chang
 
 ---
 
+## Code Coverage with Codecov (v7.4)
+
+CKB's own CI uses Codecov for coverage tracking. This pattern works for any Go project.
+
+### Why Codecov
+
+- **PR Comments** — Shows coverage diff on every PR
+- **Thresholds** — Fail builds when coverage drops
+- **Patch Coverage** — Ensures new code is tested
+- **Historical Tracking** — Trends over time
+
+### Coverage Workflow
+
+```yaml
+# .github/workflows/coverage.yml
+name: Coverage
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      - name: Run tests with coverage
+        run: |
+          go test -v -race -covermode=atomic -coverpkg=./... -coverprofile=coverage.out ./... 2>&1 | tee test-output.txt
+
+          # Extract coverage percentage for summary
+          COVERAGE="N/A"
+          if [ -f coverage.out ]; then
+            go tool cover -func=coverage.out -o coverage.txt
+            COVERAGE=$(grep "^total:" coverage.txt | awk '{print $3}' | sed 's/%//')
+          fi
+
+          # Job summary
+          echo "### ✅ Tests | ${COVERAGE}% Coverage" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: coverage.out
+          fail_ci_if_error: false
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+```
+
+### Codecov Configuration
+
+Create `codecov.yml` in your repository root:
+
+```yaml
+coverage:
+  precision: 1
+  round: down
+  status:
+    project:
+      default:
+        target: 30%           # Minimum project coverage
+        threshold: 1%         # Allow 1% drop without failing
+        if_ci_failed: error
+    patch:
+      default:
+        target: 80%           # New code must be 80% covered
+        threshold: 0%
+
+comment:
+  layout: "header, diff, flags, files, footer"
+  behavior: default
+  require_changes: false
+  require_base: false         # Post even without base coverage
+  require_head: true
+  hide_project_coverage: false
+
+github_checks:
+  annotations: true
+```
+
+### Key Settings
+
+| Setting | Value | Purpose |
+|---------|-------|---------|
+| `project.target` | 30% | Minimum overall coverage |
+| `project.threshold` | 1% | Allowed coverage drop |
+| `patch.target` | 80% | Required coverage for new code |
+| `require_base` | false | Post comments even on first PR |
+
+### Getting a Codecov Token
+
+1. Sign up at [codecov.io](https://codecov.io) with GitHub
+2. Add your repository
+3. Copy the upload token
+4. Add as `CODECOV_TOKEN` secret in GitHub repository settings
+
+---
+
+## Security Scanning
+
+CKB's CI includes security scanning with govulncheck and Trivy.
+
+### Why Security Scanning
+
+- **Dependency Vulnerabilities** — Catch known CVEs in dependencies
+- **Filesystem Scan** — Detect secrets, misconfigurations
+- **Shift Left** — Find issues before production
+
+### Security Workflow
+
+```yaml
+# In your CI workflow
+security:
+  name: Security Scan
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: 'go.mod'
+        cache: true
+
+    - name: Run govulncheck
+      run: |
+        go install golang.org/x/vuln/cmd/govulncheck@latest
+        govulncheck ./...
+
+    - name: Run Trivy filesystem scan
+      uses: aquasecurity/trivy-action@0.33.1
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        severity: 'HIGH,CRITICAL'
+        exit-code: '1'
+```
+
+### What Each Tool Catches
+
+| Tool | Detects | Scope |
+|------|---------|-------|
+| `govulncheck` | Go dependency CVEs | go.mod dependencies |
+| `Trivy` | Secrets, misconfigs, CVEs | Entire filesystem |
+
+### Trivy Severity Levels
+
+| Level | Action | Example |
+|-------|--------|---------|
+| `CRITICAL` | Block merge | RCE vulnerabilities |
+| `HIGH` | Block merge | Auth bypass |
+| `MEDIUM` | Warning | Information disclosure |
+| `LOW` | Info only | Minor issues |
+
+Configure with `severity: 'HIGH,CRITICAL'` to only fail on serious issues.
+
+---
+
+## NFR Testing (v7.4)
+
+Non-Functional Requirements (NFR) testing validates token budgets and performance characteristics.
+
+### Why NFR Testing
+
+MCP tools have token budgets to fit in LLM context windows. If a tool's output grows beyond its budget, it breaks AI workflows. NFR tests catch regressions before they ship.
+
+### What NFR Tests Check
+
+| Metric | Threshold | Purpose |
+|--------|-----------|---------|
+| Response size | Per-tool budget | Fit in context window |
+| Baseline drift | WARN ≥ +5%, FAIL ≥ +10% | Catch regressions |
+| Budget utilization | Hotspot ≥ 90% | Early warning |
+
+### NFR Workflow
+
+```yaml
+# .github/workflows/nfr.yml
+name: NFR Tests
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  nfr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      - name: Run NFR Tests
+        id: nfr
+        run: |
+          go test -v -run TestNFRScenarios ./internal/mcp/... 2>&1 | tee nfr-output.txt
+          TEST_EXIT=${PIPESTATUS[0]}
+
+          PASS=$(grep -c -- "--- PASS" nfr-output.txt) || PASS=0
+          FAIL=$(grep -c -- "--- FAIL" nfr-output.txt) || FAIL=0
+
+          echo "## 📊 NFR Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "| ✅ Passed | $PASS |" >> $GITHUB_STEP_SUMMARY
+          echo "| ❌ Failed | $FAIL |" >> $GITHUB_STEP_SUMMARY
+
+          exit $TEST_EXIT
+```
+
+### NFR Test Output Format
+
+Tests output in a parseable format:
+
+```
+searchSymbols_small: 3500 bytes (baseline: 3600, max: 3960) [1.234ms]
+```
+
+Fields:
+- `tool_tier`: Tool name and scenario tier
+- `actual`: Actual response size in bytes
+- `baseline`: Expected size from previous run
+- `max`: Maximum allowed (baseline × 1.10)
+- `timing`: Execution time
+
+### PR Comment Format
+
+NFR tests post a comment showing:
+
+```diff
+- FAIL searchSymbols/large   +12.3%    45,000B  budget 95%  1.2ms
+! HOT  getArchitecture/med    +2.1%    18,000B  budget 92%  340ms
++ SAVE explainFile/small     -8.4%     2,100B  budget 45%  50ms
+```
+
+| Indicator | Meaning |
+|-----------|---------|
+| `FAIL` | Exceeded +10% threshold |
+| `WARN` | Exceeded +5% threshold |
+| `HOT` | Using ≥90% of budget |
+| `SAVE` | Improved by ≥5% |
+
+### Writing NFR Tests
+
+```go
+func TestNFRScenarios(t *testing.T) {
+    scenarios := []struct {
+        name     string
+        tool     string
+        tier     string
+        baseline int  // Expected bytes
+        maxDrift float64  // e.g., 0.10 for 10%
+    }{
+        {"searchSymbols_small", "searchSymbols", "small", 3600, 0.10},
+        {"searchSymbols_large", "searchSymbols", "large", 40000, 0.10},
+    }
+
+    for _, sc := range scenarios {
+        t.Run(sc.name, func(t *testing.T) {
+            result := runTool(sc.tool, sc.tier)
+            actual := len(result)
+            max := int(float64(sc.baseline) * (1 + sc.maxDrift))
+
+            // Log in parseable format
+            t.Logf("%s: %d bytes (baseline: %d, max: %d)",
+                sc.name, actual, sc.baseline, max)
+
+            if actual > max {
+                t.Errorf("exceeded budget: %d > %d", actual, max)
+            }
+        })
+    }
+}
+```
+
+### Updating Baselines
+
+When intentional changes increase output size:
+
+1. Run NFR tests locally: `go test -v -run TestNFRScenarios ./internal/mcp/...`
+2. Review the new sizes
+3. Update baseline values in test file
+4. Document why in commit message
+
+---
+
 ## What This Is (and Isn't)
 
 **This is:** A way to get structured JSON about PR changes that you can parse and post as comments. It combines git diff data with CKB's hotspot/ownership/contract analysis to surface risk before merge.

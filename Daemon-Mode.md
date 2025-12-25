@@ -417,6 +417,55 @@ GET /repos/:repoId/status     # Repository status
 POST /repos/:repoId/refresh   # Trigger refresh
 ```
 
+### Index Refresh (v7.5)
+
+```
+POST /api/v1/refresh
+```
+
+Trigger incremental or full index refresh. Returns immediately with queued status.
+
+**Request body:**
+
+```json
+{
+  "full": false,
+  "repo": "/path/to/repo"
+}
+```
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `full` | bool | false | Force full reindex instead of incremental |
+| `repo` | string | (first watched) | Repository path (optional) |
+
+**Response:**
+
+```json
+{
+  "status": "queued",
+  "repo": "/path/to/repo",
+  "type": "incremental"
+}
+```
+
+Status values:
+- `queued` — Refresh started in background
+- `already_queued` — Refresh already in progress for this repo
+- `error` — Request failed
+
+**Example:**
+
+```bash
+# Trigger incremental refresh
+curl -X POST http://localhost:9120/api/v1/refresh
+
+# Force full reindex
+curl -X POST http://localhost:9120/api/v1/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"full": true}'
+```
+
 ## MCP Tools
 
 The daemon exposes these tools via MCP for AI assistant integration:
@@ -457,6 +506,7 @@ See [[MCP-Integration]] for full tool documentation.
 
 ## See Also
 
+- [[Index Management]] - Complete guide to index refresh methods
 - [[User-Guide]] - General CLI usage
 - [[MCP-Integration]] - AI assistant integration
 - [[Configuration]] - Full configuration reference

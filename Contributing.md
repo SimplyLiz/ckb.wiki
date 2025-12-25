@@ -76,6 +76,8 @@ PR checklist:
 - [ ] Tests pass (`go test ./...`)
 - [ ] Code builds (`go build ./...`)
 - [ ] No lint errors (`go vet ./...`)
+- [ ] Coverage meets thresholds (80% for new code)
+- [ ] NFR tests pass (if modifying MCP tools)
 - [ ] Documentation updated
 - [ ] Commit messages follow conventions
 
@@ -173,6 +175,50 @@ func TestSymbolResolution(t *testing.T) {
     }
 }
 ```
+
+### Coverage Requirements
+
+CKB uses [Codecov](https://codecov.io) to track test coverage:
+
+| Metric | Threshold | Description |
+|--------|-----------|-------------|
+| Project coverage | 30% minimum | Overall codebase coverage |
+| Patch coverage | 80% minimum | New/changed code in PRs |
+| Coverage drop | 1% max | Allowed regression per PR |
+
+Run coverage locally:
+
+```bash
+# Generate coverage report
+go test -coverprofile=coverage.out ./...
+
+# View coverage by function
+go tool cover -func=coverage.out
+
+# View coverage in browser
+go tool cover -html=coverage.out
+```
+
+### NFR Tests
+
+Non-Functional Requirements (NFR) tests validate token budgets for MCP tools. If your PR changes tool output, NFR tests may fail.
+
+```bash
+# Run NFR tests locally
+go test -v -run TestNFRScenarios ./internal/mcp/...
+```
+
+NFR test output format:
+```
+searchSymbols_small: 3500 bytes (baseline: 3600, max: 3960) [1.234ms]
+```
+
+**If NFR tests fail:**
+1. Check if the output increase is intentional
+2. If intentional, update the baseline in the test file
+3. Document the change in your commit message
+
+See [[CI-CD Integration#NFR Testing]] for details.
 
 ## Documentation
 

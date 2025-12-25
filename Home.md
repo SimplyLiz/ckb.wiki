@@ -259,6 +259,14 @@ Reduce context window overhead by up to 83%:
 - **Core-first ordering** - Page 1 always contains functional toolset
 - **Wide-result metrics** - Track tool output sizes for optimization work
 
+### Auto-Index Updates (v7.5)
+Keep your index fresh automatically with multiple refresh methods:
+- **Configurable watch interval** - `--watch-interval` for both `ckb mcp` and `ckb index` (5s-5m)
+- **Standalone index watch** - `ckb index --watch` for non-MCP auto-refresh
+- **Webhook API** - `POST /api/v1/refresh` for CI/CD triggered refresh
+- **Enhanced staleness** - `ckb status` shows commits behind + index age
+- **MCP getStatus** - Includes `index.fresh`, `commitsBehind`, `indexAge` fields
+
 ### Ownership Intelligence
 Know who owns what code:
 - Parse CODEOWNERS files automatically
@@ -300,6 +308,7 @@ Identify volatile areas before they become problems:
 - [[Language Support]] - Which languages work best, SCIP indexers, and support tiers
 - [[Practical Limits]] - Accuracy notes, blind spots, and how to validate results
 - [[User Guide]] - Getting started, CLI commands, best practices
+- [[Index Management]] - How indexing works, auto-refresh methods, keeping your index fresh
 - [[Incremental Indexing]] - Fast index updates for Go projects, accuracy guarantees (v7.3)
 - [[Doc-Symbol Linking]] - Automatic symbol detection in documentation, staleness checking (v7.3)
 - [[Authentication]] - API tokens, scopes, rate limiting for index server (v7.3)
@@ -525,6 +534,16 @@ CKB exposes code intelligence through the Model Context Protocol:
 | `/meta/languages` | Language quality dashboard endpoint |
 | `/meta/python-env` | Python venv detection with recommendations |
 | `/meta/typescript-monorepo` | TypeScript monorepo detection (pnpm, lerna, nx) |
+
+### v7.5 — Auto-Index Updates
+| Feature | Description |
+|---------|-------------|
+| `--watch-interval` | Configurable polling interval (5s-5m) for `ckb mcp` and `ckb index` |
+| `ckb index --watch` | Standalone watch mode without MCP or daemon |
+| `POST /api/v1/refresh` | Daemon webhook API for CI/CD triggered refresh |
+| Enhanced staleness | `ckb status` shows commits behind HEAD + index age |
+| MCP `getStatus` | Includes `index.fresh`, `commitsBehind`, `indexAge` fields |
+| RefreshManager | Daemon watcher triggers incremental refresh, falls back to full |
 
 ## Interfaces
 
