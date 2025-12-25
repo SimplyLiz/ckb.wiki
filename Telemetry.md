@@ -165,11 +165,33 @@ CKB needs to know which telemetry service corresponds to which repository.
 }
 ```
 
+### Pattern-Based Mapping
+
+For services that follow naming conventions, use regex patterns:
+
+```json
+{
+  "telemetry": {
+    "servicePatterns": [
+      {
+        "pattern": "^order-.*$",
+        "repo": "repo-orders"
+      },
+      {
+        "pattern": "^inventory-.*$",
+        "repo": "repo-inventory"
+      }
+    ]
+  }
+}
+```
+
 ### Resolution Order
 
 1. Explicit `serviceMap` entry
-2. `ckb_repo_id` attribute in telemetry payload
-3. Service name matches repo name exactly
+2. Pattern match in `servicePatterns` (first match wins)
+3. `ckb_repo_id` attribute in telemetry payload
+4. Service name matches repo name exactly
 
 ### Debugging Unmapped Services
 
@@ -217,10 +239,21 @@ Full configuration options:
       "service-name": "repo-id"
     },
 
+    "servicePatterns": [
+      { "pattern": "^order-.*$", "repo": "repo-orders" }
+    ],
+
     "storage": {
       "retention_days": 365,
       "aggregation_interval": "1h",
       "max_symbols_per_service": 100000
+    },
+
+    "deadCode": {
+      "enabled": true,
+      "min_observation_days": 30,
+      "exclude_patterns": ["**/test/**", "**/migrations/**"],
+      "exclude_functions": ["*Migration*", "Test*", "*Scheduled*"]
     },
 
     "privacy": {
@@ -235,9 +268,44 @@ Full configuration options:
 |---------|---------|-------------|
 | `enabled` | false | Enable telemetry features |
 | `serviceMap` | {} | Maps service names to repo IDs |
+| `servicePatterns` | [] | Regex patterns for service mapping |
 | `storage.retention_days` | 365 | Days to retain telemetry data |
 | `storage.aggregation_interval` | "1h" | How often to aggregate metrics |
+| `deadCode.enabled` | true | Enable dead code detection |
+| `deadCode.min_observation_days` | 30 | Minimum days of data before reporting |
+| `deadCode.exclude_patterns` | [...] | Path glob patterns to exclude |
+| `deadCode.exclude_functions` | [...] | Function name patterns to exclude |
 | `privacy.hash_service_names` | false | Hash service names for privacy |
+
+### OTEL Collector Configuration
+
+CKB accepts telemetry via OTLP. Configure your OpenTelemetry Collector:
+
+```yaml
+# otel-collector-config.yaml
+exporters:
+  otlphttp/ckb:
+    endpoint: "http://localhost:9120"
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/ckb]
+```
+
+**Required Metric:** `calls` counter with these attributes:
+- `code.function` (required) — Function name
+- `code.filepath` (recommended) — Source file path
+- `code.namespace` (recommended) — Package/namespace
+- `code.lineno` (optional) — Line number for exact matching
+
+**Resource Attributes:**
+- `service.name` (required) — Maps to repo via serviceMap
+- `service.version` (optional) — For trend analysis
 
 ---
 
