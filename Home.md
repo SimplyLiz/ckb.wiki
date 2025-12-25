@@ -250,7 +250,7 @@ Graph-based search enhancement for dramatically improved retrieval quality:
 - **Eval Suite** - Measure recall@K, MRR, latency with `ckb eval`
 - **Results** - +61% recall@10 (62% → 100%), +67% MRR, -85% latency
 
-### Tool Presets & Token Optimization (v7.4)
+### [[Presets|Tool Presets]] & Token Optimization (v7.4)
 Reduce context window overhead by up to 83%:
 - **7 presets** - `core` (14 tools), `review`, `refactor`, `docs`, `ops`, `federation`, `full` (76 tools)
 - **Default: core** - Essential navigation and analysis tools for most sessions

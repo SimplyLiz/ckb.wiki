@@ -600,19 +600,9 @@ ckb mcp --repo /path/to/repo
 
 **Tool Presets (v7.4):**
 
-Use `--list-presets` to discover available presets. Presets reduce token overhead by limiting exposed tools to task-relevant sets:
+Presets reduce token overhead by up to 83% by limiting exposed tools to task-relevant sets. Use `--list-presets` to see all options. The default `core` preset (14 tools) covers most workflows; the AI can expand mid-session if needed.
 
-| Preset | Tools | Use Case |
-|--------|------:|----------|
-| `core` | 14 | Essential navigation and analysis (default) |
-| `review` | 19 | Code review: PR summary, ownership |
-| `refactor` | 19 | Refactoring: coupling, dead code |
-| `docs` | 20 | Documentation: coverage, staleness |
-| `ops` | 25 | Operations: jobs, webhooks, metrics |
-| `federation` | 28 | Multi-repo: cross-repo search |
-| `full` | 76 | All tools (legacy behavior) |
-
-The AI can dynamically expand the toolset mid-session using the `expandToolset` tool.
+See [[Presets]] for complete preset documentation including tool lists and configuration examples.
 
 **Repository Selection (v7.3):**
 
@@ -633,7 +623,7 @@ With `--watch`, CKB polls for changes every 30 seconds:
 
 This is useful for long-running MCP sessions where you want the index to stay fresh automatically.
 
-See [[MCP Integration]] for setup with Claude Desktop and preset configuration.
+See [[MCP Integration]] for Claude Desktop setup and [[Presets]] for preset configuration.
 
 ### `ckb diag`
 

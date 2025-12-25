@@ -203,121 +203,27 @@ If you built from source or installed globally, use the binary directly:
 
 CKB exposes 76 tools, but most sessions only need a subset. Presets reduce token overhead by up to 83% by limiting exposed tools to task-relevant sets.
 
-### Available Presets
-
-| Preset | Tools | Tokens | Use Case |
-|--------|------:|-------:|----------|
-| `core` | 14 | ~1,531 | Essential navigation and analysis (default) |
-| `review` | 19 | ~2,294 | Code review: PR summary, ownership, diff |
-| `refactor` | 19 | ~2,216 | Refactoring: coupling, dead code, impact |
-| `docs` | 20 | ~2,093 | Documentation: coverage, staleness checks |
-| `ops` | 25 | ~2,366 | Operations: jobs, webhooks, metrics |
-| `federation` | 28 | ~3,122 | Multi-repo: cross-repo search |
-| `full` | 76 | ~9,043 | All tools (legacy behavior) |
-
-### CLI Usage
-
 ```bash
-# Discover available presets
+# List available presets
 ckb mcp --list-presets
 
-# Start MCP server with a preset
-ckb mcp                      # Default: core preset (14 tools)
-ckb mcp --preset=review      # Code review workflow
-ckb mcp --preset=full        # All 76 tools (legacy)
+# Start with a preset
+ckb mcp --preset=review
 ```
 
-### Preset Discovery
+| Preset | Tools | Use Case |
+|--------|------:|----------|
+| `core` | 14 | Navigation and analysis (default) |
+| `review` | 19 | PR reviews, ownership |
+| `refactor` | 19 | Coupling, dead code |
+| `docs` | 20 | Documentation coverage |
+| `ops` | 25 | Jobs, webhooks, diagnostics |
+| `federation` | 28 | Multi-repo queries |
+| `full` | 76 | All tools |
 
-Use `--list-presets` to see all available presets with tool counts and token estimates:
+The AI can dynamically expand tools mid-session using `expandToolset`.
 
-```
-$ ckb mcp --list-presets
-
-Available presets:
-
-  PRESET        TOOLS         TOKENS  DESCRIPTION
-  ------        -----         ------  -----------
-  core             14     ~2k tokens  Quick navigation, search, impact analysis (default)
-  review           19     ~2k tokens  Code review with ownership and PR summaries
-  refactor         19     ~2k tokens  Refactoring analysis with coupling and dead code
-  federation       28     ~3k tokens  Multi-repo queries and cross-repo visibility
-  docs             20     ~2k tokens  Documentation-symbol linking and coverage
-  ops              25     ~2k tokens  Diagnostics, daemon, webhooks, jobs
-  full             76     ~9k tokens  Complete feature set (all tools)
-
-Use: ckb mcp --preset=<name>
-```
-
-### Token Efficiency Visibility
-
-CKB shows token savings at startup:
-
-```
-CKB MCP Server v7.5.0
-  Active tools: 14 / 76 (18%)
-  Estimated context: ~1k tokens
-  Preset: core
-```
-
-The `getStatus` tool also returns token estimates:
-
-```json
-"preset": {
-  "active": "core",
-  "exposed": 14,
-  "total": 76,
-  "estimatedTokens": 1529,
-  "fullPresetTokens": 9040,
-  "tokenSavings": "83%"
-}
-```
-
-This addresses community concerns about MCP tools consuming 50-80k tokens before conversations even start.
-
-### MCP Configuration
-
-```json
-{
-  "mcpServers": {
-    "ckb": {
-      "command": "npx",
-      "args": ["@tastehub/ckb", "mcp", "--preset=review"]
-    }
-  }
-}
-```
-
-### Core Preset Tools
-
-The core preset includes 14 essential tools for investigation and impact analysis:
-
-| Category | Tools |
-|----------|-------|
-| **Discovery** | `searchSymbols`, `getSymbol` |
-| **Understanding** | `explainSymbol`, `explainFile`, `findReferences`, `getCallGraph`, `traceUsage` |
-| **Architecture** | `getArchitecture`, `getModuleOverview`, `listKeyConcepts` |
-| **Impact** | `analyzeImpact`, `getHotspots` |
-| **System** | `getStatus`, `expandToolset` |
-
-### Dynamic Expansion
-
-The `expandToolset` meta-tool allows AI to request additional tools mid-session:
-
-```json
-{
-  "name": "expandToolset",
-  "arguments": {
-    "preset": "federation",
-    "reason": "User asked about cross-repository dependencies"
-  }
-}
-```
-
-**Guardrails:**
-- Requires a reason (minimum 10 characters) explaining why expansion is needed
-- Rate-limited to one expansion per session
-- Emits `tools/list_changed` notification for compliant clients
+**See [[Presets]] for complete documentation** including tool lists for each preset, configuration examples, and token efficiency details.
 
 ### Pagination
 
@@ -849,7 +755,7 @@ The `index` field (v7.5) provides staleness visibility:
 - `indexAge` — Human-readable age (e.g., "2 hours", "1 day")
 - `reason` — Staleness reason when not fresh
 
-The `preset` field (v7.5) provides token efficiency visibility:
+The `preset` field (v7.5) provides token efficiency visibility (see [[Presets]] for details):
 - `active` — Current preset name
 - `exposed` — Number of tools exposed to the AI
 - `total` — Total available tools
