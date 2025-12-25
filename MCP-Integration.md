@@ -218,9 +218,35 @@ CKB exposes 76 tools, but most sessions only need a subset. Presets reduce token
 ### CLI Usage
 
 ```bash
+# Discover available presets
+ckb mcp --list-presets
+
+# Start MCP server with a preset
 ckb mcp                      # Default: core preset (14 tools)
 ckb mcp --preset=review      # Code review workflow
 ckb mcp --preset=full        # All 76 tools (legacy)
+```
+
+### Preset Discovery
+
+Use `--list-presets` to see all available presets with tool counts and token estimates:
+
+```
+$ ckb mcp --list-presets
+
+Available presets:
+
+  PRESET        TOOLS         TOKENS  DESCRIPTION
+  ------        -----         ------  -----------
+  core             14     ~2k tokens  Quick navigation, search, impact analysis (default)
+  review           19     ~2k tokens  Code review with ownership and PR summaries
+  refactor         19     ~2k tokens  Refactoring analysis with coupling and dead code
+  federation       28     ~3k tokens  Multi-repo queries and cross-repo visibility
+  docs             20     ~2k tokens  Documentation-symbol linking and coverage
+  ops              25     ~2k tokens  Diagnostics, daemon, webhooks, jobs
+  full             76     ~9k tokens  Complete feature set (all tools)
+
+Use: ckb mcp --preset=<name>
 ```
 
 ### Token Efficiency Visibility

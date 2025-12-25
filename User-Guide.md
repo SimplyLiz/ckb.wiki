@@ -582,6 +582,9 @@ Start the MCP (Model Context Protocol) server for AI assistant integration:
 # Start MCP server (stdio mode)
 ckb mcp
 
+# List available presets with tool counts and token estimates
+ckb mcp --list-presets
+
 # Start with a specific tool preset (v7.4)
 ckb mcp --preset=review
 
@@ -597,7 +600,7 @@ ckb mcp --repo /path/to/repo
 
 **Tool Presets (v7.4):**
 
-Presets reduce token overhead by limiting exposed tools to task-relevant sets:
+Use `--list-presets` to discover available presets. Presets reduce token overhead by limiting exposed tools to task-relevant sets:
 
 | Preset | Tools | Use Case |
 |--------|------:|----------|
