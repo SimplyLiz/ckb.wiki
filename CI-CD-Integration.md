@@ -1004,9 +1004,9 @@ High cyclomatic complexity correlates with bugs and maintenance burden. Catching
     # Check complexity of changed files using CLI
     for FILE in $(git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -E '\.(go|ts|py)$'); do
       if [ -f "$FILE" ]; then
-        RESULT=$(ckb complexity "$FILE" 2>/dev/null || echo '{}')
-        CYCLOMATIC=$(echo "$RESULT" | jq '.cyclomatic // 0')
-        COGNITIVE=$(echo "$RESULT" | jq '.cognitive // 0')
+        RESULT=$(ckb complexity "$FILE" --format=json 2>/dev/null || echo '{}')
+        CYCLOMATIC=$(echo "$RESULT" | jq '.summary.maxCyclomatic // 0')
+        COGNITIVE=$(echo "$RESULT" | jq '.summary.maxCognitive // 0')
 
         if [ "$CYCLOMATIC" -gt 15 ]; then
           echo "::error file=$FILE::Cyclomatic complexity $CYCLOMATIC exceeds threshold (15)"
@@ -1024,15 +1024,21 @@ High cyclomatic complexity correlates with bugs and maintenance burden. Catching
 
 ```json
 {
-  "path": "internal/query/engine.go",
-  "cyclomatic": 12,
-  "cognitive": 18,
-  "lines": 450,
+  "file": "internal/query/engine.go",
+  "language": "go",
+  "summary": {
+    "functionCount": 31,
+    "totalCyclomatic": 84,
+    "totalCognitive": 75,
+    "maxCyclomatic": 12,
+    "maxCognitive": 18,
+    "averageCyclomatic": 2.71,
+    "averageCognitive": 2.42
+  },
   "functions": [
-    {"name": "Execute", "cyclomatic": 8, "cognitive": 12},
-    {"name": "parseQuery", "cyclomatic": 4, "cognitive": 6}
-  ],
-  "hotFunctions": ["Execute"]
+    {"name": "Execute", "startLine": 45, "endLine": 120, "cyclomatic": 8, "cognitive": 12, "risk": "medium"},
+    {"name": "parseQuery", "startLine": 122, "endLine": 150, "cyclomatic": 4, "cognitive": 6, "risk": "low"}
+  ]
 }
 ```
 
@@ -1046,7 +1052,7 @@ High cyclomatic complexity correlates with bugs and maintenance burden. Catching
       FILE=$1
       THRESHOLD=$2
       RESULT=$(curl -s "http://localhost:8080/complexity?path=$FILE")
-      CYCLOMATIC=$(echo "$RESULT" | jq '.cyclomatic // 0')
+      CYCLOMATIC=$(echo "$RESULT" | jq '.summary.maxCyclomatic // 0')
 
       if [ "$CYCLOMATIC" -gt "$THRESHOLD" ]; then
         echo "::error::$FILE has complexity $CYCLOMATIC (threshold: $THRESHOLD)"
@@ -1419,8 +1425,8 @@ When upgrading CKB or changing indexes, you want to verify search quality hasn't
     # Run eval with fixture directory
     ckb eval --fixtures=.ckb/fixtures --format=json > eval-results.json
 
-    PASSED=$(jq '.passed' eval-results.json)
-    TOTAL=$(jq '.total' eval-results.json)
+    PASSED=$(jq '.passedTests' eval-results.json)
+    TOTAL=$(jq '.totalTests' eval-results.json)
 
     echo "## CKB Eval Results" >> $GITHUB_STEP_SUMMARY
     echo "Passed: $PASSED / $TOTAL" >> $GITHUB_STEP_SUMMARY
@@ -1466,8 +1472,8 @@ Test fixtures are YAML files in `.ckb/fixtures/`:
     ckb eval --fixtures=.ckb/fixtures --format=json > current.json
 
     # Get baseline from artifact
-    BASELINE_PASSED=$(cat baseline.json | jq '.passed')
-    CURRENT_PASSED=$(cat current.json | jq '.passed')
+    BASELINE_PASSED=$(cat baseline.json | jq '.passedTests')
+    CURRENT_PASSED=$(cat current.json | jq '.passedTests')
 
     if [ "$CURRENT_PASSED" -lt "$BASELINE_PASSED" ]; then
       echo "::error::Eval regression: $CURRENT_PASSED passed vs baseline $BASELINE_PASSED"
