@@ -239,10 +239,19 @@ ckb daemon schedule disable <schedule-id>
 
 The file watcher monitors repositories for git changes and triggers automatic refresh.
 
+### How It Works
+
+The watcher uses **polling** (not fsnotify) for simplicity and cross-platform compatibility:
+
+1. Polls `.git/HEAD` and `.git/index` every 2 seconds
+2. Detects changes by comparing content (HEAD) or mtime (index)
+3. Debounces changes for 5 seconds before triggering refresh
+4. **Worst-case latency:** ~7 seconds (2s poll + 5s debounce)
+
 ### What It Watches
 
-- `.git/HEAD` - Branch changes
-- `.git/index` - Staged file changes
+- `.git/HEAD` - Branch changes (content comparison)
+- `.git/index` - Staged file changes (modification time)
 
 ### Debouncing
 
