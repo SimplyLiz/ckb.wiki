@@ -243,22 +243,24 @@ Full configuration options:
       { "pattern": "^order-.*$", "repo": "repo-orders" }
     ],
 
-    "storage": {
-      "retention_days": 365,
-      "aggregation_interval": "1h",
-      "max_symbols_per_service": 100000
+    "aggregation": {
+      "bucketSize": "weekly",
+      "retentionDays": 180,
+      "minCallsToStore": 1,
+      "storeCallers": false,
+      "maxCallersPerSymbol": 20
     },
 
     "deadCode": {
       "enabled": true,
-      "min_observation_days": 30,
-      "exclude_patterns": ["**/test/**", "**/migrations/**"],
-      "exclude_functions": ["*Migration*", "Test*", "*Scheduled*"]
+      "minObservationDays": 90,
+      "excludePatterns": ["**/test/**", "**/migrations/**"],
+      "excludeFunctions": ["*Migration*", "Test*", "*Scheduled*"]
     },
 
     "privacy": {
-      "hash_service_names": false,
-      "redact_symbol_names": false
+      "redactCallerNames": false,
+      "logUnmatchedEvents": true
     }
   }
 }
@@ -269,13 +271,17 @@ Full configuration options:
 | `enabled` | false | Enable telemetry features |
 | `serviceMap` | {} | Maps service names to repo IDs |
 | `servicePatterns` | [] | Regex patterns for service mapping |
-| `storage.retention_days` | 365 | Days to retain telemetry data |
-| `storage.aggregation_interval` | "1h" | How often to aggregate metrics |
+| `aggregation.bucketSize` | "weekly" | Aggregation bucket size ("daily", "weekly", "monthly") |
+| `aggregation.retentionDays` | 180 | Days to retain telemetry data |
+| `aggregation.minCallsToStore` | 1 | Minimum calls to store (filter noise) |
+| `aggregation.storeCallers` | false | Store caller service names |
+| `aggregation.maxCallersPerSymbol` | 20 | Max callers to store per symbol |
 | `deadCode.enabled` | true | Enable dead code detection |
-| `deadCode.min_observation_days` | 30 | Minimum days of data before reporting |
-| `deadCode.exclude_patterns` | [...] | Path glob patterns to exclude |
-| `deadCode.exclude_functions` | [...] | Function name patterns to exclude |
-| `privacy.hash_service_names` | false | Hash service names for privacy |
+| `deadCode.minObservationDays` | 90 | Minimum days of data before reporting |
+| `deadCode.excludePatterns` | [...] | Path glob patterns to exclude |
+| `deadCode.excludeFunctions` | [...] | Function name patterns to exclude |
+| `privacy.redactCallerNames` | false | Redact caller service names in storage |
+| `privacy.logUnmatchedEvents` | true | Log events that couldn't be matched |
 
 ### OTEL Collector Configuration
 
@@ -395,13 +401,13 @@ ckb telemetry test-map "your-service-name"
 
 ### High latency on telemetry queries
 
-Reduce retention or aggregation interval:
+Reduce retention or use monthly aggregation:
 ```json
 {
   "telemetry": {
-    "storage": {
-      "retention_days": 90,
-      "aggregation_interval": "1d"
+    "aggregation": {
+      "retentionDays": 90,
+      "bucketSize": "monthly"
     }
   }
 }

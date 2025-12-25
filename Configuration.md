@@ -126,7 +126,12 @@ ckb repo remove api              # Remove
   "logging": {
     "level": "info",
     "format": "human"
-  }
+  },
+  "daemon": {
+    "port": 8181,
+    "bind": "localhost"
+  },
+  "webhooks": []
 }
 ```
 
@@ -496,6 +501,112 @@ Logging configuration.
 
 ---
 
+### daemon (v6.2)
+
+Background daemon service configuration for file watching, scheduled refreshes, and webhooks.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `port` | int | 8181 | HTTP port for daemon |
+| `bind` | string | "localhost" | Bind address |
+| `logLevel` | string | "info" | Daemon-specific log level |
+| `logFile` | string | "" | Optional log file path |
+
+#### daemon.auth
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | bool | false | Enable authentication |
+| `token` | string | "" | Auth token (inline) |
+| `tokenFile` | string | "" | Path to token file |
+
+#### daemon.watch
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | bool | true | Enable file watching |
+| `debounceMs` | int | 500 | Debounce delay in milliseconds |
+| `ignorePatterns` | string[] | [...] | Patterns to ignore |
+| `repos` | string[] | [] | Additional repos to watch |
+
+#### daemon.schedule
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `refresh` | string | "0 3 * * *" | Cron for architecture refresh |
+| `federationSync` | string | "0 */6 * * *" | Cron for federation sync |
+| `hotspotSnapshot` | string | "0 2 * * 0" | Cron for hotspot snapshots |
+
+```json
+{
+  "daemon": {
+    "port": 8181,
+    "bind": "localhost",
+    "logLevel": "info",
+    "logFile": "/var/log/ckb/daemon.log",
+    "auth": {
+      "enabled": true,
+      "tokenFile": "/etc/ckb/token"
+    },
+    "watch": {
+      "enabled": true,
+      "debounceMs": 500,
+      "ignorePatterns": ["*.log", "*.tmp"]
+    },
+    "schedule": {
+      "refresh": "0 3 * * *",
+      "federationSync": "0 */6 * * *",
+      "hotspotSnapshot": "0 2 * * 0"
+    }
+  }
+}
+```
+
+---
+
+### webhooks (v6.2.1)
+
+Configure webhooks for event notifications. Each webhook is an object in the `webhooks` array.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | string | Yes | Unique identifier for the webhook |
+| `url` | string | Yes | Endpoint URL |
+| `secret` | string | No | HMAC secret for signature verification |
+| `events` | string[] | Yes | Events to subscribe to |
+| `format` | string | No | Payload format ("json" or "text") |
+| `headers` | object | No | Additional HTTP headers |
+
+**Supported events:**
+- `refresh.started`, `refresh.completed`, `refresh.failed`
+- `index.updated`
+- `federation.synced`
+- `hotspot.detected`
+
+```json
+{
+  "webhooks": [
+    {
+      "id": "slack-notifications",
+      "url": "https://hooks.slack.com/services/...",
+      "events": ["refresh.completed", "refresh.failed"],
+      "format": "json"
+    },
+    {
+      "id": "ci-webhook",
+      "url": "https://ci.example.com/ckb-webhook",
+      "secret": "your-hmac-secret",
+      "events": ["index.updated"],
+      "headers": {
+        "X-Custom-Header": "value"
+      }
+    }
+  ]
+}
+```
+
+---
+
 ### telemetry (v6.4)
 
 Runtime telemetry integration for observed usage and dead code detection. See [[Telemetry]] for full documentation including OTEL Collector setup, coverage levels, and CLI commands.
@@ -504,7 +615,9 @@ Runtime telemetry integration for observed usage and dead code detection. See [[
 |-------|------|---------|-------------|
 | `enabled` | bool | false | Enable telemetry features |
 | `serviceMap` | object | {} | Service name → repo ID mapping |
-| `storage` | object | {...} | Retention and aggregation settings |
+| `servicePatterns` | array | [] | Regex patterns for service mapping |
+| `aggregation` | object | {...} | Aggregation settings |
+| `deadCode` | object | {...} | Dead code detection settings |
 | `privacy` | object | {...} | Privacy settings |
 
 **Basic enablement:**
@@ -530,13 +643,20 @@ Runtime telemetry integration for observed usage and dead code detection. See [[
     "serviceMap": {
       "service-name": "repo-id"
     },
-    "storage": {
-      "retention_days": 365,
-      "aggregation_interval": "1h"
+    "servicePatterns": [
+      { "pattern": "^order-.*$", "repo": "repo-orders" }
+    ],
+    "aggregation": {
+      "bucketSize": "weekly",
+      "retentionDays": 180
+    },
+    "deadCode": {
+      "enabled": true,
+      "minObservationDays": 90
     },
     "privacy": {
-      "hash_service_names": false,
-      "redact_symbol_names": false
+      "redactCallerNames": false,
+      "logUnmatchedEvents": true
     }
   }
 }
@@ -900,20 +1020,188 @@ For latency-aware shedding, the adaptive shedder tracks response times and sheds
 | `--out` | "" | Output file path |
 | `--anonymize` | false | Anonymize paths and symbols |
 
+#### `ckb config` (v7.5)
+
+View and manage CKB configuration.
+
+```bash
+# Show current configuration
+ckb config show
+
+# Show as JSON
+ckb config show --format=json
+
+# Show only non-default values
+ckb config show --diff
+
+# List all supported environment variables
+ckb config env
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `show` | Display current configuration |
+| `env` | List all supported environment variables |
+
+**`config show` flags:**
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--format` | "human" | Output format (human, json) |
+| `--diff` | false | Only show non-default values |
+
+**Example output:**
+
+```
+CKB Configuration
+──────────────────────────────────────────────────
+Source: .ckb/config.json
+
+Environment Overrides:
+  CKB_LOG_LEVEL=debug → logging.level
+  CKB_BUDGET_MAX_MODULES=50 → budget.maxModules
+
+version: 5
+tier: auto
+
+backends:
+  scip.enabled: true
+  scip.indexPath: .scip/index.scip
+  lsp.enabled: true
+  git.enabled: true
+
+cache:
+  queryTtlSeconds: 300
+  viewTtlSeconds: 3600
+  negativeTtlSeconds: 60
+
+budget:
+  maxModules: 50 (default: 10)
+  maxSymbolsPerModule: 5
+  ...
+
+logging:
+  level: debug (default: info)
+  format: human
+
+Use 'ckb config show --json' for full configuration
+Use 'ckb config env' to see supported environment variables
+```
+
+**JSON output format:**
+
+```json
+{
+  "configPath": ".ckb/config.json",
+  "usedDefaults": false,
+  "envOverrides": [
+    {
+      "envVar": "CKB_LOG_LEVEL",
+      "path": "logging.level",
+      "fromValue": "debug"
+    }
+  ],
+  "config": {
+    "version": 5,
+    "tier": "",
+    "backends": { ... },
+    ...
+  }
+}
+```
+
 ---
 
 ## Environment Variables
 
-Configuration can be overridden with environment variables:
+Configuration can be overridden with environment variables. Environment variable overrides are applied **after** loading the config file, allowing you to customize settings without modifying `config.json`.
 
-| Variable | Description |
-|----------|-------------|
-| `CKB_LOG_LEVEL` | Override log level |
-| `CKB_LOG_FORMAT` | Override log format |
-| `CKB_CONFIG_PATH` | Custom config file path |
-| `CKB_TIER` | Analysis tier mode (fast, standard, full, auto) |
-| `CKB_REPO` | Repository path for Claude Desktop (no project context) |
-| `CKB_NO_UPDATE_CHECK` | Disable npm update notifications (set to any value) |
+### General Variables
+
+| Variable | Type | Description |
+|----------|------|-------------|
+| `CKB_CONFIG_PATH` | string | Path to custom config file |
+| `CKB_TIER` | string | Analysis tier mode (fast, standard, full, auto) |
+| `CKB_REPO` | string | Repository path for Claude Desktop (no project context) |
+| `CKB_NO_UPDATE_CHECK` | bool | Disable npm update notifications (set to any value) |
+| `CKB_AUTH_TOKEN` | string | Auth token for serve command |
+
+### Logging
+
+| Variable | Config Path | Type | Description |
+|----------|-------------|------|-------------|
+| `CKB_LOG_LEVEL` | `logging.level` | string | Log level (debug, info, warn, error) |
+| `CKB_LOG_FORMAT` | `logging.format` | string | Log format (human, json) |
+
+> **Note:** `CKB_LOGGING_LEVEL` and `CKB_LOGGING_FORMAT` are also supported as aliases.
+
+### Cache
+
+| Variable | Config Path | Type | Description |
+|----------|-------------|------|-------------|
+| `CKB_CACHE_QUERY_TTL_SECONDS` | `cache.queryTtlSeconds` | int | Query cache TTL in seconds |
+| `CKB_CACHE_VIEW_TTL_SECONDS` | `cache.viewTtlSeconds` | int | View cache TTL in seconds |
+| `CKB_CACHE_NEGATIVE_TTL_SECONDS` | `cache.negativeTtlSeconds` | int | Negative cache TTL in seconds |
+
+### Budget
+
+| Variable | Config Path | Type | Description |
+|----------|-------------|------|-------------|
+| `CKB_BUDGET_MAX_MODULES` | `budget.maxModules` | int | Max modules in response |
+| `CKB_BUDGET_MAX_SYMBOLS_PER_MODULE` | `budget.maxSymbolsPerModule` | int | Max symbols per module |
+| `CKB_BUDGET_MAX_IMPACT_ITEMS` | `budget.maxImpactItems` | int | Max impact items |
+| `CKB_BUDGET_MAX_DRILLDOWNS` | `budget.maxDrilldowns` | int | Max drilldown suggestions |
+| `CKB_BUDGET_ESTIMATED_MAX_TOKENS` | `budget.estimatedMaxTokens` | int | Target token budget |
+
+### Backends
+
+| Variable | Config Path | Type | Description |
+|----------|-------------|------|-------------|
+| `CKB_BACKENDS_SCIP_ENABLED` | `backends.scip.enabled` | bool | Enable SCIP backend |
+| `CKB_BACKENDS_LSP_ENABLED` | `backends.lsp.enabled` | bool | Enable LSP backend |
+| `CKB_BACKENDS_GIT_ENABLED` | `backends.git.enabled` | bool | Enable Git backend |
+
+### Daemon
+
+| Variable | Config Path | Type | Description |
+|----------|-------------|------|-------------|
+| `CKB_DAEMON_PORT` | `daemon.port` | int | Daemon HTTP port |
+| `CKB_DAEMON_BIND` | `daemon.bind` | string | Daemon bind address |
+
+### Other
+
+| Variable | Config Path | Type | Description |
+|----------|-------------|------|-------------|
+| `CKB_TELEMETRY_ENABLED` | `telemetry.enabled` | bool | Enable telemetry features |
+| `CKB_PRIVACY_MODE` | `privacy.mode` | string | Privacy mode (normal, redacted) |
+
+### Example Usage
+
+```bash
+# Override budget for a large codebase
+CKB_BUDGET_MAX_MODULES=50 ckb arch
+
+# Debug logging for troubleshooting
+CKB_LOG_LEVEL=debug ckb serve
+
+# Use custom config file in CI
+CKB_CONFIG_PATH=/etc/ckb/config.json ckb mcp
+
+# Disable SCIP for quick tree-sitter only analysis
+CKB_BACKENDS_SCIP_ENABLED=false ckb search Engine
+
+# Run daemon on different port
+CKB_DAEMON_PORT=9090 CKB_DAEMON_BIND=0.0.0.0 ckb serve
+```
+
+### Precedence
+
+Configuration is loaded in this order (later sources override earlier):
+
+1. Default values (built into CKB)
+2. `.ckb/config.json` file
+3. Environment variables
+4. CLI flags (where applicable)
 
 ### Update Check (v7.4)
 
