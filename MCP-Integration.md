@@ -803,6 +803,15 @@ Response includes (v7.5):
   "cache": {
     "queries": 156,
     "hitRate": 0.85
+  },
+  "preset": {
+    "active": "core",
+    "exposed": 14,
+    "total": 76,
+    "expanded": false,
+    "estimatedTokens": 1529,
+    "fullPresetTokens": 9040,
+    "tokenSavings": "83%"
   }
 }
 ```
@@ -813,6 +822,15 @@ The `index` field (v7.5) provides staleness visibility:
 - `hasUncommitted` — Whether there are uncommitted changes in the working tree
 - `indexAge` — Human-readable age (e.g., "2 hours", "1 day")
 - `reason` — Staleness reason when not fresh
+
+The `preset` field (v7.5) provides token efficiency visibility:
+- `active` — Current preset name
+- `exposed` — Number of tools exposed to the AI
+- `total` — Total available tools
+- `expanded` — Whether `expandToolset` was called this session
+- `estimatedTokens` — Estimated tokens for current preset's tools/list
+- `fullPresetTokens` — Estimated tokens if using all tools
+- `tokenSavings` — Percentage reduction vs full preset
 
 ### doctor
 
