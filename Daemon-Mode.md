@@ -430,7 +430,7 @@ The daemon exposes these tools via MCP for AI assistant integration:
 | `testWebhook` | Send test webhook |
 | `webhookDeliveries` | Get delivery history |
 
-See [[MCP-Integration]] for full tool documentation.
+See [[MCP-Tools]] for full tool documentation.
 
 ## Troubleshooting
 

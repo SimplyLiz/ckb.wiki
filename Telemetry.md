@@ -591,6 +591,6 @@ Persistence is non-blocking (async writes) to avoid impacting tool latency.
 ## Related Pages
 
 - [[Configuration]] — Full config reference including telemetry
-- [[MCP-Integration]] — MCP tool details
+- [[MCP-Tools]] — MCP tool reference
 - [[API-Reference]] — HTTP endpoint details
 - [[Prompt-Cookbook]] — Example prompts for dead code detection
