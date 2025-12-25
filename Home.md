@@ -52,7 +52,8 @@ You: "What's the impact of changing the UserService.authenticate() method?"
 
 CKB provides:
 ├── Symbol details (signature, visibility, location)
-├── 12 direct callers across 4 modules
+├── Blast radius: 4 modules, 12 files, 18 callers → high risk
+├── 12 direct callers + 6 transitive callers (depth 2-3)
 ├── Risk score: HIGH (public API, many dependents)
 ├── Affected modules: auth, api, admin, tests
 ├── Code owners: @security-team, @api-team
@@ -165,6 +166,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[Presets]] | Tool presets for token optimization |
 | [[CI/CD Integration]] | GitHub Actions and automated analysis |
 | [[Daemon Mode]] | Always-on service with webhooks |
+| [[Index Management]] | Automatic refresh, branch switching, freshness |
 
 ### Advanced
 | Page | Description |
