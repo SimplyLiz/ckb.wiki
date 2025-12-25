@@ -1123,7 +1123,7 @@ Configuration can be overridden with environment variables. Environment variable
 | `CKB_CONFIG_PATH` | string | Path to custom config file |
 | `CKB_TIER` | string | Analysis tier mode (fast, standard, full, auto) |
 | `CKB_REPO` | string | Repository path for Claude Desktop (no project context) |
-| `CKB_NO_UPDATE_CHECK` | bool | Disable npm update notifications (set to any value) |
+| `CKB_NO_UPDATE_CHECK` | bool | Disable update notifications (set to any value) |
 | `CKB_AUTH_TOKEN` | string | Auth token for serve command |
 
 ### Logging
@@ -1205,23 +1205,37 @@ Configuration is loaded in this order (later sources override earlier):
 
 ### Update Check (v7.4)
 
-When installed via npm (`npm install -g @tastehub/ckb`), CKB automatically checks for updates once per day. The check:
+CKB automatically checks for updates once per day using the GitHub Releases API. This works for **all installation methods** (npm, go install, binary download).
 
-- Runs asynchronously (never blocks command execution)
+**How it works:**
+- Uses **deferred notification pattern** — notification shown at command START from cache (instant)
+- Background refresh updates cache for next run (no HTTP during command execution)
 - Caches results for 24 hours in `~/.ckb/update-check.json`
 - Has a 3-second timeout (fails silently if network is slow/unavailable)
 - Skips `mcp` and `serve` commands to avoid breaking protocols
+
+**Smart upgrade message:**
+- npm installs: Shows `npm update -g @tastehub/ckb`
+- Other installs: Shows GitHub releases URL
 
 **Disable update checks:**
 ```bash
 export CKB_NO_UPDATE_CHECK=1
 ```
 
-**Example notification:**
+**Example notification (npm):**
 ```
 ╭─────────────────────────────────────────────────────╮
 │  Update available: 7.3.0 → 7.4.0                    │
 │  Run: npm update -g @tastehub/ckb                   │
+╰─────────────────────────────────────────────────────╯
+```
+
+**Example notification (go install / binary):**
+```
+╭─────────────────────────────────────────────────────╮
+│  Update available: 7.3.0 → 7.4.0                    │
+│  https://github.com/SimplyLiz/CodeMCP/releases      │
 ╰─────────────────────────────────────────────────────╯
 ```
 
@@ -1736,3 +1750,13 @@ This checks:
 - Value ranges
 - Backend availability
 - MODULES.toml syntax
+
+---
+
+## Related Pages
+
+- [[Quick-Start]] — Initial setup and installation
+- [[Authentication]] — API tokens, rate limiting, scoped access
+- [[Daemon-Mode]] — Always-on service configuration
+- [[Telemetry]] — OpenTelemetry and metrics setup
+- [[Federation]] — Cross-repository configuration
