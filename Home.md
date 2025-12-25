@@ -295,6 +295,7 @@ Identify volatile areas before they become problems:
 
 ## Table of Contents
 
+- **[[Features]]** - Complete feature overview organized by use case
 - **[[Quick Start]]** - Step-by-step installation for Windows, macOS, and Linux
 - **[[Prompt Cookbook]]** - Real prompts for real problems (start here if you're new!)
 - [[Language Support]] - Which languages work best, SCIP indexers, and support tiers
