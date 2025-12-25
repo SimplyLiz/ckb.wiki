@@ -15,6 +15,8 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 | [Multi-Repo](#multi-repo--federation) | Search across repos, analyze contracts, serve indexes remotely |
 | [Runtime Intelligence](#runtime-intelligence) | Connect telemetry to code, detect production dead code |
 | [Automation](#automation--cicd) | Daemon mode, webhooks, scheduled tasks, PR analysis |
+| [Language Support](#language-support) | Quality tiers, indexer requirements |
+| [Response Quality](#response-quality) | Confidence tiers, provenance, drilldowns |
 
 ---
 
@@ -337,7 +339,9 @@ Impact analysis shows direct and transitive consumers with confidence tiers.
 | Feature | Description | Tools |
 |---------|-------------|-------|
 | **Daemon Mode** | Always-on CKB service | `ckb daemon start/stop/status` |
-| **Watch Mode** | Auto-reindex on changes | `ckb mcp --watch` |
+| **Watch Mode (MCP)** | Auto-reindex during AI sessions | `ckb mcp --watch` |
+| **Watch Mode (CLI)** | Standalone auto-reindex | `ckb index --watch` |
+| **Webhook Refresh** | Trigger reindex via HTTP | `POST /api/v1/refresh` |
 | **Scheduled Tasks** | Cron-style task scheduling | `ckb daemon schedule` |
 | **Webhooks** | Notify on events | `ckb webhooks` |
 | **Token Management** | Scoped API tokens | `ckb token create/revoke/rotate` |
@@ -424,9 +428,79 @@ ckb search "Handler" --tier=fast
 
 # Or via environment
 export CKB_TIER=standard
+
+# Check what's needed for a tier
+ckb doctor --tier=standard
 ```
 
 **See also:** [[User-Guide#analysis-tiers-v72]], [[Practical-Limits]]
+
+---
+
+## Language Support
+
+Not all languages are equal. CKB classifies languages into quality tiers:
+
+| Tier | Quality | Languages |
+|------|---------|-----------|
+| **Tier 1** | Full support | Go |
+| **Tier 2** | Full support, minor edge cases | TypeScript, JavaScript, Python |
+| **Tier 3** | Basic support, callgraph may be incomplete | Rust, Java, Kotlin, C++, Ruby, Dart |
+| **Tier 4** | Experimental | C#, PHP |
+
+**Key limitations:**
+- Incremental indexing is Go-only
+- TypeScript monorepos may need `--infer-tsconfig`
+- C/C++ requires `compile_commands.json`
+- Python works best with activated virtual environment
+
+```bash
+# Check language tools
+ckb doctor --tier standard
+```
+
+**See also:** [[Language-Support]]
+
+---
+
+## Response Quality
+
+CKB provides metadata about result quality so you know how much to trust them.
+
+### Confidence Tiers
+
+| Tier | Score | Meaning |
+|------|-------|---------|
+| **High** | ≥ 0.95 | Fresh SCIP data, definitive |
+| **Medium** | 0.70-0.94 | Good data, minor caveats |
+| **Low** | 0.30-0.69 | Stale or incomplete data |
+| **Speculative** | < 0.30 | Cross-repo or heuristic |
+
+### Provenance
+
+Results show which backends contributed:
+- `scip` — From SCIP index
+- `git` — From git history
+- `lsp` — From language server
+- `treesitter` — From tree-sitter parsing
+
+### Drilldowns
+
+When results are truncated, CKB suggests follow-up queries:
+
+```json
+{
+  "suggestedNextCalls": [
+    {
+      "tool": "findReferences",
+      "params": {"symbolId": "..."},
+      "reason": "47 references found, showing 10"
+    }
+  ]
+}
+```
+
+**See also:** [[API-Reference]]
 
 ---
 
