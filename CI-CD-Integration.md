@@ -1674,3 +1674,13 @@ Full example workflows are available in the repository:
 - `examples/github-actions/pr-analysis.yml` — PR analysis with comments
 - `examples/github-actions/scheduled-refresh.yml` — Daily architecture refresh
 - `examples/github-actions/publish-index.yml` — Publish to central index server
+
+---
+
+## Related Pages
+
+- [[Authentication]] — Token management and scopes
+- [[Daemon-Mode]] — Webhook-triggered indexing
+- [[Federation]] — Cross-repo index publishing
+- [[Incremental-Indexing]] — Efficient index updates
+- [[Configuration]] — CI-related configuration options

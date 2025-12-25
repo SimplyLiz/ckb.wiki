@@ -202,3 +202,13 @@ curl -H "Authorization: Bearer $CKB_DAEMON_TOKEN" http://localhost:9120/daemon/s
 ```
 
 See [[Daemon-Mode]] for full daemon configuration.
+
+---
+
+## Related Pages
+
+- [[Configuration]] — Full configuration reference
+- [[CI-CD-Integration]] — Pipeline authentication setup
+- [[Daemon-Mode]] — Daemon authentication
+- [[Federation]] — Cross-repo access control
+- [[API-Reference]] — HTTP API endpoints

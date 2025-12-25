@@ -2528,3 +2528,13 @@ For issues or questions:
 1. Check the OpenAPI spec: `GET /openapi.json`
 2. Review server logs
 3. Check the implementation documentation: `PHASE-4.2-IMPLEMENTATION.md`
+
+---
+
+## Related Pages
+
+- [[MCP-Integration]] — MCP tool setup for AI assistants
+- [[Presets]] — Tool presets and token optimization
+- [[Authentication]] — API token management
+- [[Configuration]] — Server configuration options
+- [[Prompt-Cookbook]] — Example queries and workflows

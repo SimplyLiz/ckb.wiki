@@ -359,3 +359,12 @@ If CKB consistently misses something, it might be a bug or missing feature. Chec
 | Responsibility inference | ⭐⭐ | Fair—use as starting point |
 
 **Remember:** CKB is a navigation aid, not an oracle. It dramatically speeds up code comprehension, but you're still the one making decisions. Verify what matters.
+
+---
+
+## Related Pages
+
+- [[Language-Support]] — Tier-specific accuracy details
+- [[Hybrid-Retrieval]] — How search ranking works
+- [[Architecture]] — Backend selection and fallbacks
+- [[Prompt-Cookbook]] — Effective query patterns

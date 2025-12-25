@@ -397,3 +397,12 @@ If no SCIP indexer exists for your language:
 | No indexer, no LSP | Minimal | Git features still work |
 
 Most popular languages have SCIP indexers. Run `ckb index` and you'll likely get Standard tier automatically.
+
+---
+
+## Related Pages
+
+- [[Quick-Start]] — Installation and initial indexing
+- [[Configuration]] — Language-specific settings
+- [[Practical-Limits]] — Accuracy by language
+- [[Architecture]] — Backend selection

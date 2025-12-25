@@ -272,3 +272,12 @@ ckb doctor
 # Verbose eval output
 ckb eval --verbose
 ```
+
+---
+
+## Related Pages
+
+- [[Architecture]] — System design overview
+- [[Performance]] — Query latency and caching
+- [[API-Reference]] — Search and query tools
+- [[Practical-Limits]] — Accuracy and limitations

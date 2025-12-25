@@ -3247,3 +3247,13 @@ tail -f ~/Library/Logs/Claude/mcp*.log
 # Write debug output to file
 CKB_REPO=/path/to/repo ckb mcp 2>/tmp/ckb-mcp.log
 ```
+
+---
+
+## Related Pages
+
+- [[Presets]] — Tool presets for token optimization
+- [[Prompt-Cookbook]] — Example prompts and workflows
+- [[API-Reference]] — Complete MCP tool documentation
+- [[Quick-Start]] — Initial setup guide
+- [[Configuration]] — MCP server configuration options

@@ -948,3 +948,13 @@ Smart indexing with freshness tracking and skip-if-fresh.
 - Ruby (scip-ruby)
 - C# (scip-dotnet)
 - PHP (scip-php)
+
+---
+
+## Related Pages
+
+- [[Hybrid-Retrieval]] — Graph-based search ranking
+- [[Incremental-Indexing]] — Index update strategy
+- [[Federation]] — Cross-repo architecture
+- [[Performance]] — Latency and caching
+- [[Language-Support]] — Detailed language tier information
