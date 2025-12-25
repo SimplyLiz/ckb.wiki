@@ -178,6 +178,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Reference
 | Page | Description |
 |------|-------------|
+| [[MCP Tools]] | Complete MCP tool reference (76 tools) |
 | [[API Reference]] | HTTP API documentation |
 | [[Configuration]] | All configuration options |
 | [[Authentication]] | API tokens and rate limiting |
@@ -259,7 +260,7 @@ CKB exposes 76 tools through the Model Context Protocol. Use [[Presets]] to load
 ckb mcp --preset=review
 ```
 
-See [[API Reference]] for the complete tool list and [[MCP Integration]] for setup instructions.
+See [[MCP Tools]] for the complete tool reference and [[MCP Integration]] for setup instructions.
 
 ## Interfaces
 
