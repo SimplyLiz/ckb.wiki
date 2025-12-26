@@ -1,6 +1,6 @@
 # Change Impact Analysis
 
-**Added in v8.0**
+**Added in v7.5**
 
 Analyze the impact of code changes from git diffs before committing. This feature answers three critical questions:
 

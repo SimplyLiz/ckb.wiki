@@ -11,7 +11,7 @@ Jump to any feature:
 | Category | Key Features | Best For |
 |----------|--------------|----------|
 | [Code Navigation](#code-navigation--discovery) | [Symbol Search](#symbol-search) · [Call Graph](#call-graph) · [Trace Usage](#trace-usage) · [Entrypoints](#list-entrypoints) | Finding and understanding code |
-| [Impact Analysis](#impact-analysis--safety) | [Blast Radius](#impact-analysis-1) · [Change Impact](#change-impact-analysis-v80) · [Risk Scoring](#risk-audit) · [Hotspots](#hotspot-detection) · [PR Summary](#pr-summary) | Safe refactoring and changes |
+| [Impact Analysis](#impact-analysis--safety) | [Blast Radius](#impact-analysis-1) · [Change Impact](#change-impact-analysis-v75) · [Risk Scoring](#risk-audit) · [Hotspots](#hotspot-detection) · [PR Summary](#pr-summary) | Safe refactoring and changes |
 | [Architecture](#architectural-understanding) | [Module Overview](#module-overview) · [ADRs](#architectural-decision-records-adrs) · [Explain Origin](#explain-origin) | Understanding system design |
 | [Ownership](#ownership--review) | [CODEOWNERS](#ownership-lookup) · [Ownership Drift](#ownership-drift) · [Reviewer Suggestions](#reviewer-suggestions) | Code review and accountability |
 | [Code Quality](#code-quality--risk) | [Dead Code](#dead-code-detection) · [Coupling](#coupling-analysis) · [Justify Symbol](#justify-symbol) · [Quick Wins](#quick-wins) | Technical debt reduction |
@@ -164,7 +164,7 @@ ckb impact "UserService.Authenticate"
 | Medium | 3-5 modules OR 6-20 callers |
 | High | >5 modules OR >20 callers |
 
-#### Change Impact Analysis (v8.0)
+#### Change Impact Analysis (v7.5)
 Analyze the impact of code changes from git diffs *before* committing.
 
 ```bash
