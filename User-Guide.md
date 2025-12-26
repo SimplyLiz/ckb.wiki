@@ -518,6 +518,73 @@ ckb impact "symbol-id" --telemetry --period=90d
 - Risk score with 4-factor breakdown
 - Affected modules with impact counts
 
+### `ckb affected-tests` (v8.0)
+
+Find tests affected by code changes. Dramatically reduces CI time by running only relevant tests.
+
+```bash
+# Get tests for uncommitted changes
+ckb affected-tests
+
+# Output as runnable command
+ckb affected-tests --output=command
+# → go test -run 'TestAuth|TestLogin' ./...
+
+# Output as simple list (one test per line)
+ckb affected-tests --format=list
+
+# Specify coverage file
+ckb affected-tests --coverage=./coverage/lcov.info
+
+# Strategy options
+ckb affected-tests --strategy=precise  # Only tests directly covering changes
+ckb affected-tests --strategy=safe     # Include transitive tests (default)
+ckb affected-tests --strategy=full     # All tests in affected packages
+```
+
+**Flags:**
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--output` | - | Output format: `command` (runnable), default shows details |
+| `--format` | - | `list` for one test per line, `json` for machine-readable |
+| `--coverage` | auto | Path to coverage file |
+| `--strategy` | `safe` | Test selection strategy |
+
+See [[Impact-Analysis#affected-tests-v80]] for full documentation.
+
+### `ckb reviewers`
+
+Get suggested reviewers for code changes based on CODEOWNERS and git history.
+
+```bash
+# Get reviewers for uncommitted changes
+ckb reviewers
+
+# Include owners of affected (not just changed) code
+ckb reviewers --include-affected
+
+# For a specific commit range
+ckb reviewers --range=main..HEAD
+
+# Output format for gh CLI
+ckb reviewers --format=gh
+# → user1,user2,@team-name
+
+# JSON output for scripting
+ckb reviewers --format=json
+```
+
+**Flags:**
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--include-affected` | false | Include owners of transitively affected code |
+| `--range` | - | Git commit range |
+| `--format` | `human` | Output format: `human`, `json`, `gh` |
+
+See [[Impact-Analysis#reviewer-suggestions]] for full documentation.
+
 ### `ckb serve`
 
 Start the HTTP API server:
@@ -1546,6 +1613,86 @@ Or use MCP tools to switch context:
 - `getActiveRepo` - Get current repo info
 
 **Registry Location:** `~/.ckb/repos.json`
+
+### `ckb metrics` (v7.4)
+
+View and export wide-result metrics for tool optimization.
+
+```bash
+# View aggregated metrics
+ckb metrics
+
+# Filter by time range
+ckb metrics --days=30
+
+# Filter by tool
+ckb metrics --tool=findReferences
+
+# Output formats
+ckb metrics --format=human   # Default, human-readable
+ckb metrics --format=json    # Machine-readable
+
+# Export for version comparison
+ckb metrics export --version=v7.4 > benchmarks/v7.4.json
+ckb metrics export --version=v7.5 > benchmarks/v7.5.json
+```
+
+**Tracked tools:** `searchSymbols`, `findReferences`, `analyzeImpact`, `getCallGraph`, `getHotspots`, `summarizePr`
+
+**Metrics tracked:**
+- Invocations per tool
+- Bytes/tokens per response
+- Truncation rates
+- Response size distribution
+
+See [[Telemetry#wide-result-metrics]] for full documentation.
+
+### `ckb eval` (v7.4)
+
+Evaluate hybrid retrieval quality. Used for testing search improvements.
+
+```bash
+# Run evaluation suite
+ckb eval
+
+# Custom fixtures
+ckb eval --fixtures=./my-tests.json
+
+# JSON output for CI
+ckb eval --format=json
+
+# Verbose output with per-query details
+ckb eval --verbose
+```
+
+**Output metrics:**
+- Recall@K (how many relevant results found in top K)
+- MRR (Mean Reciprocal Rank)
+- Latency (p50, p95, p99)
+
+See [[Hybrid-Retrieval#evaluation]] for fixture format.
+
+### `ckb diff` (v7.3)
+
+Generate delta manifests for server-side ingestion. Used in CI for O(delta) updates.
+
+```bash
+# Compare two snapshot databases
+ckb diff \
+  --base /path/to/old-snapshot.db \
+  --new /path/to/new-snapshot.db \
+  --output delta.json
+```
+
+**Output:** A delta JSON manifest containing:
+- Added/modified/deleted symbols
+- Added/deleted references
+- Added/deleted call graph edges
+- File changes
+
+**Use case:** CI generates deltas that the CKB server can ingest in O(delta) time instead of O(N) full comparison.
+
+See [[Incremental-Indexing#delta-artifacts-v4]] for full documentation.
 
 ## Working with Responses
 
