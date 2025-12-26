@@ -2,7 +2,7 @@
 
 Incremental indexing makes SCIP index updates O(changed files) instead of O(entire repo). After editing a file, the index updates in seconds instead of requiring a full reindex.
 
-> **Availability:** Go, TypeScript, JavaScript, Python, Dart, Rust (v7.6+). Other languages fall back to full reindexing.
+> **Availability:** Go, TypeScript, JavaScript, Python, Dart, Rust (v7.5+). Other languages fall back to full reindexing.
 >
 > **v1.1 (v7.3):** Adds incremental callgraph maintenance—outgoing calls from changed files are always accurate.
 >
@@ -10,7 +10,7 @@ Incremental indexing makes SCIP index updates O(changed files) instead of O(enti
 >
 > **v4.0 (v7.3):** Adds CI-generated delta artifacts for O(delta) server-side ingestion.
 >
-> **v5.0 (v7.6):** Adds multi-language support via indexer registry pattern.
+> **v5.0 (v7.5):** Adds multi-language support via indexer registry pattern.
 
 ## Why Incremental Indexing?
 
