@@ -4,6 +4,98 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 
 ---
 
+## What Can CKB Be Used For?
+
+### Onboarding & Code Understanding
+
+**Scenario:** You just joined a team or opened an unfamiliar repo.
+
+| Task | How CKB Helps |
+|------|---------------|
+| "What does this codebase do?" | `ckb arch` shows module structure and dependencies |
+| "Where's the main entry point?" | `ckb entrypoints` lists API handlers, CLI commands, jobs |
+| "What are the key concepts?" | `ckb concepts` surfaces important domain patterns |
+| "Who owns this code?" | `ckb ownership <file>` shows CODEOWNERS + recent contributors |
+
+### Safe Refactoring
+
+**Scenario:** You need to rename, move, or delete code without breaking things.
+
+| Task | How CKB Helps |
+|------|---------------|
+| "What breaks if I change this?" | `ckb impact <symbol>` shows all callers and blast radius |
+| "Is this code safe to delete?" | `ckb justify <symbol>` gives keep/investigate/remove verdict |
+| "What tests should I run?" | `ckb affected-tests` finds tests covering your changes |
+| "Is my refactor risky?" | `ckb impact diff` analyzes uncommitted changes |
+
+### Code Review & PR Analysis
+
+**Scenario:** You're reviewing a PR or preparing one for review.
+
+| Task | How CKB Helps |
+|------|---------------|
+| "Who should review this?" | `ckb reviewers` suggests reviewers from CODEOWNERS + git history |
+| "How risky is this PR?" | `ckb pr-summary` gives risk assessment with impact analysis |
+| "What's the blast radius?" | `ckb impact diff --base=main` shows downstream effects |
+
+### Reducing CI Time
+
+**Scenario:** Your test suite takes 30 minutes but you only changed one file.
+
+| Task | How CKB Helps |
+|------|---------------|
+| Run only affected tests | `ckb affected-tests --output=command` generates test command |
+| Skip if index is fresh | `ckb index --if-stale=24h` in CI avoids redundant work |
+| Incremental indexing | Only changed files reindexed (Go projects) |
+
+### Technical Debt Prioritization
+
+**Scenario:** You have limited time—what should you fix first?
+
+| Task | How CKB Helps |
+|------|---------------|
+| Find highest-risk code | `ckb hotspots` shows high-churn + high-complexity files |
+| Get quick wins | `ckb audit --quick-wins` finds high-impact, low-effort fixes |
+| Find dead code | `ckb dead-code` identifies unused symbols |
+| Find hidden coupling | `ckb coupling <file>` shows files that change together |
+
+### Documentation Maintenance
+
+**Scenario:** Your docs reference code that no longer exists.
+
+| Task | How CKB Helps |
+|------|---------------|
+| Find stale docs | `ckb docs stale --all` finds broken symbol references |
+| Check coverage | `ckb docs coverage` shows what % of code is documented |
+| Link docs to code | `ckb docs symbol <name>` finds docs mentioning a symbol |
+
+### Microservices & Cross-Repo Work
+
+**Scenario:** You're changing an API used by other services.
+
+| Task | How CKB Helps |
+|------|---------------|
+| Find API consumers | `ckb contracts impact <proto>` shows who uses your API |
+| Search across repos | `ckb federation search-modules <query>` searches all repos |
+| Aggregate hotspots | `ckb federation hotspots` shows volatility across services |
+
+### AI-Assisted Development
+
+**Scenario:** You're using Claude, Cursor, or another AI coding tool.
+
+| Task | How CKB Helps |
+|------|---------------|
+| Give AI context | CKB provides semantic code understanding via MCP |
+| Reduce token usage | Presets expose only needed tools (~2k vs 9k tokens) |
+| Keep AI accurate | Index freshness ensures AI sees current code |
+
+CKB's MCP integration means your AI assistant can answer questions like:
+- "What will break if I rename UserService?"
+- "Find all places that handle authentication"
+- "Who should review changes to the payment module?"
+
+---
+
 ## Quick Reference
 
 Jump to any feature:
