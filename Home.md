@@ -162,6 +162,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Integration
 | Page | Description |
 |------|-------------|
+| [[Integration Guide]] | **How to use CKB in your own tools** (CLI, API, MCP) |
 | [[MCP Integration]] | Claude Desktop and AI assistant setup |
 | [[Presets]] | Tool presets for token optimization |
 | [[CI/CD Integration]] | GitHub Actions and automated analysis |
