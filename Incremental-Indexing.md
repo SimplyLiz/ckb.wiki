@@ -2,13 +2,15 @@
 
 Incremental indexing makes SCIP index updates O(changed files) instead of O(entire repo). After editing a file, the index updates in seconds instead of requiring a full reindex.
 
-> **Availability:** Go projects only (v7.3+). Other languages fall back to full reindexing.
+> **Availability:** Go, TypeScript, JavaScript, Python, Dart, Rust (v7.6+). Other languages fall back to full reindexing.
 >
 > **v1.1 (v7.3):** Adds incremental callgraph maintenance—outgoing calls from changed files are always accurate.
 >
 > **v2.0 (v7.3):** Adds transitive invalidation—files depending on changed files can be automatically queued for rescanning.
 >
 > **v4.0 (v7.3):** Adds CI-generated delta artifacts for O(delta) server-side ingestion.
+>
+> **v5.0 (v7.6):** Adds multi-language support via indexer registry pattern.
 
 ## Why Incremental Indexing?
 
@@ -99,10 +101,17 @@ When a file changes, other files that depend on it may have stale references. v2
 
 ## Usage
 
-### Default Behavior (Go Projects)
+### Default Behavior (Supported Languages)
+
+Incremental indexing is enabled by default for supported languages:
+- **Go** - scip-go
+- **TypeScript/JavaScript** - scip-typescript
+- **Python** - scip-python
+- **Dart** - scip_dart
+- **Rust** - rust-analyzer
 
 ```bash
-# Incremental by default
+# Incremental by default for supported languages
 ckb index
 
 # Output for incremental update:
@@ -279,15 +288,16 @@ The key insight: incremental time is proportional to **changed files**, not **to
 - Lazy mode: negligible (~1ms to enqueue dependents)
 - Eager mode: depends on cascade size and budgets
 
-## Limitations (v2)
+## Limitations
 
 Current limitations:
 
-1. **Go only** - Other languages always do full reindex
+1. **Some languages unsupported** - Java, Kotlin, C++, Ruby, C#, PHP always do full reindex (build complexity)
 2. **Reverse refs may be stale in lazy mode** - Use eager mode or `--force` when accuracy is critical
 3. **Callers may be stale** - Incoming calls to changed symbols may be outdated until queue drains
-4. **No partial SCIP** - Still runs full scip-go, just processes less output
+4. **No partial SCIP** - Still runs full indexer, just processes less output
 5. **External deps not tracked** - Only internal file dependencies are tracked
+6. **Indexer must be installed** - Missing indexers fall back to full reindex with install hint
 
 ## Troubleshooting
 
