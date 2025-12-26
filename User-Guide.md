@@ -518,7 +518,7 @@ ckb impact "symbol-id" --telemetry --period=90d
 - Risk score with 4-factor breakdown
 - Affected modules with impact counts
 
-### `ckb affected-tests` (v8.0)
+### `ckb affected-tests` (v7.5)
 
 Find tests affected by code changes. Dramatically reduces CI time by running only relevant tests.
 

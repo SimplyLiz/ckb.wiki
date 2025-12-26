@@ -1,6 +1,6 @@
 # Impact Analysis
 
-**Core feature since v5.1 | Enhanced in v7.5-v7.6 | Test mapping in v8.0**
+**Core feature since v5.1 | Enhanced in v7.5-v7.6 | Test mapping in v7.5**
 
 Impact Analysis answers three critical questions before every code change:
 
@@ -18,7 +18,7 @@ This is something LLMs fundamentally cannot do without tooling — they can't re
 - [Quick Start](#quick-start)
 - [Single Symbol Impact Analysis](#single-symbol-impact-analysis)
 - [Git Diff Impact Analysis](#git-diff-impact-analysis)
-- [Affected Tests (v8.0)](#affected-tests-v80)
+- [Affected Tests (v7.5)](#affected-tests-v75)
 - [Reviewer Suggestions](#reviewer-suggestions)
 - [Configuration](#configuration)
 - [CI/CD Integration](#cicd-integration)
@@ -93,7 +93,7 @@ Add runtime observability for production-aware impact analysis.
 
 See [[Telemetry]] for setup instructions.
 
-### Test Mapping: Coverage Files (v8.0)
+### Test Mapping: Coverage Files (v7.5)
 
 For precise test selection, provide coverage data:
 
@@ -608,7 +608,7 @@ Risk levels: `low` (<0.4), `medium` (0.4-0.6), `high` (0.6-0.8), `critical` (>0.
 
 ---
 
-## Affected Tests (v8.0)
+## Affected Tests (v7.5)
 
 Get a list of tests to run based on your code changes. Dramatically reduces CI time by running only relevant tests.
 

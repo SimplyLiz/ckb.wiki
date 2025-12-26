@@ -103,7 +103,7 @@ Jump to any feature:
 | Category | Key Features | Best For |
 |----------|--------------|----------|
 | [Code Navigation](#code-navigation--discovery) | [Symbol Search](#symbol-search) · [Call Graph](#call-graph) · [Trace Usage](#trace-usage) · [Entrypoints](#list-entrypoints) | Finding and understanding code |
-| [Impact Analysis](#impact-analysis--safety) | [Blast Radius](#impact-analysis-1) · [Change Impact](#change-impact-analysis-v75) · [Affected Tests](#affected-tests-v80) · [Risk Scoring](#risk-audit) · [Hotspots](#hotspot-detection) · [PR Summary](#pr-summary) | Safe refactoring and changes |
+| [Impact Analysis](#impact-analysis--safety) | [Blast Radius](#impact-analysis-1) · [Change Impact](#change-impact-analysis-v75) · [Affected Tests](#affected-tests-v75) · [Risk Scoring](#risk-audit) · [Hotspots](#hotspot-detection) · [PR Summary](#pr-summary) | Safe refactoring and changes |
 | [Architecture](#architectural-understanding) | [Module Overview](#module-overview) · [ADRs](#architectural-decision-records-adrs) · [Explain Origin](#explain-origin) | Understanding system design |
 | [Ownership](#ownership--review) | [CODEOWNERS](#ownership-lookup) · [Ownership Drift](#ownership-drift) · [Reviewer Suggestions](#reviewer-suggestions) | Code review and accountability |
 | [Code Quality](#code-quality--risk) | [Dead Code](#dead-code-detection) · [Coupling](#coupling-analysis) · [Justify Symbol](#justify-symbol) · [Quick Wins](#quick-wins) | Technical debt reduction |
@@ -280,7 +280,7 @@ ckb impact diff --depth=3
 - **Aggregated risk**: Weighted factors—symbols changed (20%), direct impact (30%), transitive impact (20%), module spread (30%)
 - **Staleness detection**: Warns when SCIP index is behind HEAD; use `--strict` to fail
 - **Recommendations**: Actionable suggestions (review, test, split) based on analysis
-- **Coverage configuration** (v8.1): Configure custom coverage paths in `.ckb/config.json`
+- **Coverage configuration** (v7.5): Configure custom coverage paths in `.ckb/config.json`
 
 **See:** [[Impact-Analysis]] for full documentation.
 
@@ -333,7 +333,7 @@ ckb pr-summary --base=main --head=feature-branch
 
 **Value:** Automated first-pass code review. Catches risky changes before humans review.
 
-#### Affected Tests (v8.0)
+#### Affected Tests (v7.5)
 Find which tests to run based on your code changes.
 
 ```bash
@@ -352,7 +352,7 @@ ckb affected-tests --strategy=safe    # Include transitive tests (default)
 | `safe` | Include transitive tests (default) |
 | `full` | All tests in affected packages |
 
-**See also:** [[Impact-Analysis#affected-tests-v80]]
+**See also:** [[Impact-Analysis#affected-tests-v75]]
 
 #### Breaking Changes
 Detect signature or contract changes that break callers.
