@@ -4,6 +4,8 @@ Production-ready CI/CD workflows for GitHub Actions, GitLab CI, and local git ho
 
 All workflow files are available in the [`examples/`](https://github.com/SimplyLiz/CodeMCP/tree/master/examples) directory of the repository.
 
+> **Want to enforce code standards?** See [[Quality Gates]] for configuring thresholds, warn vs fail modes, and combining multiple gates.
+
 ---
 
 ## Quick Install
@@ -58,6 +60,17 @@ chmod +x .git/hooks/pre-commit
 | [Git Hooks](#git-hooks) | `hooks/pre-commit`, `hooks/pre-push` | Local pre-commit and pre-push validation |
 | [Pre-commit Framework](#pre-commit-framework) | `hooks/.pre-commit-config.yaml` | pre-commit.com integration |
 | [Husky + lint-staged](#husky--lint-staged) | `hooks/husky-pre-commit`, `hooks/ckb-check.js` | Node.js project integration |
+
+### Best Practices
+
+| Section | Topics |
+|---------|--------|
+| [Security Hardening](#security-hardening) | SHA pinning, minimal permissions, OIDC |
+| [Caching Strategy](#caching-strategy) | Restore-keys, conditional caching |
+| [Job Outputs vs Artifacts](#job-outputs-vs-artifacts) | When to use each |
+| [Reusable Workflows](#reusable-workflows) | Secrets inherit, workflow outputs |
+| [Composite Actions](#composite-actions) | Local CKB setup action |
+| [Performance Tips](#performance-tips) | Indexing, caching, parallelization |
 
 ---
 
@@ -1349,9 +1362,231 @@ chmod +x .husky/pre-commit scripts/ckb-check.js
 
 ---
 
+## Best Practices
+
+### Security Hardening
+
+**Pin actions to commit SHAs** instead of tags for supply chain security:
+
+```yaml
+# Recommended - pinned to SHA
+- uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+- uses: actions/cache@6849a6489940f00c2f30c0fb92c6274307ccb58a # v4.1.2
+
+# Less secure - tag can be moved
+- uses: actions/checkout@v4
+```
+
+**Use minimal permissions** with explicit scopes:
+
+```yaml
+permissions:
+  contents: read       # Read repo contents
+  pull-requests: write # Post PR comments
+  # All other permissions default to 'none'
+```
+
+**Disable all permissions** for jobs that don't need them:
+
+```yaml
+jobs:
+  analyze:
+    permissions: {}  # No GitHub API access needed
+```
+
+**Use OIDC** for cloud authentication instead of long-lived secrets:
+
+```yaml
+permissions:
+  id-token: write  # Required for OIDC
+  contents: read
+
+steps:
+  - uses: aws-actions/configure-aws-credentials@v4
+    with:
+      role-to-assume: arn:aws:iam::123456789:role/github-actions
+      aws-region: us-east-1
+```
+
+### Caching Strategy
+
+**Use restore-keys for fallback** when exact cache miss:
+
+```yaml
+- uses: actions/cache@v4
+  with:
+    path: .ckb/
+    key: ckb-${{ runner.os }}-${{ hashFiles('**/*.go') }}-${{ github.sha }}
+    restore-keys: |
+      ckb-${{ runner.os }}-${{ hashFiles('**/*.go') }}-
+      ckb-${{ runner.os }}-
+```
+
+**Separate restore and save** for conditional caching:
+
+```yaml
+- uses: actions/cache/restore@v4
+  id: cache
+  with:
+    path: .ckb/
+    key: ckb-${{ runner.os }}-${{ hashFiles('go.sum') }}
+
+- name: Index (only if cache miss)
+  if: steps.cache.outputs.cache-hit != 'true'
+  run: ckb index
+
+- uses: actions/cache/save@v4
+  if: always()
+  with:
+    path: .ckb/
+    key: ckb-${{ runner.os }}-${{ hashFiles('go.sum') }}
+```
+
+### Job Outputs vs Artifacts
+
+**Use job outputs** for small data (<1MB) between jobs:
+
+```yaml
+jobs:
+  analyze:
+    outputs:
+      risk: ${{ steps.impact.outputs.risk }}
+      affected: ${{ steps.impact.outputs.affected }}
+    steps:
+      - id: impact
+        run: |
+          echo "risk=high" >> $GITHUB_OUTPUT
+          echo "affected=42" >> $GITHUB_OUTPUT
+
+  gate:
+    needs: analyze
+    if: needs.analyze.outputs.risk == 'critical'
+    steps:
+      - run: echo "Blocking critical risk PR"
+```
+
+**Use artifacts** for larger files or cross-workflow sharing:
+
+```yaml
+- uses: actions/upload-artifact@v4
+  with:
+    name: ckb-analysis
+    path: '*.json'
+    retention-days: 7
+```
+
+### Reusable Workflows
+
+**Pass secrets with `inherit`** for same-org workflows:
+
+```yaml
+jobs:
+  analyze:
+    uses: your-org/.github/.github/workflows/ckb-analysis.yml@main
+    secrets: inherit  # Pass all secrets from caller
+```
+
+**Define workflow outputs** for caller consumption:
+
+```yaml
+# In reusable workflow
+on:
+  workflow_call:
+    outputs:
+      risk_level:
+        description: "Detected risk level"
+        value: ${{ jobs.analyze.outputs.risk }}
+
+jobs:
+  analyze:
+    outputs:
+      risk: ${{ steps.impact.outputs.risk }}
+```
+
+**Call from another workflow:**
+
+```yaml
+jobs:
+  ckb:
+    uses: your-org/.github/.github/workflows/ckb-analysis.yml@main
+
+  gate:
+    needs: ckb
+    if: needs.ckb.outputs.risk_level == 'critical'
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+```
+
+### Composite Actions
+
+Create a **local composite action** for repeated CKB steps:
+
+```yaml
+# .github/actions/ckb-setup/action.yml
+name: 'CKB Setup'
+description: 'Install and initialize CKB'
+inputs:
+  cache-key:
+    description: 'Cache key suffix'
+    default: ''
+outputs:
+  cache-hit:
+    description: 'Whether cache was restored'
+    value: ${{ steps.cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - run: npm install -g @tastehub/ckb
+      shell: bash
+
+    - uses: actions/cache@v4
+      id: cache
+      with:
+        path: .ckb/
+        key: ckb-${{ runner.os }}-${{ inputs.cache-key }}
+        restore-keys: ckb-${{ runner.os }}-
+
+    - run: ckb init && ckb index --if-stale=24h
+      shell: bash
+```
+
+**Use in workflows:**
+
+```yaml
+steps:
+  - uses: actions/checkout@v4
+    with:
+      fetch-depth: 0
+
+  - uses: ./.github/actions/ckb-setup
+    with:
+      cache-key: ${{ hashFiles('go.sum') }}
+
+  - run: ckb pr-summary --format=json
+```
+
+### Performance Tips
+
+| Tip | Impact | Implementation |
+|-----|--------|----------------|
+| Use `--if-stale=24h` | Skip indexing if recent | `ckb index --if-stale=24h` |
+| Limit analyzed files | Faster on large PRs | `head -20` in file loops |
+| Use incremental indexing | O(changed) vs O(total) | Default for PRs |
+| Cache `.ckb/` directory | Reuse index across runs | `actions/cache@v4` |
+| Run gates in parallel | Faster total time | Separate jobs with `needs` |
+
+---
+
 ## See Also
 
 - [[CI-CD-Integration]] - Full integration guide with concepts and API reference
+- [[Quality Gates]] - Complexity, risk, coupling, and coverage gate configuration
 - [[Impact-Analysis]] - Understanding change impact
 - [[Configuration]] - CKB configuration options
 - [[Quick-Start]] - Getting started with CKB

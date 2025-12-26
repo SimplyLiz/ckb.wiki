@@ -4,6 +4,8 @@ CKB becomes your **single source of truth for change risk** in CI/CD pipelines. 
 
 > **Looking for ready-to-use workflows?** See [[Workflow Examples]] for production-ready templates for GitHub Actions, GitLab CI, and local git hooks—with example PR comment outputs.
 >
+> **Want to enforce code standards?** See [[Quality Gates]] for configuring complexity, risk, coupling, and coverage gates.
+>
 > All workflow files are in the [`examples/`](https://github.com/SimplyLiz/CodeMCP/tree/master/examples) directory.
 
 ---
@@ -569,6 +571,7 @@ See [[Workflow Examples]] for full documentation of each workflow with example o
 ## Related Pages
 
 - [[Workflow Examples]] — Production-ready CI/CD templates
+- [[Quality Gates]] — Complexity, risk, coupling, and coverage gates
 - [[Impact-Analysis]] — Blast radius, risk scoring, and change analysis
 - [[Authentication]] — Token management and scopes
 - [[Daemon-Mode]] — Webhook-triggered indexing
