@@ -422,10 +422,10 @@ Get system status including backend availability, cache statistics, and index fr
 {}
 ```
 
-Response includes (v7.5):
+Response includes (v7.6+):
 ```json
 {
-  "version": "7.5.0",
+  "version": "7.6.0",
   "repository": "/path/to/repo",
   "backends": {
     "scip": "available",
@@ -437,6 +437,12 @@ Response includes (v7.5):
     "hasUncommitted": true,
     "indexAge": "2 hours",
     "reason": "5 commit(s) behind HEAD + uncommitted changes"
+  },
+  "lastRefresh": {
+    "at": "2024-12-25T10:00:00Z",
+    "trigger": "head-changed",
+    "triggerInfo": "branch or commit changed",
+    "durationMs": 1200
   },
   "cache": {
     "queries": 156,
@@ -460,6 +466,12 @@ The `index` field (v7.5) provides staleness visibility:
 - `hasUncommitted` — Whether there are uncommitted changes in the working tree
 - `indexAge` — Human-readable age (e.g., "2 hours", "1 day")
 - `reason` — Staleness reason when not fresh
+
+The `lastRefresh` field (v7.6) shows the most recent index refresh:
+- `at` — ISO 8601 timestamp of last refresh
+- `trigger` — What triggered the refresh: `head-changed`, `index-changed`, `manual`, `scheduled`, `webhook`, `stale`
+- `triggerInfo` — Human-readable description of the trigger
+- `durationMs` — How long the refresh took in milliseconds
 
 The `preset` field (v7.5) provides token efficiency visibility (see [[Presets]] for details):
 - `active` — Current preset name
