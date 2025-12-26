@@ -1886,6 +1886,491 @@ Full example workflows are available in the repository:
 
 ---
 
+## CI Template Library
+
+Ready-to-use templates for common CI/CD platforms and local development hooks.
+
+### GitHub Actions Reusable Workflow
+
+Create a reusable workflow that other repos can call:
+
+**`.github/workflows/ckb-analysis.yml`** (in your template repo):
+```yaml
+name: CKB Analysis
+
+on:
+  workflow_call:
+    inputs:
+      base-branch:
+        description: 'Base branch for comparison'
+        required: false
+        default: 'main'
+        type: string
+      risk-threshold:
+        description: 'Fail if risk exceeds (low/medium/high/critical)'
+        required: false
+        default: 'critical'
+        type: string
+      run-impact-analysis:
+        description: 'Run change impact analysis'
+        required: false
+        default: true
+        type: boolean
+      post-comment:
+        description: 'Post results as PR comment'
+        required: false
+        default: true
+        type: boolean
+    outputs:
+      risk-level:
+        description: 'Detected risk level'
+        value: ${{ jobs.analyze.outputs.risk }}
+      symbols-changed:
+        description: 'Number of symbols changed'
+        value: ${{ jobs.analyze.outputs.symbols }}
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    outputs:
+      risk: ${{ steps.impact.outputs.risk }}
+      symbols: ${{ steps.impact.outputs.symbols }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install CKB
+        run: npm install -g @tastehub/ckb
+
+      - name: Restore Cache
+        uses: actions/cache@v4
+        with:
+          path: .ckb/
+          key: ckb-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            ckb-${{ runner.os }}-${{ github.ref }}-
+            ckb-${{ runner.os }}-
+
+      - name: Initialize and Index
+        run: |
+          ckb init
+          ckb index
+
+      - name: Run Impact Analysis
+        id: impact
+        if: inputs.run-impact-analysis
+        run: |
+          ckb impact diff --base=origin/${{ inputs.base-branch }} --format=json > impact.json
+
+          RISK=$(jq -r '.summary.estimatedRisk // "unknown"' impact.json)
+          SYMBOLS=$(jq '.summary.symbolsChanged // 0' impact.json)
+          AFFECTED=$(jq '.summary.transitivelyAffected // 0' impact.json)
+
+          echo "risk=$RISK" >> $GITHUB_OUTPUT
+          echo "symbols=$SYMBOLS" >> $GITHUB_OUTPUT
+          echo "affected=$AFFECTED" >> $GITHUB_OUTPUT
+
+      - name: Run PR Summary
+        id: summary
+        run: |
+          ckb pr-summary --base=origin/${{ inputs.base-branch }} --format=json > summary.json
+
+      - name: Post PR Comment
+        if: inputs.post-comment && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const impact = JSON.parse(fs.readFileSync('impact.json', 'utf8'));
+            const summary = JSON.parse(fs.readFileSync('summary.json', 'utf8'));
+
+            const emoji = {critical: '🔴', high: '🟠', medium: '🟡', low: '🟢'}[impact.summary?.estimatedRisk] || '⚪';
+
+            let body = `## CKB Analysis ${emoji}\n\n`;
+            body += `| Metric | Value |\n|--------|------:|\n`;
+            body += `| Risk Level | **${impact.summary?.estimatedRisk || 'unknown'}** |\n`;
+            body += `| Symbols Changed | ${impact.summary?.symbolsChanged || 0} |\n`;
+            body += `| Directly Affected | ${impact.summary?.directlyAffected || 0} |\n`;
+            body += `| Transitively Affected | ${impact.summary?.transitivelyAffected || 0} |\n`;
+            body += `| Modules in Blast Radius | ${impact.blastRadius?.moduleCount || 0} |\n`;
+
+            if (summary.suggestedReviewers?.length) {
+              body += `\n### Suggested Reviewers\n`;
+              summary.suggestedReviewers.forEach(r => {
+                body += `- ${r.owner} (${Math.round(r.coverage * 100)}% coverage)\n`;
+              });
+            }
+
+            if (impact.recommendations?.length) {
+              body += `\n### Recommendations\n`;
+              impact.recommendations.forEach(r => {
+                const icon = r.severity === 'warning' ? '⚠️' : 'ℹ️';
+                body += `- ${icon} ${r.message}\n`;
+              });
+            }
+
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
+
+      - name: Check Risk Threshold
+        if: inputs.risk-threshold != ''
+        run: |
+          RISK="${{ steps.impact.outputs.risk }}"
+          THRESHOLD="${{ inputs.risk-threshold }}"
+
+          # Risk levels in order
+          declare -A LEVELS=([low]=1 [medium]=2 [high]=3 [critical]=4)
+
+          if [ "${LEVELS[$RISK]:-0}" -gt "${LEVELS[$THRESHOLD]:-4}" ]; then
+            echo "::error::Risk level '$RISK' exceeds threshold '$THRESHOLD'"
+            exit 1
+          fi
+
+      - name: Save Cache
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ckb/
+          key: ckb-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+```
+
+**Usage in other repos:**
+```yaml
+# .github/workflows/pr.yml
+name: PR Check
+
+on:
+  pull_request:
+
+jobs:
+  ckb:
+    uses: your-org/workflows/.github/workflows/ckb-analysis.yml@main
+    with:
+      risk-threshold: 'high'
+      post-comment: true
+```
+
+---
+
+### GitLab CI Template
+
+**`.gitlab/ci/ckb.yml`** (include in your pipeline):
+```yaml
+.ckb-base:
+  image: node:20
+  variables:
+    CKB_LOG_LEVEL: info
+  before_script:
+    - npm install -g @tastehub/ckb
+    - ckb init
+  cache:
+    key: ckb-${CI_COMMIT_REF_SLUG}
+    paths:
+      - .ckb/
+    policy: pull-push
+
+ckb-index:
+  extends: .ckb-base
+  stage: .pre
+  script:
+    - ckb index
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+ckb-impact-analysis:
+  extends: .ckb-base
+  stage: test
+  needs: [ckb-index]
+  script:
+    - |
+      ckb impact diff --base=origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH} --format=json > impact.json
+
+      RISK=$(jq -r '.summary.estimatedRisk' impact.json)
+      SYMBOLS=$(jq '.summary.symbolsChanged' impact.json)
+      AFFECTED=$(jq '.summary.transitivelyAffected' impact.json)
+
+      echo "Risk Level: $RISK"
+      echo "Symbols Changed: $SYMBOLS"
+      echo "Transitively Affected: $AFFECTED"
+
+      # Fail on critical risk
+      if [ "$RISK" = "critical" ]; then
+        echo "CRITICAL RISK: Manual review required"
+        exit 1
+      fi
+  artifacts:
+    reports:
+      dotenv: impact.env
+    paths:
+      - impact.json
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+ckb-pr-summary:
+  extends: .ckb-base
+  stage: test
+  needs: [ckb-index]
+  script:
+    - |
+      ckb pr-summary --base=origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH} --format=json > summary.json
+
+      # Generate MR note
+      echo "## CKB Analysis" > mr-note.md
+      echo "" >> mr-note.md
+      jq -r '"Risk: **" + .riskAssessment.level + "**"' summary.json >> mr-note.md
+      echo "" >> mr-note.md
+      jq -r '"Files: " + (.summary.totalFiles | tostring)' summary.json >> mr-note.md
+
+      # Post to MR (requires GITLAB_TOKEN with api scope)
+      if [ -n "$GITLAB_TOKEN" ]; then
+        curl --request POST \
+          --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+          --form "body=$(cat mr-note.md)" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests/${CI_MERGE_REQUEST_IID}/notes"
+      fi
+  artifacts:
+    paths:
+      - summary.json
+      - mr-note.md
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+ckb-scheduled-refresh:
+  extends: .ckb-base
+  stage: build
+  script:
+    - ckb index --force
+    - ckb arch > architecture.json
+    - ckb hotspots --limit=50 > hotspots.json
+  artifacts:
+    paths:
+      - architecture.json
+      - hotspots.json
+    expire_in: 30 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+```
+
+**Include in your `.gitlab-ci.yml`:**
+```yaml
+include:
+  - local: '.gitlab/ci/ckb.yml'
+
+stages:
+  - .pre
+  - test
+  - build
+```
+
+---
+
+### Pre-commit Hook
+
+**`.pre-commit-config.yaml`:**
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: ckb-impact-check
+        name: CKB Impact Analysis
+        entry: bash -c 'ckb impact diff --staged --format=json | jq -e ".summary.estimatedRisk != \"critical\"" || (echo "CRITICAL RISK: Review changes before committing" && exit 1)'
+        language: system
+        pass_filenames: false
+        stages: [commit]
+
+      - id: ckb-complexity-check
+        name: CKB Complexity Check
+        entry: bash -c 'for f in "$@"; do result=$(ckb complexity "$f" --format=json 2>/dev/null); max=$(echo "$result" | jq ".summary.maxCyclomatic // 0"); if [ "$max" -gt 15 ]; then echo "$f: cyclomatic complexity $max exceeds 15"; exit 1; fi; done'
+        language: system
+        types: [file]
+        files: \.(go|ts|js|py)$
+        stages: [commit]
+```
+
+**Manual git hook (`.git/hooks/pre-commit`):**
+```bash
+#!/bin/bash
+set -e
+
+# Check if CKB is installed
+if ! command -v ckb &> /dev/null; then
+    echo "CKB not installed, skipping impact analysis"
+    exit 0
+fi
+
+# Run impact analysis on staged changes
+echo "Running CKB impact analysis..."
+RESULT=$(ckb impact diff --staged --format=json 2>/dev/null || echo '{"summary":{}}')
+
+RISK=$(echo "$RESULT" | jq -r '.summary.estimatedRisk // "unknown"')
+SYMBOLS=$(echo "$RESULT" | jq '.summary.symbolsChanged // 0')
+
+if [ "$RISK" = "critical" ]; then
+    echo ""
+    echo "⛔ CRITICAL RISK DETECTED"
+    echo "   Symbols changed: $SYMBOLS"
+    echo "   Transitively affected: $(echo "$RESULT" | jq '.summary.transitivelyAffected // 0')"
+    echo ""
+    echo "   Review the impact before committing:"
+    echo "   $ ckb impact diff --staged"
+    echo ""
+    echo "   To bypass: git commit --no-verify"
+    exit 1
+elif [ "$RISK" = "high" ]; then
+    echo ""
+    echo "⚠️  HIGH RISK CHANGE"
+    echo "   Symbols changed: $SYMBOLS"
+    echo "   Consider running full test suite before pushing."
+    echo ""
+fi
+
+exit 0
+```
+
+Make executable: `chmod +x .git/hooks/pre-commit`
+
+---
+
+### Husky + lint-staged (JS/TS)
+
+**Install:**
+```bash
+npm install -D husky lint-staged
+npx husky init
+```
+
+**`package.json`:**
+```json
+{
+  "scripts": {
+    "prepare": "husky",
+    "ckb:impact": "ckb impact diff --staged --format=json",
+    "ckb:check": "node scripts/ckb-check.js"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{ts,tsx}": [
+      "npm run ckb:check"
+    ]
+  }
+}
+```
+
+**`.husky/pre-commit`:**
+```bash
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# Run lint-staged for linting/formatting
+npx lint-staged
+
+# Run CKB impact analysis
+if command -v ckb &> /dev/null; then
+  RESULT=$(ckb impact diff --staged --format=json 2>/dev/null || echo '{}')
+  RISK=$(echo "$RESULT" | node -e "const d=require('fs').readFileSync('/dev/stdin','utf8');const j=JSON.parse(d||'{}');console.log(j.summary?.estimatedRisk||'unknown')")
+
+  if [ "$RISK" = "critical" ]; then
+    echo ""
+    echo "⛔ CKB detected CRITICAL risk in staged changes"
+    echo "   Run 'ckb impact diff --staged' for details"
+    echo "   Bypass with: git commit --no-verify"
+    exit 1
+  fi
+fi
+```
+
+**`scripts/ckb-check.js`:**
+```javascript
+#!/usr/bin/env node
+const { execSync } = require('child_process');
+const path = require('path');
+
+// Get staged files from arguments
+const files = process.argv.slice(2);
+
+if (files.length === 0) {
+  process.exit(0);
+}
+
+// Check complexity for each file
+let hasError = false;
+
+for (const file of files) {
+  try {
+    const result = execSync(`ckb complexity "${file}" --format=json`, {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+
+    const data = JSON.parse(result);
+    const maxCyclomatic = data.summary?.maxCyclomatic || 0;
+    const maxCognitive = data.summary?.maxCognitive || 0;
+
+    if (maxCyclomatic > 15) {
+      console.error(`❌ ${file}: cyclomatic complexity ${maxCyclomatic} exceeds 15`);
+      hasError = true;
+    } else if (maxCognitive > 20) {
+      console.warn(`⚠️  ${file}: cognitive complexity ${maxCognitive} is high`);
+    }
+  } catch (e) {
+    // CKB not available or file not analyzable, skip
+  }
+}
+
+if (hasError) {
+  console.error('\nRefactor complex functions before committing.');
+  console.error('Bypass with: git commit --no-verify');
+  process.exit(1);
+}
+```
+
+**Make check script executable:**
+```bash
+chmod +x scripts/ckb-check.js
+```
+
+---
+
+### Template Summary
+
+| Template | Platform | Features |
+|----------|----------|----------|
+| GitHub Actions | GitHub | Reusable workflow, PR comments, risk thresholds, caching |
+| GitLab CI | GitLab | MR notes, scheduled refresh, artifacts |
+| Pre-commit | Any | Local impact check, complexity gates |
+| Husky | JS/TS | lint-staged integration, complexity check |
+
+**Quick start:**
+```bash
+# GitHub Actions
+curl -o .github/workflows/ckb.yml https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/github-actions/ckb-analysis.yml
+
+# Pre-commit
+curl -o .pre-commit-config.yaml https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/pre-commit-config.yaml
+
+# Husky (after npm install -D husky lint-staged)
+npx husky init
+curl -o .husky/pre-commit https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/husky/pre-commit
+```
+
+---
+
 ## Related Pages
 
 - [[Authentication]] — Token management and scopes
