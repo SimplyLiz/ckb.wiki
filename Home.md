@@ -204,6 +204,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[MCP Integration]] | Claude Desktop and AI assistant setup |
 | [[Presets]] | Tool presets for token optimization |
 | [[CI/CD Integration]] | GitHub Actions and automated analysis |
+| [[Workflow Examples]] | Production-ready CI/CD workflow templates |
 | [[Daemon Mode]] | Always-on service with webhooks |
 | [[Index Management]] | Automatic refresh, branch switching, freshness |
 
