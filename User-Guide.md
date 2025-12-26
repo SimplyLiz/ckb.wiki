@@ -479,9 +479,19 @@ Analyze impact of changing a symbol:
 # Basic impact analysis
 ckb impact "symbol-id"
 
-# Set analysis depth
+# Set analysis depth (1-4, default 2)
 ckb impact "symbol-id" --depth=3
+
+# Include telemetry data
+ckb impact "symbol-id" --telemetry --period=90d
 ```
+
+**Output includes (v7.6+):**
+- Blast radius summary (module count, file count, unique callers, risk level)
+- Direct callers (distance 1)
+- Transitive callers (distance 2+, when depth > 1)
+- Risk score with 4-factor breakdown
+- Affected modules with impact counts
 
 ### `ckb serve`
 

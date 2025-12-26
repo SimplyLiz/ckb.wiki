@@ -343,11 +343,73 @@ What should I care about now?
 
 ### analyzeImpact
 
+Analyze the impact of changing a symbol. Returns direct callers, transitive callers (v7.6+), risk scoring, and blast radius metrics.
+
+**Budget:** Medium-High (depends on caller count)
+
 ```json
-{ "symbolId": "...", "depth": 3, "includeTelemetry": true }
+{ "symbolId": "...", "depth": 2, "includeTelemetry": true, "telemetryPeriod": "90d" }
 ```
 
-**v6.5:** Now includes `relatedDecisions` showing ADRs that affect any of the impacted modules.
+**Parameters:**
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `symbolId` | string | required | The stable symbol ID to analyze |
+| `depth` | number | 2 | Max transitive depth (1-4). Depth 1 = direct only |
+| `includeTelemetry` | boolean | true | Include runtime telemetry data |
+| `telemetryPeriod` | string | "90d" | Time period: "7d", "30d", "90d", or "all" |
+
+**Response (v7.6+):**
+```json
+{
+  "symbol": { "stableId": "...", "name": "Engine", "kind": "class" },
+  "visibility": { "visibility": "public", "confidence": 0.9 },
+  "riskScore": {
+    "score": 0.72,
+    "level": "high",
+    "explanation": "High risk: 15 direct caller(s) across 4 module(s).",
+    "factors": [
+      { "name": "visibility", "value": 0.9, "weight": 0.3 },
+      { "name": "direct-callers", "value": 0.8, "weight": 0.35 },
+      { "name": "module-spread", "value": 0.6, "weight": 0.25 },
+      { "name": "impact-kind", "value": 0.7, "weight": 0.1 }
+    ]
+  },
+  "blastRadius": {
+    "moduleCount": 4,
+    "fileCount": 12,
+    "uniqueCallerCount": 18,
+    "riskLevel": "medium"
+  },
+  "directImpact": [
+    { "stableId": "...", "name": "NewEngine", "kind": "direct-caller", "distance": 1, "confidence": 0.95 }
+  ],
+  "transitiveImpact": [
+    { "stableId": "...", "name": "MCPServer#init", "kind": "transitive-caller", "distance": 2, "confidence": 0.85 },
+    { "stableId": "...", "name": "main", "kind": "transitive-caller", "distance": 3, "confidence": 0.75 }
+  ],
+  "modulesAffected": [
+    { "moduleId": "internal/query", "name": "query", "impactCount": 8 },
+    { "moduleId": "internal/mcp", "name": "mcp", "impactCount": 5 }
+  ],
+  "observedUsage": { "hasTelemetry": true, "totalCalls": 1250, "trend": "stable" },
+  "blendedConfidence": 0.89,
+  "relatedDecisions": [ ... ],
+  "docsToUpdate": [ ... ]
+}
+```
+
+**Key Fields:**
+- `blastRadius` (v7.6): Summary of impact spread with risk classification
+  - `riskLevel`: "low" (<2 modules, <5 callers), "medium", "high" (>5 modules or >20 callers)
+- `transitiveImpact` (v7.6): Callers at depth 2+ when SCIP available and `depth > 1`
+  - Confidence decreases with depth: 0.85 (depth 2) → 0.75 (depth 3) → 0.65 (depth 4)
+- `riskScore`: 4-factor weighted score (visibility 30%, callers 35%, module spread 25%, impact kind 10%)
+- `observedUsage`: Runtime telemetry when available (requires telemetry integration)
+
+**v6.5:** Added `relatedDecisions` showing ADRs that affect impacted modules.
+**v7.3:** Added `docsToUpdate` listing documentation that references this symbol.
+**v7.6:** Added `blastRadius` summary and real `transitiveImpact` via call graph analysis.
 
 ### getStatus
 

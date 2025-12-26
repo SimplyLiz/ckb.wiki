@@ -153,6 +153,17 @@ ckb impact "UserService.Authenticate"
 
 **Value:** Shows all callers across all modules, with module spread and risk score. A function called from 1 place is safe to change; one called from 47 places across 12 modules needs careful planning.
 
+**v7.6 Enhancements:**
+- **Transitive callers**: See not just direct callers, but callers-of-callers up to depth 4
+- **Blast radius summary**: Quick metrics—module count, file count, unique callers, risk level
+- **Confidence scoring**: Decreasing confidence at deeper levels (0.85 → 0.75 → 0.65)
+
+| Blast Radius Level | Criteria |
+|--------------------|----------|
+| Low | ≤2 modules AND ≤5 callers |
+| Medium | 3-5 modules OR 6-20 callers |
+| High | >5 modules OR >20 callers |
+
 #### Risk Audit
 Multi-factor risk scoring based on 8 weighted signals.
 

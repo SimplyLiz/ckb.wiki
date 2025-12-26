@@ -409,6 +409,7 @@ What tests would be affected if I change the Database.Query method?
 Impact Analysis: UserService.Authenticate
 
 Risk Score: HIGH (0.82)
+Blast Radius: 4 modules, 15 files, 18 callers → high risk   [v7.6]
 
 Visibility: public (exported, used across modules)
 
@@ -418,6 +419,11 @@ Direct Callers (12):
   - RefreshTokenHandler.Handle (internal/api/auth.go:89)
   ... and 9 more
 
+Transitive Callers (6):   [v7.6]
+  - main (cmd/server/main.go) — depth 3, confidence 0.75
+  - ServeHTTP (internal/api/router.go) — depth 2, confidence 0.85
+  ... and 4 more
+
 Affected Modules (4):
   - internal/api (8 callers)
   - internal/admin (2 callers)
@@ -425,7 +431,7 @@ Affected Modules (4):
   - tests (15 references)
 
 Breaking Change Risk:
-  ⚠️ Signature change would break 12 callers
+  ⚠️ Signature change would break 12 direct + 6 transitive callers
   ⚠️ Return type change affects error handling in 8 places
 
 Suggested Drilldowns:
@@ -433,13 +439,15 @@ Suggested Drilldowns:
   - "What tests cover UserService.Authenticate?"
 ```
 
+**v7.6:** Response now includes blast radius summary (module/file/caller counts with risk level) and transitive callers (callers-of-callers up to depth 4).
+
 ### If results aren't helpful
 
 | Problem | Try this instead |
 |---------|------------------|
 | Risk seems too high/low | "Explain why UserService.Authenticate has high risk" |
 | Missing callers | Index might be stale—regenerate SCIP index |
-| Want transitive impact | "Show impact with depth 3" (follows callers of callers) |
+| Want deeper analysis | "Show impact with depth 4" (max transitive depth) |
 | Need owner info | "Who owns the code that calls UserService.Authenticate?" |
 
 ### Follow-up prompts
