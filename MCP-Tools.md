@@ -44,7 +44,8 @@ Complete documentation for all 76 CKB MCP tools. For setup instructions, see [[M
 | `explainSymbol` | Cheap | AI-friendly explanation | v5.1 ✓ |
 | `justifySymbol` | Heavy | Keep/remove verdict | v5.1 ✓ |
 | `findReferences` | Heavy | Find all usages | v5.1 ✓ |
-| `analyzeImpact` | Heavy | Change risk | v5.1 ✓ |
+| `analyzeImpact` | Heavy | Change risk (single symbol) | v5.1 ✓ |
+| `analyzeChange` | Heavy | Change risk (git diff) | v8.0 ✓ |
 
 ### Ownership (v6.0)
 | Tool | Budget | Purpose | Status |

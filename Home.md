@@ -105,7 +105,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | Capability | What It Does | Key Tools |
 |------------|--------------|-----------|
 | **[[Features#code-navigation--discovery\|Code Navigation]]** | Find symbols, trace usage, explore call graphs | `search`, `refs`, `callgraph`, `trace` |
-| **[[Features#impact-analysis--safety\|Impact Analysis]]** | Assess blast radius, detect breaking changes | `impact`, `audit`, `hotspots`, `pr-summary` |
+| **[[Features#impact-analysis--safety\|Impact Analysis]]** | Assess blast radius, detect breaking changes | `impact`, `impact diff`, `audit`, `hotspots`, `pr-summary` |
 | **[[Features#architectural-understanding\|Architecture]]** | Module overview, ADRs, explain code origins | `arch`, `modules`, `decisions`, `explain` |
 | **[[Features#ownership--review\|Ownership]]** | CODEOWNERS + git blame, reviewer suggestions | `ownership`, `ownership-drift`, `recent` |
 | **[[Features#code-quality--risk\|Code Quality]]** | Dead code, coupling, complexity, quick wins | `dead-code`, `coupling`, `justify`, `audit` |
