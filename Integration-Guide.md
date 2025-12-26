@@ -2,6 +2,83 @@
 
 How to use CKB in your own tools, scripts, and applications.
 
+---
+
+## What Can You Build?
+
+CKB turns your codebase into a queryable knowledge base. Here are ideas to spark your imagination:
+
+### Developer Tools
+
+| Idea | Description | CKB Features Used |
+|------|-------------|-------------------|
+| **Smart Code Search** | IDE extension that finds symbols semantically, not just text | `searchSymbols`, `findReferences` |
+| **Refactoring Assistant** | Show blast radius before renaming/moving code | `analyzeImpact`, `getCallGraph` |
+| **Dead Code Finder** | Dashboard showing unused code with confidence scores | `findDeadCodeCandidates`, `justifySymbol` |
+| **Dependency Visualizer** | Interactive graph of module dependencies | `getArchitecture`, `getCallGraph` |
+| **Code Tour Generator** | Auto-generate onboarding tours for new devs | `listEntrypoints`, `traceUsage` |
+
+### CI/CD Automation
+
+| Idea | Description | CKB Features Used |
+|------|-------------|-------------------|
+| **Smart Test Selection** | Run only tests affected by changes (save CI time) | `getAffectedTests` |
+| **PR Risk Scorer** | Auto-label PRs as low/medium/high risk | `analyzeChange`, `getHotspots` |
+| **Auto-Reviewer Assignment** | Assign reviewers based on code ownership | `getChangeOwners`, `getOwnership` |
+| **Breaking Change Detector** | Fail PRs that break API contracts | `analyzeImpact`, `listContracts` |
+| **Doc Freshness Check** | Fail if docs reference renamed/deleted code | `checkDocStaleness` |
+
+### Dashboards & Reports
+
+| Idea | Description | CKB Features Used |
+|------|-------------|-------------------|
+| **Tech Debt Tracker** | Weekly report of hotspots, dead code, complexity | `getHotspots`, `auditRisk` |
+| **Architecture Health** | Module coupling trends over time | `analyzeCoupling`, `getArchitecture` |
+| **Ownership Map** | Who owns what? Visualize CODEOWNERS coverage | `getOwnership`, `getOwnershipDrift` |
+| **API Surface Monitor** | Track public API changes across versions | `listEntrypoints`, `analyzeImpact` |
+| **Onboarding Progress** | Track which parts of codebase new devs have explored | `getModuleOverview`, `listKeyConcepts` |
+
+### AI/LLM Applications
+
+| Idea | Description | CKB Features Used |
+|------|-------------|-------------------|
+| **Codebase Q&A Bot** | Slack bot that answers "who owns X?" "what calls Y?" | Any MCP tool |
+| **PR Summary Generator** | Auto-generate PR descriptions with impact analysis | `summarizePr`, `analyzeChange` |
+| **Code Review Assistant** | AI that flags risky changes and suggests reviewers | `analyzeChange`, `getChangeOwners` |
+| **Architecture Explainer** | "Explain how authentication works in this codebase" | `traceUsage`, `explainSymbol` |
+| **Refactoring Planner** | "Help me safely rename UserService" with step-by-step plan | `analyzeImpact`, `findReferences` |
+
+### Team Workflows
+
+| Idea | Description | CKB Features Used |
+|------|-------------|-------------------|
+| **Knowledge Transfer Tool** | When someone leaves, identify their owned code | `getOwnership`, bus factor from `auditRisk` |
+| **Sprint Planning Helper** | Estimate risk of planned changes | `analyzeImpact` on planned files |
+| **Incident Response** | "What else might be affected by this bug?" | `getCallGraph`, `analyzeImpact` |
+| **Migration Tracker** | Track progress of framework/library migrations | `searchSymbols`, `findReferences` |
+
+---
+
+## Quick Wins to Try Today
+
+Start small with these one-liner integrations:
+
+```bash
+# Add to your shell aliases
+alias risk='ckb impact diff --format=json | jq ".data.summary.estimatedRisk"'
+alias tests='$(ckb affected-tests --output=command)'
+alias owners='ckb reviewers --format=gh'
+
+# Pre-push hook: warn on high-risk changes
+echo 'ckb impact diff --staged | grep -q "high\|critical" && echo "⚠️  High risk changes"' >> .git/hooks/pre-push
+
+# Daily slack reminder of hotspots
+# (add to cron)
+0 9 * * 1 ckb hotspots --format=json | jq -r '.data.hotspots[:3] | .[] | "🔥 \(.file)"' | slack-post
+```
+
+---
+
 CKB provides three integration methods:
 
 | Method | Best For | Latency | Setup |
