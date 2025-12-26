@@ -171,6 +171,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Advanced
 | Page | Description |
 |------|-------------|
+| [[Impact-Analysis]] | Blast radius, risk scoring, and change analysis |
 | [[Federation]] | Cross-repository queries and contracts |
 | [[Telemetry]] | Runtime observability with OpenTelemetry |
 | [[Doc-Symbol Linking]] | Documentation-code linking |

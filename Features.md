@@ -189,7 +189,7 @@ ckb impact diff --depth=3
 - **Staleness detection**: Warns when SCIP index is behind HEAD; use `--strict` to fail
 - **Recommendations**: Actionable suggestions (review, test, split) based on analysis
 
-**See:** [[Change-Impact-Analysis]] for full documentation.
+**See:** [[Impact-Analysis]] for full documentation.
 
 #### Risk Audit
 Multi-factor risk scoring based on 8 weighted signals.

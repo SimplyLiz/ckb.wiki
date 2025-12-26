@@ -1,0 +1,170 @@
+# Reusable CKB Analysis Workflow
+# Other repos can call this workflow for standardized analysis
+#
+# Usage:
+# 1. Copy to your template repo at .github/workflows/ckb-reusable.yml
+# 2. Call from other repos (see usage example at bottom)
+
+name: CKB Analysis
+
+on:
+  workflow_call:
+    inputs:
+      base-branch:
+        description: 'Base branch for comparison'
+        required: false
+        default: 'main'
+        type: string
+      risk-threshold:
+        description: 'Fail if risk exceeds (low/medium/high/critical)'
+        required: false
+        default: 'critical'
+        type: string
+      run-impact-analysis:
+        description: 'Run change impact analysis'
+        required: false
+        default: true
+        type: boolean
+      post-comment:
+        description: 'Post results as PR comment'
+        required: false
+        default: true
+        type: boolean
+    outputs:
+      risk-level:
+        description: 'Detected risk level'
+        value: ${{ jobs.analyze.outputs.risk }}
+      symbols-changed:
+        description: 'Number of symbols changed'
+        value: ${{ jobs.analyze.outputs.symbols }}
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    outputs:
+      risk: ${{ steps.impact.outputs.risk }}
+      symbols: ${{ steps.impact.outputs.symbols }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install CKB
+        run: npm install -g @tastehub/ckb
+
+      - name: Restore Cache
+        uses: actions/cache@v4
+        with:
+          path: .ckb/
+          key: ckb-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            ckb-${{ runner.os }}-${{ github.ref }}-
+            ckb-${{ runner.os }}-
+
+      - name: Initialize and Index
+        run: |
+          ckb init
+          ckb index
+
+      - name: Run Impact Analysis
+        id: impact
+        if: inputs.run-impact-analysis
+        run: |
+          ckb impact diff --base=origin/${{ inputs.base-branch }} --format=json > impact.json
+
+          RISK=$(jq -r '.summary.estimatedRisk // "unknown"' impact.json)
+          SYMBOLS=$(jq '.summary.symbolsChanged // 0' impact.json)
+          AFFECTED=$(jq '.summary.transitivelyAffected // 0' impact.json)
+
+          echo "risk=$RISK" >> $GITHUB_OUTPUT
+          echo "symbols=$SYMBOLS" >> $GITHUB_OUTPUT
+          echo "affected=$AFFECTED" >> $GITHUB_OUTPUT
+
+      - name: Run PR Summary
+        id: summary
+        run: |
+          ckb pr-summary --base=origin/${{ inputs.base-branch }} --format=json > summary.json
+
+      - name: Post PR Comment
+        if: inputs.post-comment && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const impact = JSON.parse(fs.readFileSync('impact.json', 'utf8'));
+            const summary = JSON.parse(fs.readFileSync('summary.json', 'utf8'));
+
+            const emoji = {critical: '🔴', high: '🟠', medium: '🟡', low: '🟢'}[impact.summary?.estimatedRisk] || '⚪';
+
+            let body = `## CKB Analysis ${emoji}\n\n`;
+            body += `| Metric | Value |\n|--------|------:|\n`;
+            body += `| Risk Level | **${impact.summary?.estimatedRisk || 'unknown'}** |\n`;
+            body += `| Symbols Changed | ${impact.summary?.symbolsChanged || 0} |\n`;
+            body += `| Directly Affected | ${impact.summary?.directlyAffected || 0} |\n`;
+            body += `| Transitively Affected | ${impact.summary?.transitivelyAffected || 0} |\n`;
+            body += `| Modules in Blast Radius | ${impact.blastRadius?.moduleCount || 0} |\n`;
+
+            if (summary.suggestedReviewers?.length) {
+              body += `\n### Suggested Reviewers\n`;
+              summary.suggestedReviewers.forEach(r => {
+                body += `- ${r.owner} (${Math.round(r.coverage * 100)}% coverage)\n`;
+              });
+            }
+
+            if (impact.recommendations?.length) {
+              body += `\n### Recommendations\n`;
+              impact.recommendations.forEach(r => {
+                const icon = r.severity === 'warning' ? '⚠️' : 'ℹ️';
+                body += `- ${icon} ${r.message}\n`;
+              });
+            }
+
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
+
+      - name: Check Risk Threshold
+        if: inputs.risk-threshold != ''
+        run: |
+          RISK="${{ steps.impact.outputs.risk }}"
+          THRESHOLD="${{ inputs.risk-threshold }}"
+
+          # Risk levels in order
+          declare -A LEVELS=([low]=1 [medium]=2 [high]=3 [critical]=4)
+
+          if [ "${LEVELS[$RISK]:-0}" -gt "${LEVELS[$THRESHOLD]:-4}" ]; then
+            echo "::error::Risk level '$RISK' exceeds threshold '$THRESHOLD'"
+            exit 1
+          fi
+
+      - name: Save Cache
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ckb/
+          key: ckb-${{ runner.os }}-${{ github.ref }}-${{ github.sha }}
+
+# =============================================================================
+# USAGE EXAMPLE
+# =============================================================================
+# In another repo, create .github/workflows/pr.yml:
+#
+# name: PR Check
+#
+# on:
+#   pull_request:
+#
+# jobs:
+#   ckb:
+#     uses: your-org/workflows/.github/workflows/ckb-reusable.yml@main
+#     with:
+#       risk-threshold: 'high'
+#       post-comment: true

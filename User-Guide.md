@@ -355,7 +355,32 @@ ckb doctor --format json
 - Configuration validity
 - Backend availability
 - SCIP index presence and freshness
+- Orphaned index detection (index exists but source files missing)
 - Database integrity
+- Optional tools availability (gh CLI, git version)
+
+**Orphaned Index Check:**
+
+CKB detects when a SCIP index exists but the source files it references are missing:
+
+```
+Index Status:
+  ⚠ Orphaned index detected
+    Index references files that no longer exist.
+    This can happen after branch switches or major refactors.
+    Run 'ckb index --force' to rebuild.
+```
+
+**Optional Tools Check:**
+
+CKB checks for optional tools that enhance functionality:
+
+```
+Optional Tools:
+  ✓ gh CLI v2.40.0 (enables PR integration)
+  ✓ git v2.43.0 (minimum: v2.25.0)
+  ⚠ jq not found (optional: enables JSON filtering in scripts)
+```
 
 **Tier-Specific Diagnostics** (`--tier` flag):
 

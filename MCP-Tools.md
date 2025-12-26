@@ -47,6 +47,8 @@ Complete documentation for all 76 CKB MCP tools. For setup instructions, see [[M
 | `analyzeImpact` | Heavy | Change risk (single symbol) | v5.1 ✓ |
 | `analyzeChange` | Heavy | Change risk (git diff) | v7.5 ✓ |
 
+See [[Impact-Analysis]] for comprehensive documentation on both tools.
+
 ### Ownership (v6.0)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|

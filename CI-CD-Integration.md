@@ -404,178 +404,39 @@ This is safe for parallel jobs as long as they don't share the same `.ckb/` dire
 
 ## Change Impact Analysis for CI (v7.5)
 
-The killer CI optimization: **run only affected tests** instead of your entire test suite.
+CKB's Change Impact Analysis maps git diffs to SCIP symbols, then uses the call graph to identify what downstream code might break. This enables **selective test execution** and **automated PR comments**.
 
-### The Problem
+### PR Comment Widget (Simplest Integration)
 
-A 10,000-test codebase takes 45 minutes to run. But most PRs only touch a handful of files. You're wasting CI time (and money) running tests that can't possibly be affected by the change.
-
-### The Solution
-
-CKB's Change Impact Analysis maps git diffs to SCIP symbols, then uses the call graph to identify what downstream code might break:
-
-```bash
-# In CI, analyze what the PR changed
-ckb impact diff --base=origin/main --format=json > impact.json
-```
-
-**Output:**
-```json
-{
-  "summary": {
-    "filesChanged": 5,
-    "symbolsChanged": 23,
-    "directlyAffected": 12,
-    "transitivelyAffected": 45,
-    "estimatedRisk": "medium"
-  },
-  "changedSymbols": [
-    {"name": "UserService.Authenticate", "file": "internal/auth/user.go", "confidence": 1.0}
-  ],
-  "affectedSymbols": [
-    {"name": "LoginHandler", "kind": "direct-caller", "distance": 1},
-    {"name": "TestLoginHandler", "kind": "transitive-caller", "distance": 2}
-  ],
-  "blastRadius": {
-    "moduleCount": 3,
-    "fileCount": 8,
-    "riskLevel": "medium"
-  }
-}
-```
-
-### Using Impact Analysis in CI
-
-#### Basic: Show Impact in PR Comments
+Post impact analysis as a sticky PR comment with just 3 steps:
 
 ```yaml
-- name: Analyze Change Impact
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+
+- name: Generate Impact Report
   run: |
-    ckb init
-    ckb index
-    ckb impact diff --base=origin/${{ github.base_ref }} > impact.json
+    ckb index --if-stale=24h
+    ckb impact --range="${{ github.event.pull_request.base.sha }}..${{ github.sha }}" \
+      --format=markdown > impact.md
 
-    # Extract key metrics
-    SYMBOLS=$(jq '.summary.symbolsChanged' impact.json)
-    AFFECTED=$(jq '.summary.transitivelyAffected' impact.json)
-    RISK=$(jq -r '.summary.estimatedRisk' impact.json)
-
-    echo "## Change Impact Analysis" >> $GITHUB_STEP_SUMMARY
-    echo "| Metric | Value |" >> $GITHUB_STEP_SUMMARY
-    echo "|--------|-------|" >> $GITHUB_STEP_SUMMARY
-    echo "| Symbols Changed | $SYMBOLS |" >> $GITHUB_STEP_SUMMARY
-    echo "| Affected Downstream | $AFFECTED |" >> $GITHUB_STEP_SUMMARY
-    echo "| Risk Level | $RISK |" >> $GITHUB_STEP_SUMMARY
+- name: Post Comment
+  uses: marocchino/sticky-pull-request-comment@v2
+  with:
+    header: ckb-impact
+    path: impact.md
 ```
 
-#### Intermediate: Selective Test Execution (Future)
+The `--format=markdown` flag generates PR-ready output. The `sticky-pull-request-comment` action updates the same comment on each push instead of creating duplicates.
 
-> **Note:** Direct test mapping is a planned enhancement. Currently, you can use affected files to filter tests.
+### Output Formats
 
-```yaml
-- name: Run Affected Tests Only
-  run: |
-    # Get files affected by the change
-    AFFECTED_FILES=$(jq -r '.affectedSymbols[].file' impact.json | sort -u)
-
-    # For Go: run tests in affected packages
-    for FILE in $AFFECTED_FILES; do
-      PACKAGE=$(dirname "$FILE")
-      go test "./$PACKAGE/..." -v
-    done
-```
-
-#### Advanced: Risk-Based Test Strategy
-
-```yaml
-- name: Determine Test Strategy
-  id: strategy
-  run: |
-    RISK=$(jq -r '.summary.estimatedRisk' impact.json)
-    MODULES=$(jq '.blastRadius.moduleCount' impact.json)
-
-    if [ "$RISK" = "critical" ] || [ "$MODULES" -gt 5 ]; then
-      echo "strategy=full" >> $GITHUB_OUTPUT
-      echo "Running full test suite (high risk change)"
-    elif [ "$RISK" = "high" ]; then
-      echo "strategy=affected-plus-integration" >> $GITHUB_OUTPUT
-      echo "Running affected tests + integration tests"
-    else
-      echo "strategy=affected-only" >> $GITHUB_OUTPUT
-      echo "Running affected tests only"
-    fi
-
-- name: Run Tests
-  run: |
-    case "${{ steps.strategy.outputs.strategy }}" in
-      full)
-        go test ./... -v
-        ;;
-      affected-plus-integration)
-        # Affected packages + integration tests
-        go test ./... -run "TestIntegration" -v
-        jq -r '.affectedSymbols[].file' impact.json | xargs -I{} dirname {} | sort -u | xargs -I{} go test ./{}/...
-        ;;
-      affected-only)
-        jq -r '.affectedSymbols[].file' impact.json | xargs -I{} dirname {} | sort -u | xargs -I{} go test ./{}/...
-        ;;
-    esac
-```
-
-### MCP Tool: `analyzeChange`
-
-For AI-assisted code review, use the MCP tool:
-
-```json
-{
-  "name": "analyzeChange",
-  "arguments": {
-    "staged": false,
-    "baseBranch": "main",
-    "depth": 2,
-    "strict": false
-  }
-}
-```
-
-This powers prompts like:
-- *"What might break if I merge this PR?"*
-- *"Which teams need to review this change?"*
-- *"Is this a safe refactor?"*
-
-### Confidence Scoring
-
-Not all symbol mappings are equally reliable:
-
-| Confidence | Meaning | Action |
-|------------|---------|--------|
-| 1.0 | Exact definition line changed | High confidence, run related tests |
-| 0.8 | Change within symbol body | High confidence, run related tests |
-| 0.7 | Reference on changed line | Medium confidence, consider related tests |
-| 0.3 | File-level only (no SCIP data) | Low confidence, may need full suite |
-
-Filter by confidence in CI:
-```bash
-# Only consider high-confidence impacts
-jq '[.affectedSymbols[] | select(.confidence >= 0.7)]' impact.json
-```
-
-### Index Staleness
-
-For accurate results, keep your SCIP index fresh:
-
-```yaml
-- name: Check Index Freshness
-  run: |
-    # Use strict mode to fail if index is stale
-    ckb impact diff --base=origin/main --strict || {
-      echo "::warning::SCIP index is stale, running full test suite"
-      go test ./...
-      exit 0
-    }
-```
-
-The `--strict` flag fails if the index is behind HEAD, ensuring you don't make decisions based on stale data.
+| Format | Use Case |
+|--------|----------|
+| `--format=json` | Machine-readable for scripting |
+| `--format=markdown` | PR comments, GitHub/GitLab integration |
+| `--format=text` | Human-readable terminal output (default) |
 
 ### ROI: Real CI Savings
 
@@ -583,31 +444,16 @@ The `--strict` flag fails if the index is behind HEAD, ensuring you don't make d
 |----------|------------|---------------------|---------|
 | 10,000 tests, 45 min | 45 min | ~5 min (typical PR) | 89% |
 | 50 CI runs/day | 37.5 hours | ~4 hours | $500+/day* |
-| Hotfix (1 file) | 45 min | <1 min | 98% |
 
 *Assuming $0.008/min for CI compute
 
-### Current Limitations
-
-1. **Test mapping not yet implemented** — Currently identifies affected *symbols*, not specific *test functions*. You must map symbols to test packages yourself.
-
-2. **Language coverage** — Full support for Go. Other languages get file-level analysis (confidence 0.3).
-
-3. **Dynamic dispatch** — Static analysis can't track interface implementations called at runtime. Use `--depth=3` for broader coverage.
-
-### Roadmap
-
-**Planned enhancements:**
-- [ ] Direct test mapping: `affectedTests` field in output
-- [ ] Coverage integration: Use `coverage.out` to map code → tests
-- [ ] `--include-tests` flag: Include test files in analysis
-- [ ] CI action: `ckb-action/impact` for GitHub Actions
-
-### See Also
-
-- [[Change-Impact-Analysis]] — Full feature documentation
-- [[Incremental-Indexing]] — Keep your index fresh for accurate impact analysis
-- [[Index-Management]] — Auto-refresh strategies
+**See [[Impact-Analysis]] for full documentation** including:
+- Complete GitHub Actions workflow with risk gates and reviewer assignment
+- Prerequisites (SCIP index, coverage files, CODEOWNERS)
+- Affected tests (`ckb affected-tests`)
+- Reviewer suggestions (`ckb reviewers`)
+- Pre-commit hooks
+- Confidence scoring and risk calculation
 
 ---
 
@@ -2349,30 +2195,51 @@ chmod +x scripts/ckb-check.js
 
 ### Template Summary
 
-| Template | Platform | Features |
-|----------|----------|----------|
-| GitHub Actions | GitHub | Reusable workflow, PR comments, risk thresholds, caching |
-| GitLab CI | GitLab | MR notes, scheduled refresh, artifacts |
-| Pre-commit | Any | Local impact check, complexity gates |
-| Husky | JS/TS | lint-staged integration, complexity check |
+| Template | File | Features |
+|----------|------|----------|
+| PR Comment Widget | [`github-actions/impact-comment.yml`](examples/github-actions/impact-comment.yml) | Simple sticky PR comments |
+| Full Workflow | [`github-actions/impact-analysis.yml`](examples/github-actions/impact-analysis.yml) | Risk gates, reviewers, comments |
+| Reusable Workflow | [`github-actions/ckb-reusable.yml`](examples/github-actions/ckb-reusable.yml) | Org-wide standardization |
+| Scheduled Refresh | [`github-actions/ckb-refresh.yml`](examples/github-actions/ckb-refresh.yml) | Daily architecture updates |
+| GitLab CI | [`gitlab-ci/ckb.yml`](examples/gitlab-ci/ckb.yml) | MR notes, affected tests |
+| Pre-commit Hook | [`hooks/pre-commit`](examples/hooks/pre-commit) | Block critical commits |
+| pre-commit Framework | [`hooks/pre-commit-config.yaml`](examples/hooks/pre-commit-config.yaml) | Complexity checks |
+| Husky | [`hooks/husky/`](examples/hooks/husky/) | lint-staged integration |
 
-**Quick start:**
+**Quick install:**
 ```bash
-# GitHub Actions
-curl -o .github/workflows/ckb.yml https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/github-actions/ckb-analysis.yml
+# GitHub Actions - Simple PR comment
+curl -o .github/workflows/impact-comment.yml \
+  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/github-actions/impact-comment.yml
 
-# Pre-commit
-curl -o .pre-commit-config.yaml https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/pre-commit-config.yaml
+# GitHub Actions - Full workflow
+curl -o .github/workflows/impact-analysis.yml \
+  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/github-actions/impact-analysis.yml
+
+# GitLab CI
+mkdir -p .gitlab/ci
+curl -o .gitlab/ci/ckb.yml \
+  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/gitlab-ci/ckb.yml
+
+# Pre-commit hook
+curl -o .git/hooks/pre-commit \
+  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
 
 # Husky (after npm install -D husky lint-staged)
 npx husky init
-curl -o .husky/pre-commit https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/husky/pre-commit
+curl -o .husky/pre-commit \
+  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/hooks/husky/pre-commit
+chmod +x .husky/pre-commit
 ```
+
+See [[examples/README]] for full documentation.
 
 ---
 
 ## Related Pages
 
+- [[Impact-Analysis]] — Blast radius, risk scoring, and change analysis
 - [[Authentication]] — Token management and scopes
 - [[Daemon-Mode]] — Webhook-triggered indexing
 - [[Federation]] — Cross-repo index publishing

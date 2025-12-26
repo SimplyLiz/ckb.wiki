@@ -1,0 +1,80 @@
+# CKB Pre-commit Framework Configuration
+# Use with the pre-commit framework (https://pre-commit.com)
+#
+# Installation:
+#   pip install pre-commit
+#   cp examples/hooks/pre-commit-config.yaml .pre-commit-config.yaml
+#   pre-commit install
+
+repos:
+  # Your existing hooks (linting, formatting, etc.)
+  # - repo: https://github.com/pre-commit/pre-commit-hooks
+  #   rev: v4.5.0
+  #   hooks:
+  #     - id: trailing-whitespace
+  #     - id: end-of-file-fixer
+
+  # CKB Impact Analysis
+  - repo: local
+    hooks:
+      # Block commits with critical risk
+      - id: ckb-impact-check
+        name: CKB Impact Analysis
+        entry: bash -c '
+          if ! command -v ckb &> /dev/null; then
+            echo "CKB not installed, skipping"
+            exit 0
+          fi
+          RESULT=$(ckb impact diff --staged --format=json 2>/dev/null || echo "{}")
+          RISK=$(echo "$RESULT" | jq -r ".summary.estimatedRisk // \"unknown\"")
+          if [ "$RISK" = "critical" ]; then
+            echo "⛔ CRITICAL RISK: Review with: ckb impact diff --staged"
+            exit 1
+          fi
+          exit 0
+        '
+        language: system
+        pass_filenames: false
+        stages: [commit]
+
+      # Check cyclomatic complexity of changed files
+      - id: ckb-complexity-check
+        name: CKB Complexity Check
+        entry: bash -c '
+          if ! command -v ckb &> /dev/null; then
+            exit 0
+          fi
+          MAX_COMPLEXITY=15
+          for f in "$@"; do
+            result=$(ckb complexity "$f" --format=json 2>/dev/null || echo "{}")
+            max=$(echo "$result" | jq ".aggregate.maxCyclomatic // 0")
+            if [ "$max" -gt "$MAX_COMPLEXITY" ]; then
+              echo "❌ $f: cyclomatic complexity $max exceeds $MAX_COMPLEXITY"
+              exit 1
+            fi
+          done
+          exit 0
+        '
+        language: system
+        types: [file]
+        files: \.(go|ts|tsx|js|jsx|py)$
+        stages: [commit]
+
+      # Optional: Check for stale SCIP index
+      - id: ckb-index-freshness
+        name: CKB Index Freshness
+        entry: bash -c '
+          if ! command -v ckb &> /dev/null; then
+            exit 0
+          fi
+          STATUS=$(ckb status --format=json 2>/dev/null || echo "{}")
+          STALE=$(echo "$STATUS" | jq -r ".index.fresh // true")
+          if [ "$STALE" = "false" ]; then
+            echo "⚠️  CKB index is stale. Run: ckb index"
+          fi
+          exit 0
+        '
+        language: system
+        pass_filenames: false
+        stages: [commit]
+        verbose: true

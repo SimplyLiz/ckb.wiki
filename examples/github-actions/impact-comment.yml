@@ -1,0 +1,44 @@
+# Simple PR Comment Widget
+# Posts CKB impact analysis as a sticky PR comment
+#
+# Usage: Copy to .github/workflows/impact-comment.yml
+
+name: Impact Comment
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for accurate analysis
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install CKB
+        run: npm install -g @tastehub/ckb
+
+      - name: Generate Impact Report
+        run: |
+          ckb index --if-stale=24h
+          ckb impact \
+            --range="${{ github.event.pull_request.base.sha }}..${{ github.sha }}" \
+            --format=markdown \
+            > impact.md
+
+      - name: Post Comment
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: ckb-impact
+          path: impact.md
