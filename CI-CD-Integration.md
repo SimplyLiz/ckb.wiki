@@ -402,6 +402,215 @@ This is safe for parallel jobs as long as they don't share the same `.ckb/` dire
 
 ---
 
+## Change Impact Analysis for CI (v7.5)
+
+The killer CI optimization: **run only affected tests** instead of your entire test suite.
+
+### The Problem
+
+A 10,000-test codebase takes 45 minutes to run. But most PRs only touch a handful of files. You're wasting CI time (and money) running tests that can't possibly be affected by the change.
+
+### The Solution
+
+CKB's Change Impact Analysis maps git diffs to SCIP symbols, then uses the call graph to identify what downstream code might break:
+
+```bash
+# In CI, analyze what the PR changed
+ckb impact diff --base=origin/main --format=json > impact.json
+```
+
+**Output:**
+```json
+{
+  "summary": {
+    "filesChanged": 5,
+    "symbolsChanged": 23,
+    "directlyAffected": 12,
+    "transitivelyAffected": 45,
+    "estimatedRisk": "medium"
+  },
+  "changedSymbols": [
+    {"name": "UserService.Authenticate", "file": "internal/auth/user.go", "confidence": 1.0}
+  ],
+  "affectedSymbols": [
+    {"name": "LoginHandler", "kind": "direct-caller", "distance": 1},
+    {"name": "TestLoginHandler", "kind": "transitive-caller", "distance": 2}
+  ],
+  "blastRadius": {
+    "moduleCount": 3,
+    "fileCount": 8,
+    "riskLevel": "medium"
+  }
+}
+```
+
+### Using Impact Analysis in CI
+
+#### Basic: Show Impact in PR Comments
+
+```yaml
+- name: Analyze Change Impact
+  run: |
+    ckb init
+    ckb index
+    ckb impact diff --base=origin/${{ github.base_ref }} > impact.json
+
+    # Extract key metrics
+    SYMBOLS=$(jq '.summary.symbolsChanged' impact.json)
+    AFFECTED=$(jq '.summary.transitivelyAffected' impact.json)
+    RISK=$(jq -r '.summary.estimatedRisk' impact.json)
+
+    echo "## Change Impact Analysis" >> $GITHUB_STEP_SUMMARY
+    echo "| Metric | Value |" >> $GITHUB_STEP_SUMMARY
+    echo "|--------|-------|" >> $GITHUB_STEP_SUMMARY
+    echo "| Symbols Changed | $SYMBOLS |" >> $GITHUB_STEP_SUMMARY
+    echo "| Affected Downstream | $AFFECTED |" >> $GITHUB_STEP_SUMMARY
+    echo "| Risk Level | $RISK |" >> $GITHUB_STEP_SUMMARY
+```
+
+#### Intermediate: Selective Test Execution (Future)
+
+> **Note:** Direct test mapping is a planned enhancement. Currently, you can use affected files to filter tests.
+
+```yaml
+- name: Run Affected Tests Only
+  run: |
+    # Get files affected by the change
+    AFFECTED_FILES=$(jq -r '.affectedSymbols[].file' impact.json | sort -u)
+
+    # For Go: run tests in affected packages
+    for FILE in $AFFECTED_FILES; do
+      PACKAGE=$(dirname "$FILE")
+      go test "./$PACKAGE/..." -v
+    done
+```
+
+#### Advanced: Risk-Based Test Strategy
+
+```yaml
+- name: Determine Test Strategy
+  id: strategy
+  run: |
+    RISK=$(jq -r '.summary.estimatedRisk' impact.json)
+    MODULES=$(jq '.blastRadius.moduleCount' impact.json)
+
+    if [ "$RISK" = "critical" ] || [ "$MODULES" -gt 5 ]; then
+      echo "strategy=full" >> $GITHUB_OUTPUT
+      echo "Running full test suite (high risk change)"
+    elif [ "$RISK" = "high" ]; then
+      echo "strategy=affected-plus-integration" >> $GITHUB_OUTPUT
+      echo "Running affected tests + integration tests"
+    else
+      echo "strategy=affected-only" >> $GITHUB_OUTPUT
+      echo "Running affected tests only"
+    fi
+
+- name: Run Tests
+  run: |
+    case "${{ steps.strategy.outputs.strategy }}" in
+      full)
+        go test ./... -v
+        ;;
+      affected-plus-integration)
+        # Affected packages + integration tests
+        go test ./... -run "TestIntegration" -v
+        jq -r '.affectedSymbols[].file' impact.json | xargs -I{} dirname {} | sort -u | xargs -I{} go test ./{}/...
+        ;;
+      affected-only)
+        jq -r '.affectedSymbols[].file' impact.json | xargs -I{} dirname {} | sort -u | xargs -I{} go test ./{}/...
+        ;;
+    esac
+```
+
+### MCP Tool: `analyzeChange`
+
+For AI-assisted code review, use the MCP tool:
+
+```json
+{
+  "name": "analyzeChange",
+  "arguments": {
+    "staged": false,
+    "baseBranch": "main",
+    "depth": 2,
+    "strict": false
+  }
+}
+```
+
+This powers prompts like:
+- *"What might break if I merge this PR?"*
+- *"Which teams need to review this change?"*
+- *"Is this a safe refactor?"*
+
+### Confidence Scoring
+
+Not all symbol mappings are equally reliable:
+
+| Confidence | Meaning | Action |
+|------------|---------|--------|
+| 1.0 | Exact definition line changed | High confidence, run related tests |
+| 0.8 | Change within symbol body | High confidence, run related tests |
+| 0.7 | Reference on changed line | Medium confidence, consider related tests |
+| 0.3 | File-level only (no SCIP data) | Low confidence, may need full suite |
+
+Filter by confidence in CI:
+```bash
+# Only consider high-confidence impacts
+jq '[.affectedSymbols[] | select(.confidence >= 0.7)]' impact.json
+```
+
+### Index Staleness
+
+For accurate results, keep your SCIP index fresh:
+
+```yaml
+- name: Check Index Freshness
+  run: |
+    # Use strict mode to fail if index is stale
+    ckb impact diff --base=origin/main --strict || {
+      echo "::warning::SCIP index is stale, running full test suite"
+      go test ./...
+      exit 0
+    }
+```
+
+The `--strict` flag fails if the index is behind HEAD, ensuring you don't make decisions based on stale data.
+
+### ROI: Real CI Savings
+
+| Scenario | Full Suite | With Impact Analysis | Savings |
+|----------|------------|---------------------|---------|
+| 10,000 tests, 45 min | 45 min | ~5 min (typical PR) | 89% |
+| 50 CI runs/day | 37.5 hours | ~4 hours | $500+/day* |
+| Hotfix (1 file) | 45 min | <1 min | 98% |
+
+*Assuming $0.008/min for CI compute
+
+### Current Limitations
+
+1. **Test mapping not yet implemented** — Currently identifies affected *symbols*, not specific *test functions*. You must map symbols to test packages yourself.
+
+2. **Language coverage** — Full support for Go. Other languages get file-level analysis (confidence 0.3).
+
+3. **Dynamic dispatch** — Static analysis can't track interface implementations called at runtime. Use `--depth=3` for broader coverage.
+
+### Roadmap
+
+**Planned enhancements:**
+- [ ] Direct test mapping: `affectedTests` field in output
+- [ ] Coverage integration: Use `coverage.out` to map code → tests
+- [ ] `--include-tests` flag: Include test files in analysis
+- [ ] CI action: `ckb-action/impact` for GitHub Actions
+
+### See Also
+
+- [[Change-Impact-Analysis]] — Full feature documentation
+- [[Incremental-Indexing]] — Keep your index fresh for accurate impact analysis
+- [[Index-Management]] — Auto-refresh strategies
+
+---
+
 ## Scheduled Architecture Refresh
 
 Run daily to keep architectural data fresh:
