@@ -1,19 +1,57 @@
 # CKB - Code Knowledge Backend
 
-A language-agnostic codebase comprehension layer that orchestrates multiple code intelligence backends (SCIP, LSP, Git) and provides semantically compressed, LLM-optimized views with persistent architectural understanding.
+**Know your code. Change it safely. Ship with confidence.**
 
-> CKB analyzes, indexes, and explains your code but never modifies it. It won't refactor, lint, format, auto-fix, or enforce coding standards. Think of it as a librarian who knows everything about the books but never rewrites them.
+CKB transforms your codebase into a queryable knowledge base. Ask questions, understand impact, find owners, detect dead code, and make changes without fear—all through a unified interface that works with your AI tools, CI/CD pipelines, and custom scripts.
+
+> CKB analyzes and explains your code but never modifies it. Think of it as a senior engineer who knows every line of code, every decision, and every owner—available 24/7 to answer your questions.
+
+---
 
 ## What is CKB?
 
-CKB (Code Knowledge Backend) is the missing link between your codebase and AI assistants. While AI coding tools like Claude, Cursor, and GitHub Copilot are powerful, they struggle with large codebases because they lack deep structural understanding of your code.
+CKB (Code Knowledge Backend) gives you **instant answers** to the questions that slow down development:
 
-CKB solves this by providing:
+| Question | Without CKB | With CKB |
+|----------|-------------|----------|
+| "What breaks if I change this?" | Grep and hope | Precise blast radius with risk score |
+| "Who should review this PR?" | Guess from git blame | Data-driven reviewer suggestions |
+| "Is this code still used?" | Delete and see what breaks | Confidence-scored dead code detection |
+| "What tests should I run?" | Run everything (30 min) | Run affected tests only (2 min) |
+| "How does this system work?" | Read code for hours | Query architecture instantly |
+| "Who owns this code?" | Search CODEOWNERS manually | Ownership with drift detection |
 
-- **A unified query layer** that abstracts away the complexity of different code intelligence tools
-- **Semantic compression** that delivers exactly what an LLM needs without overwhelming its context window
-- **Stable symbol tracking** that survives refactoring, renames, and code moves
-- **Architectural memory** that maintains persistent knowledge about your codebase structure, ownership, and design decisions
+### More Than Code Search
+
+CKB isn't just another code search tool. It's a **complete code intelligence platform**:
+
+🔍 **Understand** — Semantic search, call graphs, usage tracing, architecture maps
+
+⚡ **Analyze** — Impact analysis, risk scoring, hotspot detection, coupling analysis
+
+🛡️ **Protect** — Affected test detection, breaking change warnings, PR risk assessment
+
+👥 **Collaborate** — Ownership lookup, reviewer suggestions, architectural decisions (ADRs)
+
+📊 **Improve** — Dead code detection, tech debt tracking, documentation coverage
+
+🔗 **Integrate** — CLI, HTTP API, MCP for AI tools, CI/CD pipelines, custom scripts
+
+### Works With Your Tools
+
+| AI Assistants | CI/CD | IDEs & Editors |
+|---------------|-------|----------------|
+| Claude Code | GitHub Actions | VS Code |
+| Cursor | GitLab CI | Any editor via CLI |
+| Windsurf | Jenkins | Custom extensions |
+| Any MCP client | Any CI system | |
+
+### Built for Scale
+
+- **Incremental indexing** — Update in seconds, not minutes
+- **Multi-repo federation** — Query across all your repositories
+- **Token-optimized** — 83% reduction in LLM context usage with presets
+- **Language-agnostic** — Go, TypeScript, Python, Rust, Java, and more
 
 > **📖 Looking for specific features?** See **[[Features]]** for a complete guide organized by what you want to accomplish—code navigation, impact analysis, architecture, ownership, and more.
 
