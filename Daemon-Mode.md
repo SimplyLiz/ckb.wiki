@@ -426,6 +426,32 @@ GET /repos/:repoId/status     # Repository status
 POST /repos/:repoId/refresh   # Trigger refresh
 ```
 
+### Index Refresh API (v7.5)
+
+Trigger index refresh via HTTP for CI/CD integration:
+
+```bash
+# Trigger incremental refresh
+curl -X POST http://localhost:9120/api/v1/refresh
+
+# Force full reindex
+curl -X POST http://localhost:9120/api/v1/refresh -d '{"full": true}'
+
+# Specify repository path
+curl -X POST http://localhost:9120/api/v1/refresh -d '{"repo": "/path/to/repo"}'
+```
+
+**Response:**
+```json
+{
+  "status": "queued",
+  "repo": "/path/to/repo",
+  "type": "incremental"
+}
+```
+
+This is the recommended way to integrate CKB with CI/CD pipelines. See [[CI-CD-Integration]] for complete examples.
+
 ## MCP Tools
 
 The daemon exposes these tools via MCP for AI assistant integration:

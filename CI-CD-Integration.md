@@ -250,6 +250,28 @@ Use `ckb index --force` for nightly builds when accuracy matters. Use incrementa
 
 See [[Incremental Indexing]] for accuracy guarantees and troubleshooting.
 
+### Trigger Refresh via API (v7.5)
+
+If running the CKB daemon, trigger index refresh via HTTP:
+
+```bash
+# Incremental refresh (fastest)
+curl -X POST http://localhost:9120/api/v1/refresh
+
+# Full reindex (when accuracy is critical)
+curl -X POST http://localhost:9120/api/v1/refresh -d '{"full": true}'
+
+# Specify repository path
+curl -X POST http://localhost:9120/api/v1/refresh -d '{"repo": "/path/to/repo"}'
+```
+
+This is useful for:
+- Post-deploy hooks that need fresh indexes
+- Scheduled jobs that maintain index freshness
+- Integration with external build systems
+
+See [[Daemon-Mode#index-refresh-api-v75]] for full documentation.
+
 ---
 
 ## Change Impact Analysis
