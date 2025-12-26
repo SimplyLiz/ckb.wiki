@@ -424,4 +424,5 @@ ckb search --help
 - Check the [[API Reference]] for HTTP API usage
 - See [[MCP Integration]] for detailed setup with Claude Code, Cursor, Windsurf, and other tools
 - Use `ckb repo` commands to manage multiple repositories (see [[User Guide#ckb-repo]])
+- Run `ckb refresh` weekly to keep ownership and hotspot data fresh (see [[User Guide#keep-ownership-data-fresh]])
 - Run `ckb doctor` to diagnose any issues

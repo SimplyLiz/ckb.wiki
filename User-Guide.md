@@ -1785,6 +1785,30 @@ Check cache statistics to ensure efficient operation:
 ckb status
 ```
 
+### Keep Ownership Data Fresh
+
+Ownership drift happens when CODEOWNERS says one thing but git history shows someone else actually maintains the code. This matters for:
+- Getting accurate reviewer suggestions
+- Understanding who to ask about code changes
+- Keeping CODEOWNERS accurate
+
+**Check for drift:**
+```bash
+ckb ownership drift --threshold=0.3
+```
+
+**Refresh ownership data:**
+```bash
+ckb refresh --scope ownership
+```
+
+**How often?** Weekly is sufficient — ownership patterns change slowly. Unlike the SCIP index (which should stay current with code changes), ownership is based on months of git history and drifts gradually.
+
+**Automation options:**
+- Set a weekly reminder
+- Use `ckb daemon` with a schedule (see [[Daemon Mode]])
+- Run in CI on a schedule (see [[CI-CD Integration]])
+
 ### Run Doctor Regularly
 
 ```bash
