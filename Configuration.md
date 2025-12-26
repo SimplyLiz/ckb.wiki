@@ -284,6 +284,8 @@ Controls how queries are routed to backends and how results are merged.
 - `prefer-first`: Use first successful backend response
 - `union`: Merge all backend responses, deduplicate
 
+> **⚠️ Resilience Note:** In `prefer-first` mode, only the primary backend is queried. If it fails, the query fails—there is no automatic fallback to secondary backends. For maximum resilience (e.g., when SCIP index may be stale), use `union` mode which queries all backends in parallel.
+
 ```json
 {
   "queryPolicy": {

@@ -106,6 +106,15 @@ Combines results from multiple backends:
 - **prefer-first**: Use first successful response
 - **union**: Merge all responses, deduplicate
 
+> **Important: Backend Query Behavior**
+>
+> The orchestrator selects backends upfront and queries them in parallel:
+>
+> - **prefer-first mode**: Only the primary backend (highest priority available) is selected and queried. If it fails, the query fails—there is no sequential fallback to secondary backends.
+> - **union mode**: All available backends in the preference order are queried in parallel. If any backend succeeds, the query succeeds. This provides natural resilience since a failure in one backend doesn't affect others.
+>
+> This means for maximum resilience, use `union` mode. The `prefer-first` mode is optimized for speed (single backend query) at the cost of resilience.
+
 #### Compressor (`internal/compression/`)
 Optimizes responses for LLM consumption:
 - Enforces response budgets
