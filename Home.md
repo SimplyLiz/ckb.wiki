@@ -53,6 +53,17 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 - **Token-optimized** — 83% reduction in LLM context usage with presets
 - **Language-agnostic** — Go, TypeScript, Python, Rust, Java, and more
 
+### What's New in v8.0
+
+v8.0 focuses on **reliability, error clarity, and AI efficiency**:
+
+- **Compound tools** — `explore`, `understand`, `prepareChange`, `batchGet`, `batchSearch` reduce AI tool calls by 60-70%
+- **Enhanced `getStatus`** — Health tiers (available/degraded/unavailable), backend remediation, actionable suggestions
+- **New `reindex` tool** — Trigger index refresh without restarting, with scope control (full/incremental)
+- **Structured error codes** — All errors include remediation steps and drilldown suggestions
+- **Breaking change detection** — Compare API versions with `compareAPI` tool
+- **Affected tests** — Find tests that cover a symbol with `getAffectedTests`
+
 > **📖 Looking for specific features?** See **[[Features]]** for a complete guide organized by what you want to accomplish—code navigation, impact analysis, architecture, ownership, and more.
 
 ## The Problem CKB Solves
@@ -163,7 +174,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | Stable symbol identity | IDs survive renames, moves, and refactoring |
 | Smart compression | Token budgets, truncation, drilldown suggestions |
 | Three-tier caching | Query, view, and negative caches with auto-invalidation |
-| [[Presets\|Tool presets]] | Load 14-76 tools based on task (83% token savings) |
+| [[Presets\|Tool presets]] | Load 14-81 tools based on task (83% token savings) |
 
 ## Use Cases
 
@@ -222,7 +233,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Reference
 | Page | Description |
 |------|-------------|
-| [[MCP Tools]] | Complete MCP tool reference (76 tools) |
+| [[MCP Tools]] | Complete MCP tool reference (81 tools) |
 | [[API Reference]] | HTTP API documentation |
 | [[Configuration]] | All configuration options |
 | [[Authentication]] | API tokens and rate limiting |
@@ -289,7 +300,7 @@ ckb mcp
 
 ## MCP Tools
 
-CKB exposes 76 tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
+CKB exposes 81 tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
 
 | Preset | Tools | Best For |
 |--------|-------|----------|
@@ -298,7 +309,7 @@ CKB exposes 76 tools through the Model Context Protocol. Use [[Presets]] to load
 | `refactor` | 19 | Refactoring, dead code |
 | `docs` | 20 | Documentation maintenance |
 | `federation` | 28 | Multi-repo work |
-| `full` | 76 | Everything |
+| `full` | 81 | Everything |
 
 ```bash
 ckb mcp --preset=review

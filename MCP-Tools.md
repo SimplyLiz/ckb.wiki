@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Complete documentation for all 76 CKB MCP tools. For setup instructions, see [[MCP-Integration]].
+Complete documentation for all 86 CKB MCP tools. For setup instructions, see [[MCP-Integration]].
 
 ## Tools Overview
 
@@ -65,8 +65,9 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 ### System
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `getStatus` | Cheap | System health | v5.1 ✓ |
+| `getStatus` | Cheap | System health with remediation | v8.0 ✓ |
 | `doctor` | Cheap | Diagnostics | v5.1 ✓ |
+| `reindex` | Cheap | Index refresh guidance | v8.0 ✓ |
 
 ### Background Jobs (v6.1)
 | Tool | Budget | Purpose | Status |
@@ -148,6 +149,17 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 | `listRepos` | Cheap | List registered repos with state and active status | v7.3 ✓ |
 | `switchRepo` | Cheap | Switch active repo context for MCP session | v7.3 ✓ |
 | `getActiveRepo` | Cheap | Get information about currently active repo | v7.3 ✓ |
+
+### Compound Operations (v8.0)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `explore` | Heavy | Comprehensive area exploration (file/dir/module) | v8.0 ✓ |
+| `understand` | Heavy | Symbol deep-dive with ambiguity handling | v8.0 ✓ |
+| `prepareChange` | Heavy | Pre-change impact + risk assessment | v8.0 ✓ |
+| `batchGet` | Cheap | Retrieve multiple symbols by ID (max 50) | v8.0 ✓ |
+| `batchSearch` | Cheap | Multiple symbol searches (max 10 queries) | v8.0 ✓ |
+
+See [[#Compound Operations (v8.0)]] for detailed documentation. These tools reduce AI tool calls by 60-70%.
 
 ---
 
@@ -416,28 +428,53 @@ Analyze the impact of changing a symbol. Returns direct callers, transitive call
 
 ### getStatus
 
-Get system status including backend availability, cache statistics, and index freshness.
+Get system status including backend availability, cache statistics, index freshness, and actionable remediation.
 
 ```json
 {}
 ```
 
-Response includes (v7.6+):
+Response includes (v8.0+):
 ```json
 {
-  "version": "7.6.0",
-  "repository": "/path/to/repo",
-  "backends": {
-    "scip": "available",
-    "treeSitter": "available"
-  },
+  "status": "healthy",
+  "healthy": true,
+  "overallHealth": "available",
+  "backends": [
+    {
+      "id": "scip",
+      "available": true,
+      "healthy": true,
+      "status": "available",
+      "capabilities": ["symbol-search", "find-references", "goto-definition"],
+      "details": "Symbols: 1234, Documents: 56"
+    },
+    {
+      "id": "git",
+      "available": true,
+      "healthy": true,
+      "status": "available",
+      "capabilities": ["blame", "history", "churn"],
+      "details": "Ready"
+    },
+    {
+      "id": "lsp",
+      "available": false,
+      "healthy": false,
+      "status": "unavailable",
+      "reason": "No servers configured",
+      "remediation": "Configure LSP server in .ckb/config.json or run 'ckb setup'"
+    }
+  ],
   "index": {
+    "exists": true,
     "fresh": false,
     "commitsBehind": 5,
-    "hasUncommitted": true,
-    "indexAge": "2 hours",
-    "reason": "5 commit(s) behind HEAD + uncommitted changes"
+    "reason": "5 commit(s) behind HEAD"
   },
+  "suggestions": [
+    "Index is 5 commits behind. Run 'ckb index' to refresh"
+  ],
   "lastRefresh": {
     "at": "2024-12-25T10:00:00Z",
     "trigger": "head-changed",
@@ -445,26 +482,44 @@ Response includes (v7.6+):
     "durationMs": 1200
   },
   "cache": {
-    "queries": 156,
+    "sizeBytes": 102400,
+    "queriesCached": 156,
+    "viewsCached": 42,
     "hitRate": 0.85
   },
   "preset": {
     "active": "core",
     "exposed": 14,
-    "total": 76,
+    "total": 81,
     "expanded": false,
     "estimatedTokens": 1529,
     "fullPresetTokens": 9040,
-    "tokenSavings": "83%"
+    "tokenSavingsPercent": 83
   }
 }
 ```
 
+**v8.0 Enhancements:**
+
+The `backends` array now includes health tiers and remediation:
+- `status` — Health tier: `available`, `degraded`, or `unavailable`
+- `reason` — Why the backend is degraded or unavailable
+- `remediation` — Actionable fix for unavailable backends
+
+The `overallHealth` field (v8.0) summarizes system state:
+- `available` — All backends healthy
+- `degraded` — Some backends unhealthy or unavailable
+- `unavailable` — All backends unavailable
+
+The `suggestions` array (v8.0) provides actionable fixes:
+- Generated based on backend status and index freshness
+- Examples: "Run 'ckb index' to create SCIP index", "Initialize git with 'git init'"
+
+**Earlier Versions:**
+
 The `index` field (v7.5) provides staleness visibility:
 - `fresh` — Whether the index is up to date
 - `commitsBehind` — Number of commits since last index
-- `hasUncommitted` — Whether there are uncommitted changes in the working tree
-- `indexAge` — Human-readable age (e.g., "2 hours", "1 day")
 - `reason` — Staleness reason when not fresh
 
 The `lastRefresh` field (v7.6) shows the most recent index refresh:
@@ -480,7 +535,48 @@ The `preset` field (v7.5) provides token efficiency visibility (see [[Presets]] 
 - `expanded` — Whether `expandToolset` was called this session
 - `estimatedTokens` — Estimated tokens for current preset's tools/list
 - `fullPresetTokens` — Estimated tokens if using all tools
-- `tokenSavings` — Percentage reduction vs full preset
+- `tokenSavingsPercent` — Percentage reduction vs full preset
+
+### reindex
+
+*New in v8.0*
+
+Get guidance on refreshing the SCIP index. Checks current index staleness and provides actionable instructions.
+
+```json
+{
+  "scope": "full"
+}
+```
+
+Parameters:
+- `scope` — (optional) Reindex scope: `full` for complete reindex (default), `incremental` for changed files only
+
+Response when index is fresh:
+```json
+{
+  "status": "skipped",
+  "message": "Index is already fresh. No reindex needed."
+}
+```
+
+Response when index is stale:
+```json
+{
+  "status": "action_required",
+  "message": "Index is stale. Index is 5 commits behind HEAD. Reason: behind-head. Run 'ckb index' in your terminal to refresh the index."
+}
+```
+
+For incremental scope:
+```json
+{
+  "status": "action_required",
+  "message": "Index is stale. Run 'ckb index --incremental' for faster incremental update."
+}
+```
+
+> **Note:** This tool provides guidance rather than executing the reindex directly. Run the suggested command in your terminal to refresh the index.
 
 ### doctor
 
@@ -2383,6 +2479,361 @@ REPO=$(ckb repo which | cut -f1)
 # Check all repos are valid
 ckb repo check --json | jq '.missing'
 ```
+
+---
+
+## Compound Operations (v8.0)
+
+Compound tools aggregate multiple granular queries to reduce AI tool calls by 60-70%. Instead of calling `explainFile` → `searchSymbols` → `getCallGraph` → `getHotspots` separately, use `explore` for a single comprehensive response.
+
+**Design principle:** Compound tools coexist with granular tools. Use compound tools for common exploration workflows; use granular tools for specific, targeted queries.
+
+### explore
+
+Comprehensive area exploration for files, directories, or modules.
+
+**Budget:** Heavy
+
+**Replaces:** `explainFile` → `searchSymbols` → `getCallGraph` → `getHotspots`
+
+```json
+{
+  "target": "internal/query",
+  "depth": "standard",
+  "focus": "structure"
+}
+```
+
+**Parameters:**
+- `target`: File, directory, or module path to explore (required)
+- `depth`: Exploration thoroughness (optional)
+  - `shallow` — Quick overview (5 symbols, no hotspots)
+  - `standard` — Balanced exploration (default, 10 symbols)
+  - `deep` — Comprehensive (20 symbols, full hotspots)
+- `focus`: Aspect to emphasize (optional)
+  - `structure` — Symbols and types (default)
+  - `dependencies` — Imports and exports
+  - `changes` — Hotspots and history
+
+**Output:**
+```json
+{
+  "overview": {
+    "targetType": "directory",
+    "path": "/abs/path/internal/query",
+    "name": "query",
+    "fileCount": 24,
+    "symbolCount": 156,
+    "lineCount": 4521,
+    "language": "go",
+    "role": "core",
+    "responsibility": "Query engine and backend orchestration"
+  },
+  "keySymbols": [
+    {
+      "stableId": "ckb:repo:sym:abc123",
+      "name": "Engine",
+      "kind": "struct",
+      "visibility": "public",
+      "importance": 0.95,
+      "reason": "Main entry point, high reference count"
+    }
+  ],
+  "dependencies": {
+    "imports": [{ "name": "internal/storage", "internal": true }],
+    "exports": [{ "name": "Engine", "kind": "struct" }]
+  },
+  "recentChanges": [
+    { "commitHash": "abc123", "message": "Add compound tools", "author": "dev", "filesChanged": 3 }
+  ],
+  "hotspots": [
+    { "file": "engine.go", "score": 0.85, "reason": "high-churn" }
+  ],
+  "health": {
+    "scipAvailable": true,
+    "gitAvailable": true,
+    "overallStatus": "healthy"
+  },
+  "suggestions": ["Explore Engine struct for main functionality"]
+}
+```
+
+**Use cases:**
+- Initial codebase orientation
+- Understanding unfamiliar modules
+- Finding entry points for investigation
+
+---
+
+### understand
+
+Comprehensive symbol deep-dive with intelligent ambiguity handling.
+
+**Budget:** Heavy
+
+**Replaces:** `searchSymbols` → `getSymbol` → `explainSymbol` → `findReferences` → `getCallGraph`
+
+```json
+{
+  "query": "Engine",
+  "includeReferences": true,
+  "includeCallGraph": true,
+  "maxReferences": 50
+}
+```
+
+**Parameters:**
+- `query`: Symbol name or stable ID (required)
+- `includeReferences`: Include reference information grouped by file (default: true)
+- `includeCallGraph`: Include callers and callees (default: true)
+- `maxReferences`: Maximum references to include (default: 50)
+
+**Output (single match):**
+```json
+{
+  "symbol": {
+    "stableId": "ckb:repo:sym:abc123",
+    "name": "Engine",
+    "kind": "struct",
+    "filePath": "internal/query/engine.go",
+    "line": 42
+  },
+  "explanation": "Engine is the central query coordinator that routes requests to SCIP, LSP, and Git backends...",
+  "references": {
+    "totalCount": 47,
+    "byFile": [
+      { "file": "internal/mcp/server.go", "lines": [12, 45, 78], "count": 3 }
+    ],
+    "truncated": false
+  },
+  "callers": [
+    { "symbolId": "...", "name": "MCPServer.toolGetStatus", "file": "tool_impls.go", "line": 20 }
+  ],
+  "callees": [
+    { "symbolId": "...", "name": "GetRepoState", "kind": "method" }
+  ],
+  "relatedTests": [
+    { "file": "engine_test.go", "name": "TestEngine_SearchSymbols" }
+  ]
+}
+```
+
+**Output (multiple matches — ambiguity):**
+```json
+{
+  "ambiguity": {
+    "matchCount": 3,
+    "matches": [
+      { "stableId": "...", "name": "Engine", "kind": "struct", "file": "query/engine.go" },
+      { "stableId": "...", "name": "Engine", "kind": "struct", "file": "federation/engine.go" },
+      { "stableId": "...", "name": "Engine", "kind": "interface", "file": "backends/engine.go" }
+    ],
+    "suggestion": "Use a symbol ID or more specific query"
+  },
+  "symbol": null
+}
+```
+
+**Use cases:**
+- Deep-diving into specific code
+- Understanding symbol relationships
+- Finding all usages before refactoring
+
+---
+
+### prepareChange
+
+Pre-change impact analysis for safe refactoring.
+
+**Budget:** Heavy
+
+**Replaces:** `analyzeImpact` + `getAffectedTests` + `analyzeCoupling` + risk assessment
+
+```json
+{
+  "target": "ckb:repo:sym:abc123",
+  "changeType": "modify"
+}
+```
+
+**Parameters:**
+- `target`: Symbol ID or file path to analyze (required)
+- `changeType`: Type of change being planned (optional)
+  - `modify` — Changing implementation (default)
+  - `rename` — Renaming symbol or file
+  - `delete` — Removing symbol or file
+  - `extract` — Extracting to new location
+
+**Output:**
+```json
+{
+  "target": {
+    "symbolId": "ckb:repo:sym:abc123",
+    "name": "ProcessPayment",
+    "kind": "function",
+    "path": "internal/payments/processor.go",
+    "visibility": "public"
+  },
+  "directDependents": [
+    { "symbolId": "...", "name": "CheckoutHandler", "file": "api/checkout.go", "line": 45 }
+  ],
+  "transitiveImpact": {
+    "depth2Count": 12,
+    "depth3Count": 35,
+    "moduleSpread": 4,
+    "riskLevel": "medium"
+  },
+  "relatedTests": [
+    { "file": "processor_test.go", "name": "TestProcessPayment", "direct": true },
+    { "file": "checkout_test.go", "name": "TestCheckoutFlow", "direct": false }
+  ],
+  "coChangeFiles": [
+    { "file": "internal/payments/refund.go", "correlation": 0.85, "coCommits": 12 }
+  ],
+  "riskAssessment": {
+    "overallRisk": "medium",
+    "factors": [
+      { "factor": "moduleSpread", "score": 0.6, "reason": "Affects 4 modules" },
+      { "factor": "testCoverage", "score": 0.8, "reason": "Good test coverage" }
+    ],
+    "recommendation": "Review checkout handler integration carefully",
+    "suggestedReviewers": ["@payments-team"]
+  }
+}
+```
+
+**Risk levels:**
+| Level | Criteria |
+|-------|----------|
+| Low | ≤2 modules AND ≤5 direct callers |
+| Medium | 3-5 modules OR 6-20 callers |
+| High | >5 modules OR >20 callers OR poor test coverage |
+
+**Use cases:**
+- Planning refactoring safely
+- Assessing risk before deleting code
+- Finding related tests to run
+
+---
+
+### batchGet
+
+Retrieve multiple symbols by ID in a single call.
+
+**Budget:** Cheap
+
+```json
+{
+  "symbolIds": [
+    "ckb:repo:sym:abc123",
+    "ckb:repo:sym:def456",
+    "ckb:repo:sym:ghi789"
+  ]
+}
+```
+
+**Parameters:**
+- `symbolIds`: Array of symbol IDs to retrieve (required, max 50)
+
+**Output:**
+```json
+{
+  "results": {
+    "ckb:repo:sym:abc123": {
+      "stableId": "ckb:repo:sym:abc123",
+      "name": "Engine",
+      "kind": "struct",
+      "filePath": "internal/query/engine.go"
+    },
+    "ckb:repo:sym:def456": {
+      "stableId": "ckb:repo:sym:def456",
+      "name": "SearchSymbols",
+      "kind": "method"
+    }
+  },
+  "errors": {
+    "ckb:repo:sym:ghi789": "symbol not found"
+  }
+}
+```
+
+**Use cases:**
+- Fetching details for symbols from a previous search
+- Batch lookups after `findReferences`
+- Reducing round trips for known symbol IDs
+
+---
+
+### batchSearch
+
+Perform multiple symbol searches in a single call.
+
+**Budget:** Cheap
+
+```json
+{
+  "queries": [
+    { "query": "Handler", "kind": "function", "limit": 5 },
+    { "query": "Service", "kind": "struct", "scope": "internal/api" },
+    { "query": "Config", "limit": 10 }
+  ]
+}
+```
+
+**Parameters:**
+- `queries`: Array of search queries (required, max 10)
+  - `query`: Search query string (required)
+  - `kind`: Symbol kind filter (optional)
+  - `scope`: Module scope filter (optional)
+  - `limit`: Max results per query (default: 10)
+
+**Output:**
+```json
+{
+  "results": [
+    {
+      "query": "Handler",
+      "symbols": [
+        { "stableId": "...", "name": "HTTPHandler", "kind": "function" }
+      ],
+      "totalCount": 12,
+      "truncated": true
+    },
+    {
+      "query": "Service",
+      "symbols": [
+        { "stableId": "...", "name": "UserService", "kind": "struct" }
+      ],
+      "totalCount": 3,
+      "truncated": false
+    },
+    {
+      "query": "Config",
+      "symbols": [],
+      "totalCount": 0,
+      "error": "no matches found"
+    }
+  ]
+}
+```
+
+**Use cases:**
+- Searching for multiple related concepts at once
+- Finding all handlers, services, and configs together
+- Reducing search iterations during exploration
+
+---
+
+### When to Use Compound vs Granular Tools
+
+| Scenario | Use | Reason |
+|----------|-----|--------|
+| Initial exploration | `explore` | Get comprehensive overview in one call |
+| Deep-dive into symbol | `understand` | Aggregates 5+ granular calls |
+| Before refactoring | `prepareChange` | Risk + tests + impact in one call |
+| Specific reference lookup | `findReferences` | Targeted query is faster |
+| Single symbol details | `getSymbol` | No overhead from aggregation |
+| CI pipeline integration | Granular tools | More control over caching |
 
 ---
 

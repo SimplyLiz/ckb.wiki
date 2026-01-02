@@ -111,6 +111,7 @@ Jump to any feature:
 | [Multi-Repo](#multi-repo--federation) | [Federation](#federation-management) · [Contracts](#contract-detection) · [Remote Serving](#remote-index-serving) | Cross-repo visibility |
 | [Runtime](#runtime-intelligence) | [Telemetry](#telemetry-integration) · [Observed Usage](#observed-usage) · [Production Dead Code](#dead-code-from-telemetry) | Production insights |
 | [Automation](#automation--cicd) | [Daemon](#daemon-mode) · [Watch Mode](#watch-mode) · [Webhooks](#webhooks) · [Incremental Index](#incremental-indexing) | CI/CD integration |
+| [System Health](#system-health--reliability-v80) | [Enhanced Status](#enhanced-status) · [Reindex](#reindex-tool) · [Error Codes](#structured-error-codes) · [Breaking Changes](#breaking-change-detection) · [Compound Tools](#compound-operations) | Reliability & diagnostics |
 
 ---
 
@@ -1070,7 +1071,7 @@ jobs:
 | `docs` | 20 | ~2k | Documentation maintenance |
 | `ops` | 25 | ~2k | CKB administration |
 | `federation` | 28 | ~3k | Multi-repo work |
-| `full` | 76 | ~9k | Everything |
+| `full` | 81 | ~9k | Everything |
 
 ```bash
 ckb mcp --preset=review
@@ -1114,6 +1115,113 @@ ckb doctor --tier=standard
 ```
 
 **See also:** [[User-Guide#analysis-tiers-v72]], [[Practical-Limits]]
+
+---
+
+## System Health & Reliability (v8.0)
+
+### Why This Matters
+
+**The Problem:** When CKB returns incomplete or stale results, it's not always clear why. Is the index outdated? Is a backend unavailable? What should you do to fix it?
+
+**The Solution:** v8.0 focuses on reliability and error clarity—every response includes health context, and every error includes actionable remediation.
+
+### Features
+
+#### Enhanced Status
+
+The `getStatus` tool now provides comprehensive health information:
+
+```bash
+ckb status
+```
+
+Returns:
+- **Backend health tiers**: `available`, `degraded`, `unavailable`
+- **Remediation**: Specific steps to fix unavailable backends
+- **Index freshness**: Commits behind, stale detection
+- **Suggestions**: Actionable next steps
+
+**Value:** Know immediately why results might be incomplete and how to fix it.
+
+#### Reindex Tool
+
+Trigger index refresh without restarting CKB:
+
+```bash
+# Via MCP
+{"tool": "reindex", "params": {"scope": "full"}}
+
+# CLI
+ckb index
+```
+
+**Scope options:**
+- `full` — Reindex everything
+- `incremental` — Only changed files (Go only)
+
+**Value:** Keep indexes fresh during AI sessions without leaving your tool.
+
+#### Structured Error Codes
+
+All errors include remediation guidance:
+
+```json
+{
+  "code": "INDEX_STALE",
+  "message": "SCIP index is 5 commits behind HEAD",
+  "remediation": "Run 'ckb index' or use the reindex MCP tool",
+  "drilldowns": [{"tool": "getStatus", "reason": "Check full system status"}]
+}
+```
+
+**Key error codes:**
+| Code | Description |
+|------|-------------|
+| `INDEX_STALE` | Index needs refresh |
+| `BACKEND_UNAVAILABLE` | Backend not available |
+| `AMBIGUOUS_QUERY` | Multiple symbols match |
+| `PARTIAL_RESULT` | Incomplete but usable result |
+
+**Value:** Never wonder why something failed. Every error tells you what to do.
+
+#### Breaking Change Detection
+
+Compare API versions to detect breaking changes:
+
+```bash
+ckb compare-api --base=main --head=feature
+```
+
+**Value:** Catch signature changes, removed symbols, and contract breaks before merging.
+
+#### Compound Operations
+
+v8.0 introduces compound tools that aggregate multiple granular queries, reducing AI tool calls by 60-70%:
+
+| Tool | Replaces | Use Case |
+|------|----------|----------|
+| `explore` | explainFile + searchSymbols + getCallGraph + getHotspots | Initial codebase exploration |
+| `understand` | searchSymbols + getSymbol + explainSymbol + findReferences + getCallGraph | Deep-dive into a symbol |
+| `prepareChange` | analyzeImpact + getAffectedTests + analyzeCoupling | Pre-change risk assessment |
+| `batchGet` | Multiple getSymbol calls | Fetch many symbols by ID |
+| `batchSearch` | Multiple searchSymbols calls | Search for multiple patterns |
+
+**Example:**
+```json
+// Before: 4 separate tool calls
+explainFile({ "filePath": "internal/query" })
+searchSymbols({ "query": "Engine" })
+getHotspots({ "scope": "internal/query" })
+getCallGraph({ "symbolId": "..." })
+
+// After: 1 compound call
+explore({ "target": "internal/query", "depth": "standard" })
+```
+
+**Value:** Faster AI workflows, lower token usage, comprehensive responses in single calls.
+
+**See also:** [[MCP-Tools#compound-operations-v80]], [[API-Reference#error-codes-v80]], [[MCP-Tools#getStatus]], [[MCP-Tools#reindex]]
 
 ---
 
