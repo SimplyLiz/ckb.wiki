@@ -27,6 +27,7 @@ Copy the workflow to your `.github/workflows/` (or `.gitlab-ci.yml`) and customi
 ```bash
 npm install -g @tastehub/ckb
 ckb init
+ckb index
 ckb serve --port 8080 &
 ```
 
