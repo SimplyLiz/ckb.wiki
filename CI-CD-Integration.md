@@ -10,6 +10,35 @@ CKB becomes your **single source of truth for change risk** in CI/CD pipelines. 
 
 ---
 
+## Getting Started
+
+Choose a workflow based on your needs:
+
+| I want to... | Platform | Workflow |
+|--------------|----------|----------|
+| Get started quickly | GitHub | [`pr-analysis.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-analysis.yml) |
+| Customize with optional features | GitHub | [`starter-template.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/starter-template.yml) |
+| See all CKB capabilities | GitHub | [`full-showcase.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/full-showcase.yml) |
+| Use GitLab CI | GitLab | [`ckb.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/gitlab-ci/ckb.yml) |
+
+Copy the workflow to your `.github/workflows/` (or `.gitlab-ci.yml`) and customize as needed.
+
+**Quick install** (works in any CI):
+```bash
+npm install -g @tastehub/ckb
+ckb init
+ckb serve --port 8080 &
+```
+
+Then call the API (see workflows for full examples):
+```bash
+curl -X POST http://localhost:8080/pr/summary \
+  -H "Content-Type: application/json" \
+  -d '{"baseBranch": "main", "headBranch": "HEAD"}'
+```
+
+---
+
 ## What CKB Provides in CI
 
 - **Blast radius** — Know exactly what breaks before merging
@@ -22,7 +51,7 @@ CKB becomes your **single source of truth for change risk** in CI/CD pipelines. 
 - **Affected tests** — Run only tests affected by changes
 - **Documentation coverage** — Enforce doc coverage and detect stale references
 
-The pattern: run CLI commands and parse JSON output. HTTP API also available for advanced use cases.
+The pattern: start the server (`ckb serve`) and call the HTTP API. CLI commands are also available for local use and scripting.
 
 ---
 

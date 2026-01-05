@@ -2,6 +2,19 @@
 
 Ready-to-use templates for CI/CD integration and local development hooks.
 
+## Which Workflow?
+
+| I want to... | Use this |
+|--------------|----------|
+| Post a simple PR comment | [impact-comment.yml](github-actions/impact-comment.yml) |
+| Full workflow with risk gates | [impact-analysis.yml](github-actions/impact-analysis.yml) |
+| Org-wide reusable workflow | [ckb-reusable.yml](github-actions/ckb-reusable.yml) |
+| Scheduled index refresh | [ckb-refresh.yml](github-actions/ckb-refresh.yml) |
+| Use GitLab CI | [ckb.yml](gitlab-ci/ckb.yml) |
+| Local pre-commit hook | [pre-commit](hooks/pre-commit) |
+
+---
+
 ## Quick Install
 
 ```bash
