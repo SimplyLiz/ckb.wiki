@@ -31,6 +31,8 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 
 🛡️ **Protect** — Affected test detection, breaking change warnings, PR risk assessment
 
+🔐 **Secure** — Secret detection, credential scanning, security-sensitive code identification
+
 👥 **Collaborate** — Ownership lookup, reviewer suggestions, architectural decisions (ADRs)
 
 📊 **Improve** — Dead code detection, tech debt tracking, documentation coverage
@@ -55,9 +57,10 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 
 ### What's New in v8.0
 
-v8.0 focuses on **reliability, error clarity, and AI efficiency**:
+v8.0 focuses on **reliability, error clarity, AI efficiency, and security**:
 
 - **Compound tools** — `explore`, `understand`, `prepareChange`, `batchGet`, `batchSearch` reduce AI tool calls by 60-70%
+- **Secret detection** — `scanSecrets` finds exposed API keys, tokens, passwords with 26 builtin patterns
 - **Enhanced `getStatus`** — Health tiers (available/degraded/unavailable), backend remediation, actionable suggestions
 - **New `reindex` tool** — Trigger index refresh without restarting, with scope control (full/incremental)
 - **Structured error codes** — All errors include remediation steps and drilldown suggestions
@@ -158,6 +161,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | **[[Features#architectural-understanding\|Architecture]]** | Module overview, ADRs, explain code origins | `arch`, `modules`, `decisions`, `explain` |
 | **[[Features#ownership--review\|Ownership]]** | CODEOWNERS + git blame, reviewer suggestions | `ownership`, `ownership-drift`, `recent` |
 | **[[Features#code-quality--risk\|Code Quality]]** | Dead code, coupling, complexity, quick wins | `dead-code`, `coupling`, `justify`, `audit` |
+| **[[Security\|Security]]** | Secret detection, credential scanning | `scanSecrets`, `audit --factor=security_sensitive` |
 | **[[Features#documentation-intelligence\|Documentation]]** | Doc-symbol linking, staleness detection | `docs index`, `docs stale`, `docs coverage` |
 
 ### Additional Capabilities
@@ -223,6 +227,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Advanced
 | Page | Description |
 |------|-------------|
+| [[Security]] | Secret detection, credential scanning, allowlists |
 | [[Impact-Analysis]] | Blast radius, risk scoring, and change analysis |
 | [[Federation]] | Cross-repository queries and contracts |
 | [[Telemetry]] | Runtime observability with OpenTelemetry |
