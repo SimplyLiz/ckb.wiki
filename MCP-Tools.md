@@ -249,15 +249,31 @@ What changed, what might break?
 
 ### getArchitecture
 
-Conservative architectural overview.
+Conservative architectural overview with multiple granularity levels.
 
 **Budget:** Heavy
 
+**Parameters:**
 ```json
-{ "depth": 2, "includeExternalDeps": false }
+{
+  "granularity": "module",      // "module" (default), "directory", "file"
+  "depth": 2,                   // Max dependency depth
+  "includeExternalDeps": false, // Include external deps
+  "inferModules": true,         // Infer modules from directory structure
+  "targetPath": "",             // Focus on specific path
+  "refresh": false              // Bypass cache
+}
 ```
 
-**Hard caps:** 15–20 modules, 50 edges max.
+**Granularity levels:**
+- `module` (default): Package-level view with modules and dependencies
+- `directory`: Folder-level aggregation, useful for single-module projects
+- `file`: Individual file dependencies
+
+**Hard caps:**
+- Module: 20 modules, 50 edges
+- Directory: 50 directories, 200 edges
+- File: 200 files, 500 edges
 
 ---
 

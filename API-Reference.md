@@ -576,17 +576,47 @@ Response:
 #### `GET /architecture`
 Get an overview of the codebase architecture.
 
+**Query Parameters:**
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `granularity` | string | `module` | Level of detail: `module`, `directory`, `file` |
+| `depth` | int | `2` | Maximum dependency depth |
+| `includeExternalDeps` | bool | `false` | Include external dependencies |
+| `inferModules` | bool | `true` | Infer modules from directory structure |
+| `targetPath` | string | | Focus on specific path (relative to repo root) |
+| `refresh` | bool | `false` | Force refresh, bypass cache |
+
 ```bash
+# Module-level (default)
 curl http://localhost:8080/architecture
+
+# Directory-level (for single-module projects)
+curl "http://localhost:8080/architecture?granularity=directory"
+
+# File-level for specific path
+curl "http://localhost:8080/architecture?granularity=file&targetPath=src/components"
 ```
 
-Response:
+Response (module granularity):
 ```json
 {
   "timestamp": "2024-12-16T12:00:00Z",
+  "granularity": "module",
+  "detectionMethod": "manifest",
   "modules": [],
   "dependencies": [],
-  "metrics": {}
+  "entrypoints": []
+}
+```
+
+Response (directory granularity):
+```json
+{
+  "timestamp": "2024-12-16T12:00:00Z",
+  "granularity": "directory",
+  "detectionMethod": "inferred",
+  "directories": [],
+  "directoryDependencies": []
 }
 ```
 
@@ -2311,7 +2341,7 @@ curl http://localhost:8080/openapi.json
 
 ## Error Responses
 
-All errors return a consistent JSON structure:
+All errors return a consistent JSON structure with remediation guidance (v8.0):
 
 ```json
 {
@@ -2329,6 +2359,24 @@ All errors return a consistent JSON structure:
   "drilldowns": []
 }
 ```
+
+### Error Codes (v8.0)
+
+| Code | Description | Remediation |
+|------|-------------|-------------|
+| `SYMBOL_NOT_FOUND` | Symbol ID doesn't exist in the index | Verify symbol ID or run `ckb search` to find correct ID |
+| `FILE_NOT_FOUND` | File path doesn't exist | Check path spelling and ensure file is tracked |
+| `INDEX_STALE` | SCIP index is out of date | Run `ckb index` or use `reindex` MCP tool |
+| `BACKEND_UNAVAILABLE` | Required backend is not available | Run `ckb doctor` to diagnose, then fix as suggested |
+| `AMBIGUOUS_QUERY` | Multiple symbols match the query | Narrow query with scope, kind, or more specific name |
+| `PARTIAL_RESULT` | Some backends failed but partial data available | Result is incomplete; check backend health |
+| `INVALID_PARAMETER` | Input parameter is invalid | Check parameter format and constraints |
+| `RESOURCE_NOT_FOUND` | Requested resource doesn't exist | Verify resource ID or path |
+| `PRECONDITION_FAILED` | Required precondition not met | Check index freshness, backend availability |
+| `OPERATION_FAILED` | Operation could not be completed | Check logs for details, retry or escalate |
+| `TIMEOUT` | Request timed out | Reduce query scope or increase timeout |
+| `BUDGET_EXCEEDED` | Response would exceed token budget | Use more specific query or increase budget |
+| `RATE_LIMITED` | Too many requests | Back off and retry with exponential delay |
 
 ### HTTP Status Codes
 
