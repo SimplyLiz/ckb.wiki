@@ -1,12 +1,12 @@
 # Tool Presets
 
-CKB exposes 76 tools via MCP, but most sessions only need a subset. **Presets** group tools by workflow, reducing token overhead by up to 83% while maintaining full functionality.
+CKB exposes 80+ tools via MCP, but most sessions only need a subset. **Presets** group tools by workflow, reducing token overhead by up to 83% while maintaining full functionality.
 
 ## Why Presets Matter
 
 > "My MCP tools were consuming 66,000+ tokens before I even started a conversation." — Community feedback
 
-Every MCP tool definition consumes context window tokens. With 76 tools, the full `tools/list` response costs ~9,000 tokens before you even ask a question. Presets solve this by exposing only relevant tools.
+Every MCP tool definition consumes context window tokens. With 80+ tools, the full `tools/list` response costs ~9,000 tokens before you even ask a question. Presets solve this by exposing only relevant tools.
 
 ## Quick Reference
 
@@ -155,7 +155,7 @@ Multi-repository queries and cross-repo visibility.
 
 ### `full`
 
-**76 tools | ~9k tokens**
+**80+ tools | ~9k tokens**
 
 All available tools. Use when you need capabilities not covered by other presets.
 

@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Complete documentation for all 86 CKB MCP tools. For setup instructions, see [[MCP-Integration]].
+Complete documentation for all 80+ CKB MCP tools. For setup instructions, see [[MCP-Integration]].
 
 ## Tools Overview
 
@@ -328,6 +328,8 @@ What should I care about now?
 { "query": "Handler", "kinds": ["function"], "scope": "internal/api", "limit": 50 }
 ```
 
+**v8.0 Streaming:** Supports SSE streaming with `stream: true` and `chunkSize` for large result sets.
+
 ### getSymbol
 
 ```json
@@ -339,6 +341,8 @@ What should I care about now?
 ```json
 { "symbolId": "...", "scope": "internal/mcp", "includeTests": true, "limit": 100 }
 ```
+
+**v8.0 Streaming:** Supports SSE streaming with `stream: true` and `chunkSize` for large reference lists. Receives real-time progress updates via MCP notifications.
 
 ### explainSymbol
 

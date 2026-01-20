@@ -529,7 +529,7 @@ For AI assistants and LLM-powered tools.
 
 ### What is MCP?
 
-The Model Context Protocol (MCP) is a standard for connecting AI assistants to external tools. CKB implements an MCP server that exposes 76 tools for code intelligence.
+The Model Context Protocol (MCP) is a standard for connecting AI assistants to external tools. CKB implements an MCP server that exposes 80+ tools for code intelligence.
 
 ### Starting the MCP Server
 
@@ -540,7 +540,7 @@ ckb mcp
 # Specific preset
 ckb mcp --preset=review    # 19 tools for code review
 ckb mcp --preset=refactor  # 19 tools for refactoring
-ckb mcp --preset=full      # All 76 tools
+ckb mcp --preset=full      # All 80+ tools
 
 # With auto-reindexing
 ckb mcp --watch
@@ -833,7 +833,7 @@ impact = get_symbol_impact("some-symbol", cache_key)
 ### 2. Use Appropriate Presets
 
 ```bash
-# Don't load all 76 tools if you only need search
+# Don't load all 80+ tools if you only need search
 ckb mcp --preset=core  # 14 tools, ~2k tokens
 
 # Load more only when needed

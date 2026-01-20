@@ -1845,4 +1845,4 @@ Fix any issues before they impact queries.
 - [[API Reference]] - Detailed API documentation
 - [[Configuration]] - All configuration options, telemetry setup, MODULES.toml format, and ADR workflow
 - [[Architecture]] - How CKB works internally
-- [[MCP Integration]] - AI assistant integration with 76 MCP tools
+- [[MCP Integration]] - AI assistant integration with 80+ MCP tools

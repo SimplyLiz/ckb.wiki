@@ -39,6 +39,7 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Index Management](#index-management) — Freshness, incremental updates (v7.2+)
 - [Remote Index Server](#remote-index-server) — Serve and upload indexes (v7.3)
 - [Remote Federation](#remote-federation) — Query remote CKB servers (v7.3)
+- [Compound Operations](#compound-operations-v80) — explore, understand, prepareChange (v8.0)
 
 ### Workflow Sequences
 - [New Codebase Ramp-Up](#new-codebase-ramp-up) — First day orientation
@@ -2272,6 +2273,89 @@ Note: staging server offline, showing cached results (2 hours old)
 - "Show me what repos are on the prod server"
 - "Compare auth implementations between local and remote"
 - "Set up caching for remote queries"
+
+---
+
+## Compound Operations (v8.0)
+
+v8.0 introduces compound tools that combine multiple queries into single calls, reducing AI tool invocations by 60-70%.
+
+### The Tools
+
+| Tool | Replaces | Use Case |
+|------|----------|----------|
+| `explore` | explainFile + searchSymbols + getCallGraph + getHotspots | Initial exploration |
+| `understand` | searchSymbols + getSymbol + explainSymbol + findReferences + getCallGraph | Deep-dive on a symbol |
+| `prepareChange` | analyzeImpact + getAffectedTests + analyzeCoupling | Pre-change risk assessment |
+| `batchGet` | Multiple getSymbol calls | Fetch many symbols at once |
+| `batchSearch` | Multiple searchSymbols calls | Search multiple patterns |
+
+### Example: Exploring a Module
+
+**The prompt:**
+```
+I want to understand the internal/query module. Give me an overview including:
+- What symbols are defined there
+- Module dependencies
+- Recent change activity
+- Any hotspots
+```
+
+**v8.0 approach (1 tool call):**
+```json
+{ "tool": "explore", "params": { "target": "internal/query", "depth": "standard", "focus": "structure" } }
+```
+
+**Pre-v8.0 approach (4+ tool calls):**
+```json
+{ "tool": "explainFile", "params": { "filePath": "internal/query" } }
+{ "tool": "searchSymbols", "params": { "query": "", "scope": "internal/query" } }
+{ "tool": "getHotspots", "params": { "scope": "internal/query" } }
+{ "tool": "getCallGraph", "params": { "symbolId": "..." } }
+```
+
+### Example: Pre-Change Analysis
+
+**The prompt:**
+```
+I'm about to modify the Authenticate function. Before I start:
+- What depends on it?
+- What tests should I run?
+- What files usually change together with this?
+- How risky is this change?
+```
+
+**v8.0 approach (1 tool call):**
+```json
+{ "tool": "prepareChange", "params": { "target": "ckb:repo:sym:Authenticate", "changeType": "modify" } }
+```
+
+### Example: Batch Symbol Lookup
+
+**The prompt:**
+```
+I need details on these 5 symbols: HandleRequest, ValidateToken, ProcessPayment, SendEmail, LogError
+```
+
+**v8.0 approach (1 tool call):**
+```json
+{
+  "tool": "batchGet",
+  "params": {
+    "symbolIds": ["ckb:repo:sym:abc1", "ckb:repo:sym:abc2", "ckb:repo:sym:abc3", "ckb:repo:sym:abc4", "ckb:repo:sym:abc5"]
+  }
+}
+```
+
+### When to Use Compound vs Granular Tools
+
+| Scenario | Use |
+|----------|-----|
+| Initial exploration of unfamiliar code | `explore` |
+| Deep-dive on a specific symbol | `understand` |
+| Before modifying any code | `prepareChange` |
+| Need precise control over query parameters | Granular tools |
+| Debugging tool behavior | Granular tools |
 
 ---
 

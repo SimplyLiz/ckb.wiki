@@ -111,7 +111,7 @@ Jump to any feature:
 | [Multi-Repo](#multi-repo--federation) | [Federation](#federation-management) · [Contracts](#contract-detection) · [Remote Serving](#remote-index-serving) | Cross-repo visibility |
 | [Runtime](#runtime-intelligence) | [Telemetry](#telemetry-integration) · [Observed Usage](#observed-usage) · [Production Dead Code](#dead-code-from-telemetry) | Production insights |
 | [Automation](#automation--cicd) | [Daemon](#daemon-mode) · [Watch Mode](#watch-mode) · [Webhooks](#webhooks) · [Incremental Index](#incremental-indexing) | CI/CD integration |
-| [System Health](#system-health--reliability-v80) | [Enhanced Status](#enhanced-status) · [Reindex](#reindex-tool) · [Error Codes](#structured-error-codes) · [Breaking Changes](#breaking-change-detection) · [Compound Tools](#compound-operations) | Reliability & diagnostics |
+| [System Health](#system-health--reliability-v80) | [Enhanced Status](#enhanced-status) · [Reindex](#reindex-tool) · [Error Codes](#structured-error-codes) · [Breaking Changes](#breaking-change-detection) · [Compound Tools](#compound-operations) · [Streaming](#sse-streaming) | Reliability & diagnostics |
 
 ---
 
@@ -1071,7 +1071,7 @@ jobs:
 | `docs` | 20 | ~2k | Documentation maintenance |
 | `ops` | 25 | ~2k | CKB administration |
 | `federation` | 28 | ~3k | Multi-repo work |
-| `full` | 81 | ~9k | Everything |
+| `full` | 80+ | ~9k | Everything |
 
 ```bash
 ckb mcp --preset=review
@@ -1220,6 +1220,37 @@ explore({ "target": "internal/query", "depth": "standard" })
 ```
 
 **Value:** Faster AI workflows, lower token usage, comprehensive responses in single calls.
+
+#### SSE Streaming
+
+For long-running operations, v8.0 supports Server-Sent Events streaming with real-time progress:
+
+```json
+// Request with streaming
+{
+  "tool": "findReferences",
+  "params": {
+    "symbolId": "ckb:repo:sym:abc123",
+    "stream": true,
+    "chunkSize": 20
+  }
+}
+```
+
+**Streamable tools:**
+- `findReferences` — Stream references in chunks with progress
+- `searchSymbols` — Stream symbol search results
+
+**Event types:**
+| Event | Purpose |
+|-------|---------|
+| `meta` | Total count, chunk size, backends used |
+| `chunk` | Batch of results with sequence number |
+| `progress` | Phase updates with percentage |
+| `done` | Stream complete with summary |
+| `error` | Error with code and remediation |
+
+**Value:** Get real-time feedback on large queries instead of waiting for complete results.
 
 **See also:** [[MCP-Tools#compound-operations-v80]], [[API-Reference#error-codes-v80]], [[MCP-Tools#getStatus]], [[MCP-Tools#reindex]]
 

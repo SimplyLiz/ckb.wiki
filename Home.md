@@ -66,6 +66,7 @@ v8.0 focuses on **reliability, error clarity, AI efficiency, and security**:
 - **Structured error codes** — All errors include remediation steps and drilldown suggestions
 - **Breaking change detection** — Compare API versions with `compareAPI` tool
 - **Affected tests** — Find tests that cover a symbol with `getAffectedTests`
+- **SSE streaming** — Real-time results for `findReferences` and `searchSymbols` with progress updates
 
 > **📖 Looking for specific features?** See **[[Features]]** for a complete guide organized by what you want to accomplish—code navigation, impact analysis, architecture, ownership, and more.
 
@@ -178,7 +179,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | Stable symbol identity | IDs survive renames, moves, and refactoring |
 | Smart compression | Token budgets, truncation, drilldown suggestions |
 | Three-tier caching | Query, view, and negative caches with auto-invalidation |
-| [[Presets\|Tool presets]] | Load 14-81 tools based on task (83% token savings) |
+| [[Presets\|Tool presets]] | Load 14-80+ tools based on task (83% token savings) |
 
 ## Use Cases
 
@@ -238,7 +239,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Reference
 | Page | Description |
 |------|-------------|
-| [[MCP Tools]] | Complete MCP tool reference (81 tools) |
+| [[MCP Tools]] | Complete MCP tool reference (80+ tools) |
 | [[API Reference]] | HTTP API documentation |
 | [[Configuration]] | All configuration options |
 | [[Authentication]] | API tokens and rate limiting |
@@ -305,7 +306,7 @@ ckb mcp
 
 ## MCP Tools
 
-CKB exposes 81 tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
+CKB exposes 80+ tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
 
 | Preset | Tools | Best For |
 |--------|-------|----------|
@@ -314,7 +315,7 @@ CKB exposes 81 tools through the Model Context Protocol. Use [[Presets]] to load
 | `refactor` | 19 | Refactoring, dead code |
 | `docs` | 20 | Documentation maintenance |
 | `federation` | 28 | Multi-repo work |
-| `full` | 81 | Everything |
+| `full` | 80+ | Everything |
 
 ```bash
 ckb mcp --preset=review

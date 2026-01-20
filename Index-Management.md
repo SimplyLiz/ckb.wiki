@@ -154,6 +154,28 @@ The `getStatus` tool returns comprehensive freshness info:
 }
 ```
 
+### Via MCP `reindex` Tool (v8.0)
+
+The `reindex` MCP tool triggers index refresh without leaving your AI session:
+
+```json
+// Check if reindex is needed
+{ "tool": "reindex", "params": { "scope": "incremental" } }
+
+// Force full reindex
+{ "tool": "reindex", "params": { "scope": "full" } }
+```
+
+**Scope options:**
+- `incremental` — Only changed files (Go only, default)
+- `full` — Reindex everything
+
+**Response types:**
+- `skipped` — Index is fresh, no action needed
+- `action_required` — Index is stale, manual `ckb index` needed
+- `started` — Async reindex started
+- `completed` — Reindex completed successfully
+
 ### Programmatically
 
 ```go

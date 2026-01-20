@@ -16,6 +16,7 @@ This is something LLMs fundamentally cannot do without tooling — they can't re
 
 - [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
+- [prepareChange Tool (v8.0)](#preparechange-tool-v80)
 - [Single Symbol Impact Analysis](#single-symbol-impact-analysis)
 - [Git Diff Impact Analysis](#git-diff-impact-analysis)
 - [Affected Tests (v7.5)](#affected-tests-v75)
@@ -24,6 +25,59 @@ This is something LLMs fundamentally cannot do without tooling — they can't re
 - [CI/CD Integration](#cicd-integration)
 - [Best Practices](#best-practices)
 - [Limitations](#limitations)
+
+---
+
+## prepareChange Tool (v8.0)
+
+**New in v8.0:** The `prepareChange` compound tool combines multiple impact analysis queries into a single call, reducing AI tool invocations by 60-70%.
+
+```json
+{
+  "tool": "prepareChange",
+  "params": {
+    "target": "ckb:repo:sym:abc123",
+    "changeType": "modify"
+  }
+}
+```
+
+**Change types:** `modify` | `rename` | `delete` | `extract`
+
+**What it returns:**
+- Direct dependents from `analyzeImpact`
+- Affected tests from `getAffectedTests`
+- Co-change files from `analyzeCoupling`
+- Risk assessment with severity and mitigation suggestions
+
+**Example response:**
+```json
+{
+  "impact": {
+    "directCallers": 8,
+    "transitiveCallers": 23,
+    "blastRadius": { "level": "medium", "modules": 3, "files": 12 }
+  },
+  "tests": {
+    "affected": ["auth_test.go", "handler_test.go"],
+    "runCommand": "go test ./internal/auth/..."
+  },
+  "coupling": {
+    "coChangeFiles": ["config.go", "middleware.go"],
+    "correlation": 0.72
+  },
+  "risk": {
+    "level": "medium",
+    "factors": ["public API", "multiple callers"],
+    "suggestions": ["Add tests before modifying", "Review callers in api module"]
+  }
+}
+```
+
+**When to use prepareChange vs granular tools:**
+- Use `prepareChange` for most pre-modification analysis (recommended)
+- Use `analyzeImpact` alone when you only need caller information
+- Use `getAffectedTests` alone when you just need test selection
 
 ---
 

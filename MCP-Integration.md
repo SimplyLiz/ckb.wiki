@@ -2,7 +2,7 @@
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
-> **Looking for tool documentation?** See [[MCP-Tools]] for complete reference documentation of all 76 MCP tools.
+> **Looking for tool documentation?** See [[MCP-Tools]] for complete reference documentation of all 80+ MCP tools.
 
 ## Quick Setup
 
@@ -203,7 +203,7 @@ If you built from source or installed globally, use the binary directly:
 
 ## Tool Presets (v7.4)
 
-CKB exposes 76 tools, but most sessions only need a subset. Presets reduce token overhead by up to 83% by limiting exposed tools to task-relevant sets.
+CKB exposes 80+ tools, but most sessions only need a subset. Presets reduce token overhead by up to 83% by limiting exposed tools to task-relevant sets.
 
 ```bash
 # List available presets
@@ -269,7 +269,7 @@ Tools are classified by performance budget. See [[MCP-Tools]] for the complete l
 
 ### Response Envelope (v7.4)
 
-All 76 MCP tools now return responses wrapped in a standardized envelope with metadata:
+All 80+ MCP tools now return responses wrapped in a standardized envelope with metadata:
 
 ```json
 {
@@ -726,7 +726,7 @@ All 74 MCP tool responses now include structured metadata:
 - `internal/envelope/envelope.go` — Core types and builder
 - `internal/mcp/tool_helpers.go` — MCP-specific response helpers
 
-**Total: 76 MCP tools available**
+**Total: 80+ MCP tools available**
 
 ---
 
