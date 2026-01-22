@@ -122,6 +122,27 @@ Note: OpenCode uses a different config format - `command` is an array and requir
 
 ---
 
+### Grok
+
+Add to `.grok/settings.json` (project) or `~/.grok/user-settings.json` (global):
+
+```json
+{
+  "mcpServers": {
+    "ckb": {
+      "name": "ckb",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp"]
+    }
+  }
+}
+```
+
+Or use the CLI: `grok mcp add ckb --transport stdio --command npx --args @tastehub/ckb --args mcp`
+
+---
+
 ### Claude Desktop
 
 Claude Desktop is a standalone app without a project context, so CKB needs to know which repository to analyze.

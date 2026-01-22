@@ -46,7 +46,8 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 | Claude Code | GitHub Actions | VS Code |
 | Cursor | GitLab CI | Any editor via CLI |
 | Windsurf | Jenkins | Custom extensions |
-| Any MCP client | Any CI system | |
+| Grok | Any CI system | |
+| Any MCP client | | |
 
 ### Built for Scale
 

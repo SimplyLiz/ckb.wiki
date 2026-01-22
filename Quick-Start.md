@@ -276,7 +276,7 @@ See the [[User Guide]] for the full command reference including ownership, decis
 
 ## MCP Integration
 
-CKB integrates with AI coding tools via MCP (Model Context Protocol). This section covers Claude Code; see [[MCP Integration]] for Cursor, Windsurf, VS Code, and others.
+CKB integrates with AI coding tools via MCP (Model Context Protocol). This section covers Claude Code; see [[MCP Integration]] for Cursor, Windsurf, VS Code, Grok, and others.
 
 ### Easiest: Use the Setup Command
 
@@ -341,7 +341,7 @@ You don't need to run `ckb mcp` manually. Claude Code automatically spawns the M
 
 Close and reopen Claude Code (or your AI tool). CKB tools will now be available.
 
-For other tools, use `ckb setup --tool=<name>` where name is `cursor`, `windsurf`, `vscode`, `opencode`, or `claude-desktop`.
+For other tools, use `ckb setup --tool=<name>` where name is `cursor`, `windsurf`, `vscode`, `opencode`, `grok`, or `claude-desktop`.
 
 ---
 

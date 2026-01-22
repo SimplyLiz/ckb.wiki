@@ -433,6 +433,7 @@ ckb setup --tool=cursor
 ckb setup --tool=windsurf
 ckb setup --tool=vscode
 ckb setup --tool=opencode
+ckb setup --tool=grok
 ckb setup --tool=claude-desktop
 
 # Configure globally (applies to all projects)
@@ -451,13 +452,14 @@ ckb setup --tool=claude-code --npx
 | Windsurf | N/A | `~/.codeium/mcp_config.json` |
 | VS Code | `.vscode/mcp.json` | `code --add-mcp` |
 | OpenCode | `opencode.json` | `~/.config/opencode/opencode.json` |
+| Grok | `.grok/settings.json` | `~/.grok/user-settings.json` |
 | Claude Desktop | N/A | Platform-specific config |
 
 **Flags:**
 
 | Flag | Description |
 |------|-------------|
-| `--tool` | AI tool to configure (claude-code, cursor, windsurf, vscode, opencode, claude-desktop) |
+| `--tool` | AI tool to configure (claude-code, cursor, windsurf, vscode, opencode, grok, claude-desktop) |
 | `--global` | Configure globally for all projects |
 | `--npx` | Use `npx @tastehub/ckb` instead of local binary |
 

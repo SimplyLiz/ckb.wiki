@@ -575,7 +575,25 @@ ckb setup --tool=cursor
   "mcpServers": {
     "ckb": {
       "command": "npx",
-      "args": ["@anthropic/ckb", "mcp"]
+      "args": ["@tastehub/ckb", "mcp"]
+    }
+  }
+}
+```
+
+#### Grok
+
+```bash
+ckb setup --tool=grok
+
+# Or add to .grok/settings.json
+{
+  "mcpServers": {
+    "ckb": {
+      "name": "ckb",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["@tastehub/ckb", "mcp"]
     }
   }
 }
