@@ -940,22 +940,22 @@ ckb serve --help     # Server command help
 | `--scope` | "" | Limit to module ID |
 | `--kinds` | "" | Filter by kinds (comma-separated) |
 | `--limit` | 20 | Max results |
-| `--format` | "json" | Output format (json, human) |
+| `--format` | "human" | Output format (human, json) |
 
 #### `ckb refs`
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--format` | "json" | Output format |
+| `--format` | "human" | Output format (human, json) |
 
 #### `ckb impact`
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--format` | "json" | Output format |
+| `--format` | "human" | Output format (human, json) |
 
 #### `ckb arch`
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--format` | "json" | Output format |
+| `--format` | "human" | Output format (human, json) |
 | `--depth` | 1 | Dependency depth |
 
 #### `ckb serve`

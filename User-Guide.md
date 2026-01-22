@@ -547,7 +547,7 @@ ckb affected-tests --strategy=full     # All tests in affected packages
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--output` | - | Output format: `command` (runnable), default shows details |
-| `--format` | - | `list` for one test per line, `json` for machine-readable |
+| `--format` | `human` | Output format: `human`, `list`, `json` |
 | `--coverage` | auto | Path to coverage file |
 | `--strategy` | `safe` | Test selection strategy |
 

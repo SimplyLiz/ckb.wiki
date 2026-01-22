@@ -78,8 +78,8 @@ ckb scan-secrets --output=sarif > results.sarif
 
 | Format | Flag | Use Case |
 |--------|------|----------|
-| JSON | `--output=json` | Default, programmatic processing |
-| Human | `--output=human` | CLI-friendly readable output |
+| Human | `--output=human` | Default, CLI-friendly readable output |
+| JSON | `--output=json` | Programmatic processing, scripting |
 | SARIF | `--output=sarif` | GitHub Code Scanning, IDE integration |
 
 ### Parameters
