@@ -39,7 +39,7 @@ CKB (Code Knowledge Backend) is a tool that helps AI assistants understand your 
 
 ### Prerequisites
 
-- Node.js 16+ (for npm install) or Go 1.21+ (for building from source)
+- Node.js 16+ (for npm install), Homebrew (for brew install), or Go 1.21+ (for building from source)
 - Git repository
 - (Optional) SCIP index for your project — run `ckb index` to auto-generate
 - (Optional) Language server for your project's language
@@ -53,6 +53,12 @@ npm install -g @tastehub/ckb
 
 # Or run directly without installing
 npx @tastehub/ckb --help
+```
+
+**Homebrew (macOS/Linux):**
+```bash
+brew tap SimplyLiz/ckb
+brew install ckb
 ```
 
 **Build from source:**

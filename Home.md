@@ -260,6 +260,13 @@ npm install -g @tastehub/ckb
 npx @tastehub/ckb --help
 ```
 
+### Homebrew (macOS/Linux)
+
+```bash
+brew tap SimplyLiz/ckb
+brew install ckb
+```
+
 ### Build from Source
 
 ```bash

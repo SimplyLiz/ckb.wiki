@@ -1,18 +1,14 @@
 # CKB Quick Start Guide
 
-Get CKB running in under a minute with npm, or build from source if you prefer.
+Get CKB running in under a minute with npm or Homebrew, or build from source if you prefer.
 
 ---
 
-## Recommended: npm Install (All Platforms)
+## Install
 
-The easiest way to install CKB. Works on macOS, Linux, and Windows.
+### Option 1: npm (All Platforms)
 
-### Prerequisites
-- Node.js 16+ ([download](https://nodejs.org/))
-- Git
-
-### Install & Setup
+Works on macOS, Linux, and Windows. Requires Node.js 16+ ([download](https://nodejs.org/)).
 
 ```bash
 # Install globally
@@ -21,6 +17,25 @@ npm install -g @tastehub/ckb
 # Or run directly without installing
 npx @tastehub/ckb --help
 ```
+
+### Option 2: Homebrew (macOS/Linux)
+
+```bash
+brew tap SimplyLiz/ckb
+brew install ckb
+```
+
+### Option 3: Build from Source
+
+Requires Go 1.21+.
+
+```bash
+git clone https://github.com/SimplyLiz/CodeMCP.git
+cd CodeMCP
+go build -o ckb ./cmd/ckb
+```
+
+## Setup
 
 ### Set Up Your Project
 

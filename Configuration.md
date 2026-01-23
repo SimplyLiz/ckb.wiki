@@ -1207,7 +1207,7 @@ Configuration is loaded in this order (later sources override earlier):
 
 ### Update Check (v7.4)
 
-CKB automatically checks for updates once per day using the GitHub Releases API. This works for **all installation methods** (npm, go install, binary download).
+CKB automatically checks for updates once per day using the GitHub Releases API. This works for **all installation methods** (npm, Homebrew, go install, binary download).
 
 **How it works:**
 - Uses **deferred notification pattern** — notification shown at command START from cache (instant)
@@ -1218,6 +1218,7 @@ CKB automatically checks for updates once per day using the GitHub Releases API.
 
 **Smart upgrade message:**
 - npm installs: Shows `npm update -g @tastehub/ckb`
+- Homebrew installs: Shows `brew upgrade ckb`
 - Other installs: Shows GitHub releases URL
 
 **Disable update checks:**
