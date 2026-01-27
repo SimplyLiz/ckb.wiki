@@ -66,7 +66,7 @@ ckb repo remove api              # Remove
   "backends": {
     "scip": {
       "enabled": true,
-      "indexPath": ".scip/index.scip"
+      "indexPath": "index.scip"
     },
     "lsp": {
       "enabled": true,
@@ -198,14 +198,14 @@ SCIP (Source Code Intelligence Protocol) backend.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `enabled` | bool | true | Enable SCIP backend |
-| `indexPath` | string | ".scip/index.scip" | Path to SCIP index file |
+| `indexPath` | string | "index.scip" | Path to SCIP index file |
 
 ```json
 {
   "backends": {
     "scip": {
       "enabled": true,
-      "indexPath": ".scip/index.scip"
+      "indexPath": "index.scip"
     }
   }
 }
@@ -1038,12 +1038,41 @@ ckb config show --diff
 
 # List all supported environment variables
 ckb config env
+
+# Set a configuration value
+ckb config set scip.indexPath index.scip
+
+# Get a configuration value
+ckb config get scip.indexPath
 ```
 
 | Subcommand | Description |
 |------------|-------------|
 | `show` | Display current configuration |
 | `env` | List all supported environment variables |
+| `set` | Set a configuration value in .ckb/config.json |
+| `get` | Get a configuration value |
+
+**`config set` supported keys:**
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `scip.indexPath` | string | Path to SCIP index file (default: index.scip) |
+
+```bash
+# Change SCIP index location
+ckb config set scip.indexPath .scip/index.scip
+
+# Use root default (Sourcegraph standard)
+ckb config set scip.indexPath index.scip
+```
+
+**`config get` example:**
+
+```bash
+$ ckb config get scip.indexPath
+scip.indexPath: index.scip
+```
 
 **`config show` flags:**
 
@@ -1068,7 +1097,7 @@ tier: auto
 
 backends:
   scip.enabled: true
-  scip.indexPath: .scip/index.scip
+  scip.indexPath: index.scip
   lsp.enabled: true
   git.enabled: true
 
