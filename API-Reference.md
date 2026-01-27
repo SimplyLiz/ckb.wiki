@@ -237,7 +237,7 @@ Response:
   "duration": "12.5s",
   "symbolCount": 4520,
   "fileCount": 156,
-  "indexPath": ".scip/index.scip",
+  "indexPath": "index.scip",
   "timestamp": "2024-12-18T12:00:00Z"
 }
 ```
@@ -266,7 +266,7 @@ Response:
 ```json
 {
   "exists": true,
-  "path": ".scip/index.scip",
+  "path": "index.scip",
   "language": "go",
   "lastIndexed": "2024-12-18T10:00:00Z",
   "ageMinutes": 120,
