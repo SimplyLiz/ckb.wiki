@@ -1,6 +1,6 @@
 # Incremental Indexing
 
-Incremental indexing makes SCIP index updates O(changed files) instead of O(entire repo). After editing a file, the index updates in seconds instead of requiring a full reindex.
+Incremental indexing makes CKB's **database updates** O(changed files) instead of O(entire repo). After editing a file, CKB only imports changed files into its database instead of reimporting everything.
 
 > **Availability:** Go, TypeScript, JavaScript, Python, Dart, Rust (v7.5+). Other languages fall back to full reindexing.
 >
@@ -11,6 +11,37 @@ Incremental indexing makes SCIP index updates O(changed files) instead of O(enti
 > **v4.0 (v7.3):** Adds CI-generated delta artifacts for O(delta) server-side ingestion.
 >
 > **v5.0 (v7.5):** Adds multi-language support via indexer registry pattern.
+
+## Important: What "Incremental" Actually Means
+
+**The SCIP indexer always runs on your entire codebase.** This is a fundamental limitation of how SCIP works—semantic analysis requires the full project context to resolve types, imports, and references correctly.
+
+What CKB optimizes is the **database import step**:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Full SCIP Generation (always happens)                                           │
+│ scip-go / scip-typescript runs on entire codebase → generates full index.scip  │
+│ Time: O(entire codebase) - typically 10-60+ seconds for large projects          │
+└─────────────────────────────────────────────────────────────────────────────────┘
+                                        │
+                                        ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Selective Database Import (this is what's "incremental")                        │
+│ CKB loads index.scip, but only extracts/imports changed files into database    │
+│ Time: O(changed files) - typically 1-5 seconds                                  │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Bottom line:** If your SCIP indexer takes 40 seconds, you'll still wait ~40 seconds even for a single file change. The savings come from:
+1. Skipping database reimport for unchanged files
+2. Avoiding full database comparison/diffing
+3. Reduced I/O and transaction overhead
+
+For truly fast iteration, consider:
+- Using watch mode with longer poll intervals
+- Running indexing in the background
+- Using the daemon mode for amortized indexing
 
 ## Why Incremental Indexing?
 
@@ -275,14 +306,26 @@ Full reindex required: schema version mismatch (have 7, need 8)
 
 ## Performance Characteristics
 
-| Scenario | Full Index | Incremental |
-|----------|------------|-------------|
-| Small project (100 files) | ~2s | ~0.5s |
-| Medium project (1000 files) | ~15s | ~1-2s |
-| Large project (10000 files) | ~60s | ~2-5s |
-| Single file change | ~60s | ~1s |
+### Total Time Breakdown
 
-The key insight: incremental time is proportional to **changed files**, not **total files**.
+| Project Size | SCIP Generation | DB Import (Full) | DB Import (Incremental) |
+|--------------|-----------------|------------------|-------------------------|
+| Small (100 files) | ~2s | ~0.5s | ~0.2s |
+| Medium (1000 files) | ~15s | ~3s | ~0.5s |
+| Large (10000 files) | ~60s | ~15s | ~1-2s |
+| Very large (50k+ files) | ~5min | ~60s | ~2-5s |
+
+**Important:** The "Incremental" column shows only DB import time. You still pay the full SCIP generation time.
+
+### What Incremental Saves
+
+| Scenario | Without Incremental | With Incremental | Savings |
+|----------|---------------------|------------------|---------|
+| Single file change (large repo) | 60s (SCIP) + 15s (DB) = 75s | 60s (SCIP) + 2s (DB) = 62s | ~17% |
+| 10% files changed | 60s + 15s = 75s | 60s + 3s = 63s | ~16% |
+| No files changed | 60s + 15s = 75s | 0s (skipped) | 100% |
+
+The biggest win is the **freshness check**—if nothing changed since last index, CKB skips everything.
 
 **Transitive invalidation overhead (v2):**
 - Lazy mode: negligible (~1ms to enqueue dependents)
@@ -292,12 +335,22 @@ The key insight: incremental time is proportional to **changed files**, not **to
 
 Current limitations:
 
-1. **Some languages unsupported** - Java, Kotlin, C++, Ruby, C#, PHP always do full reindex (build complexity)
-2. **Reverse refs may be stale in lazy mode** - Use eager mode or `--force` when accuracy is critical
-3. **Callers may be stale** - Incoming calls to changed symbols may be outdated until queue drains
-4. **No partial SCIP** - Still runs full indexer, just processes less output
+1. **SCIP generation is always full-project** - The SCIP indexer (scip-go, scip-typescript, etc.) must analyze the entire codebase for semantic correctness. There is no per-file SCIP generation. This is the dominant cost for large projects.
+2. **Some languages unsupported** - Java, Kotlin, C++, Ruby, C#, PHP always do full reindex (build complexity)
+3. **Reverse refs may be stale in lazy mode** - Use eager mode or `--force` when accuracy is critical
+4. **Callers may be stale** - Incoming calls to changed symbols may be outdated until queue drains
 5. **External deps not tracked** - Only internal file dependencies are tracked
 6. **Indexer must be installed** - Missing indexers fall back to full reindex with install hint
+
+### Why Can't SCIP Be Generated Per-File?
+
+SCIP indexers need full project context to:
+- Resolve imports and type information across files
+- Track symbol definitions that span multiple files
+- Build accurate call graphs and reference chains
+- Handle language features like Go's implicit interfaces
+
+A per-file indexer would produce incomplete or incorrect semantic information. The protobuf format also doesn't support streaming or partial updates—you get one complete index file.
 
 ## Troubleshooting
 
