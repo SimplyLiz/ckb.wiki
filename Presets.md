@@ -49,7 +49,7 @@ The default preset enables the "Investigate & Assess Impact" workflow—sufficie
 | **Understanding** | `explainSymbol`, `explainFile`, `findReferences`, `getCallGraph`, `traceUsage` |
 | **Architecture** | `getArchitecture`, `getModuleOverview`, `listKeyConcepts` |
 | **Impact** | `analyzeImpact`, `getHotspots` |
-| **System** | `getStatus`, `expandToolset` |
+| **System** | `getStatus`, `switchProject`, `expandToolset` |
 
 **Best for:** General development, debugging, understanding code, assessing change impact.
 

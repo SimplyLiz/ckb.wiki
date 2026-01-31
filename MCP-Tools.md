@@ -148,6 +148,7 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 |------|--------|---------|--------|
 | `listRepos` | Cheap | List registered repos with state and active status | v7.3 ✓ |
 | `switchRepo` | Cheap | Switch active repo context for MCP session | v7.3 ✓ |
+| `switchProject` | Cheap | Switch to any git repo by path (no pre-registration needed) | v8.1 ✓ |
 | `getActiveRepo` | Cheap | Get information about currently active repo | v7.3 ✓ |
 
 ### Compound Operations (v8.0)
@@ -2444,6 +2445,43 @@ Switch to a different repository by name.
 
 ---
 
+### switchProject
+
+Switch CKB to a different project directory by path. Unlike `switchRepo`, this does not require the repository to be pre-registered — it accepts any git repository path with a `.ckb/` directory. Works in all modes (single-engine, lazy, multi-repo).
+
+**Budget:** Cheap
+
+```json
+{
+  "path": "/absolute/path/to/project"
+}
+```
+
+**Parameters:**
+- `path`: Absolute path to the project directory (required). Must be a git repository with CKB initialized (`.ckb/` exists).
+
+**Output:**
+- `switched`: Whether the switch succeeded
+- `repoRoot`: The resolved git root of the new project
+- `message`: Human-readable confirmation
+
+**Errors:**
+- Path does not exist
+- Path is not a directory
+- Not a git repository (no `.git/` found walking up)
+- CKB not initialized (no `.ckb/` directory) — suggests `ckb setup`
+
+**When to use:**
+- When CKB is indexed for the wrong project (common with Cursor, which doesn't pass workspace directory to MCP servers)
+- When error messages say "CKB index is for /some/other/path"
+- As a self-correction mechanism: AI agents can detect repo mismatches from error hints and call `switchProject` automatically
+
+**Difference from `switchRepo`:**
+- `switchRepo` requires multi-repo mode and a pre-registered repo name
+- `switchProject` works in any mode and accepts a filesystem path directly
+
+---
+
 ### getActiveRepo
 
 Get information about the currently active repository.
@@ -2473,14 +2511,21 @@ Get information about the currently active repository.
 
 ### Multi-Repo Workflows
 
-**Setup and switch:**
+**Quick switch by path (no registration needed):**
+```
+# MCP: Switch to any project
+switchProject({ path: "/path/to/backend" })
+  → searchSymbols({ query: "Auth" })
+```
+
+**Setup and switch with registry:**
 ```bash
 # CLI: Register repos
 ckb repo add frontend /path/to/frontend
 ckb repo add backend /path/to/backend
 ckb repo default frontend
 
-# MCP: Switch context
+# MCP: Switch context by name
 listRepos()
   → switchRepo({ name: "backend" })
   → searchSymbols({ query: "Auth" })

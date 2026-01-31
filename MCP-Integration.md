@@ -713,7 +713,7 @@ All v7.3 multi-repo tools are implemented:
 
 **Registry Management:** `listRepos`, `getActiveRepo`
 
-**Context Switching:** `switchRepo`
+**Context Switching:** `switchRepo`, `switchProject`
 
 **Features:**
 - Global repository registry at `~/.ckb/repos.json`
@@ -786,13 +786,13 @@ The npm package includes a shim that walks up from `process.cwd()` looking for `
 | Tool | Notes |
 |------|-------|
 | **Claude Code** | Works out of the box with npx |
-| **Cursor** | Works out of the box; global config auto-detects repo |
+| **Cursor** | Global config works; Cursor doesn't pass workspace directory, so CKB auto-corrects via `switchProject` on first mismatch |
 | **Windsurf** | Global-only; auto-detection works in most cases |
 | **VS Code** | Works out of the box with npx |
 | **OpenCode** | Works out of the box with npx |
 | **Claude Desktop** | Auto-detection works if launched from a repo directory |
 
-**Limitation:** With auto-detected or explicit `CKB_REPO`, CKB works with one repository at a time. To switch repos, update the config or use project-scoped configuration.
+**Limitation:** With auto-detected or explicit `CKB_REPO`, CKB works with one repository at a time. To switch repos, use the `switchProject` tool (accepts any path) or `switchRepo` tool (for registered repos).
 
 ---
 
@@ -863,6 +863,8 @@ MCP clients typically only pass `PATH` to servers. Other environment variables l
 ---
 
 ### Cursor-Specific Issues
+
+**Wrong repo on startup:** Cursor doesn't pass the workspace directory to MCP servers (`roots/list` not supported). CKB may start indexed for a different project. When this happens, error messages include a hint like "CKB index is for /other/path — call the switchProject tool with the correct path to switch". The AI agent can self-correct by calling `switchProject` automatically.
 
 **Process orphaning:** Cursor doesn't always terminate MCP servers when closing. You may need to manually kill orphaned processes:
 ```bash
