@@ -24,13 +24,13 @@ Available presets:
 
   PRESET        TOOLS         TOKENS  DESCRIPTION
   ------        -----         ------  -----------
-  core             20     ~2k tokens  Quick navigation, search, impact analysis (default)
-  review           25     ~3k tokens  Code review with ownership and PR summaries
+  core             21     ~3k tokens  Quick navigation, search, impact analysis (default)
+  review           27     ~3k tokens  Code review with ownership and PR summaries
   refactor         33     ~4k tokens  Refactoring analysis with coupling, dead code, cycles
-  federation       34     ~4k tokens  Multi-repo queries and cross-repo visibility
-  docs             26     ~3k tokens  Documentation-symbol linking and coverage
-  ops              31     ~3k tokens  Diagnostics, daemon, webhooks, jobs
-  full             88     ~11k tokens Complete feature set (all tools)
+  federation       35     ~4k tokens  Multi-repo queries and cross-repo visibility
+  docs             27     ~3k tokens  Documentation-symbol linking and coverage
+  ops              33     ~4k tokens  Diagnostics, daemon, webhooks, jobs
+  full             92     ~11k tokens Complete feature set (all tools)
 
 Use: ckb mcp --preset=<name>
 ```
@@ -39,7 +39,7 @@ Use: ckb mcp --preset=<name>
 
 ### `core` (Default)
 
-**20 tools | ~2k tokens**
+**21 tools | ~3k tokens**
 
 The default preset enables the "Investigate & Assess Impact" workflow—sufficient for most coding sessions.
 
@@ -49,6 +49,7 @@ The default preset enables the "Investigate & Assess Impact" workflow—sufficie
 | **Understanding** | `explainSymbol`, `explainFile`, `findReferences`, `getCallGraph`, `traceUsage` |
 | **Architecture** | `getArchitecture`, `getModuleOverview`, `listKeyConcepts` |
 | **Impact** | `analyzeImpact`, `getHotspots` |
+| **Refactoring** | `planRefactor` |
 | **System** | `getStatus`, `switchProject`, `expandToolset` |
 
 **Best for:** General development, debugging, understanding code, assessing change impact.
@@ -57,7 +58,7 @@ The default preset enables the "Investigate & Assess Impact" workflow—sufficie
 
 ### `review`
 
-**25 tools | ~3k tokens** (core + 5 tools)
+**27 tools | ~3k tokens** (core + 6 tools)
 
 Code review workflow with ownership and PR analysis.
 
@@ -68,6 +69,7 @@ Code review workflow with ownership and PR analysis.
 | `getOwnership` | CODEOWNERS + git-blame analysis |
 | `getOwnershipDrift` | Detect ownership changes over time |
 | `recentlyRelevant` | Find recently modified related code |
+| `scanSecrets` | Secret detection for PR reviews |
 
 **Best for:** Pull request reviews, understanding who owns what, reviewing changes.
 
@@ -75,7 +77,7 @@ Code review workflow with ownership and PR analysis.
 
 ### `refactor`
 
-**33 tools | ~4k tokens** (core + 13 tools)
+**33 tools | ~4k tokens** (core + 12 tools)
 
 Refactoring analysis with coupling detection, dead code identification, cycle detection, and proactive suggestions.
 
@@ -91,7 +93,6 @@ Refactoring analysis with coupling detection, dead code identification, cycle de
 | `explainOrigin` | Trace symbol history through renames |
 | `scanSecrets` | Secret detection for security audits |
 | `analyzeTestGaps` | Find functions lacking test coverage (v8.1) |
-| `planRefactor` | Unified refactoring planner (v8.1) |
 | `findCycles` | Dependency cycle detection with Tarjan's SCC (v8.1) |
 | `suggestRefactorings` | Proactive refactoring suggestions (v8.1) |
 
@@ -101,7 +102,7 @@ Refactoring analysis with coupling detection, dead code identification, cycle de
 
 ### `docs`
 
-**26 tools | ~3k tokens** (core + 6 tools)
+**27 tools | ~3k tokens** (core + 6 tools)
 
 Documentation-symbol linking and coverage analysis.
 
@@ -120,7 +121,7 @@ Documentation-symbol linking and coverage analysis.
 
 ### `ops`
 
-**31 tools | ~3k tokens** (core + 11 tools)
+**33 tools | ~4k tokens** (core + 12 tools)
 
 Operational tools for daemon management, jobs, and webhooks.
 
@@ -139,7 +140,7 @@ Operational tools for daemon management, jobs, and webhooks.
 
 ### `federation`
 
-**34 tools | ~4k tokens** (core + 14 tools)
+**35 tools | ~4k tokens** (core + 14 tools)
 
 Multi-repository queries and cross-repo visibility.
 
@@ -163,7 +164,7 @@ Multi-repository queries and cross-repo visibility.
 
 ### `full`
 
-**88 tools | ~11k tokens**
+**92 tools | ~11k tokens**
 
 All available tools. Use when you need capabilities not covered by other presets.
 

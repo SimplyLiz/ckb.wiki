@@ -236,13 +236,13 @@ ckb mcp --preset=review
 
 | Preset | Tools | Use Case |
 |--------|------:|----------|
-| `core` | 20 | Navigation and analysis (default) |
-| `review` | 25 | PR reviews, ownership |
+| `core` | 21 | Navigation and analysis (default) |
+| `review` | 27 | PR reviews, ownership |
 | `refactor` | 33 | Coupling, dead code, cycles, suggestions |
-| `docs` | 26 | Documentation coverage |
-| `ops` | 31 | Jobs, webhooks, diagnostics |
-| `federation` | 34 | Multi-repo queries |
-| `full` | 88 | All tools |
+| `docs` | 27 | Documentation coverage |
+| `ops` | 33 | Jobs, webhooks, diagnostics |
+| `federation` | 35 | Multi-repo queries |
+| `full` | 92 | All tools |
 
 The AI can dynamically expand tools mid-session using `expandToolset`.
 
