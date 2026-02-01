@@ -93,6 +93,7 @@ Refactoring analysis with coupling detection, dead code identification, cycle de
 | `explainOrigin` | Trace symbol history through renames |
 | `scanSecrets` | Secret detection for security audits |
 | `analyzeTestGaps` | Find functions lacking test coverage (v8.1) |
+| `planRefactor` | Unified refactoring planner (v8.1, also in core) |
 | `findCycles` | Dependency cycle detection with Tarjan's SCC (v8.1) |
 | `suggestRefactorings` | Proactive refactoring suggestions (v8.1) |
 
