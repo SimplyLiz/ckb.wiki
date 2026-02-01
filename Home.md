@@ -56,18 +56,16 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 - **Token-optimized** — 83% reduction in LLM context usage with presets
 - **Language-agnostic** — Go, TypeScript, Python, Rust, Java, and more
 
-### What's New in v8.0
+### What's New in v8.1
 
-v8.0 focuses on **reliability, error clarity, AI efficiency, and security**:
+v8.1 adds **refactoring intelligence** — tools that help you plan and execute refactoring safely:
 
-- **Compound tools** — `explore`, `understand`, `prepareChange`, `batchGet`, `batchSearch` reduce AI tool calls by 60-70%
-- **Secret detection** — `scanSecrets` finds exposed API keys, tokens, passwords with 26 builtin patterns
-- **Enhanced `getStatus`** — Health tiers (available/degraded/unavailable), backend remediation, actionable suggestions
-- **New `reindex` tool** — Trigger index refresh without restarting, with scope control (full/incremental)
-- **Structured error codes** — All errors include remediation steps and drilldown suggestions
-- **Breaking change detection** — Compare API versions with `compareAPI` tool
-- **Affected tests** — Find tests that cover a symbol with `getAffectedTests`
-- **SSE streaming** — Real-time results for `findReferences` and `searchSymbols` with progress updates
+- **Dependency cycle detection** — `findCycles` uses Tarjan's SCC algorithm to find circular dependencies at module, directory, or file level
+- **Proactive refactoring suggestions** — `suggestRefactorings` identifies complexity, coupling, dead code, and extract candidates
+- **Extract flow analysis** — `prepareChange` with `changeType: "extract"` uses tree-sitter to detect parameters, returns, and generate function signatures
+- **Move/relocate analysis** — `prepareChange` with `changeType: "move"` tracks affected imports and detects target conflicts
+- **Unified refactoring planner** — `planRefactor` combines risk assessment, impact analysis, test gaps, and ordered steps in one call
+- **Test gap analysis** — `analyzeTestGaps` finds untested functions sorted by complexity risk
 
 > **📖 Looking for specific features?** See **[[Features]]** for a complete guide organized by what you want to accomplish—code navigation, impact analysis, architecture, ownership, and more.
 
@@ -240,7 +238,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Reference
 | Page | Description |
 |------|-------------|
-| [[MCP Tools]] | Complete MCP tool reference (80+ tools) |
+| [[MCP Tools]] | Complete MCP tool reference (90+ tools) |
 | [[API Reference]] | HTTP API documentation |
 | [[Configuration]] | All configuration options |
 | [[Authentication]] | API tokens and rate limiting |
@@ -314,16 +312,16 @@ ckb mcp
 
 ## MCP Tools
 
-CKB exposes 80+ tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
+CKB exposes 90+ tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
 
 | Preset | Tools | Best For |
 |--------|-------|----------|
-| `core` | 14 | General development (default) |
-| `review` | 19 | PR reviews, ownership |
-| `refactor` | 19 | Refactoring, dead code |
-| `docs` | 20 | Documentation maintenance |
-| `federation` | 28 | Multi-repo work |
-| `full` | 80+ | Everything |
+| `core` | 21 | General development (default) |
+| `review` | 27 | PR reviews, ownership |
+| `refactor` | 33 | Refactoring, dead code, cycles |
+| `docs` | 27 | Documentation maintenance |
+| `federation` | 35 | Multi-repo work |
+| `full` | 92 | Everything |
 
 ```bash
 ckb mcp --preset=review
