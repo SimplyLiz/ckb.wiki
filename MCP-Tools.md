@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Complete documentation for all 80+ CKB MCP tools. For setup instructions, see [[MCP-Integration]].
+Complete documentation for all 90+ CKB MCP tools. For setup instructions, see [[MCP-Integration]].
 
 ## Tools Overview
 
@@ -161,6 +161,17 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 | `batchSearch` | Cheap | Multiple symbol searches (max 10 queries) | v8.0 ✓ |
 
 See [[#Compound Operations (v8.0)]] for detailed documentation. These tools reduce AI tool calls by 60-70%.
+
+### Refactoring Intelligence (v8.1)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `findCycles` | Heavy | Detect dependency cycles using Tarjan's SCC algorithm | v8.1 ✓ |
+| `suggestRefactorings` | Heavy | Proactive refactoring suggestions (complexity, coupling, dead code) | v8.1 ✓ |
+| `analyzeTestGaps` | Heavy | Find functions lacking test coverage, sorted by complexity | v8.1 ✓ |
+| `planRefactor` | Heavy | Unified refactoring planner (risk + impact + tests + steps) | v8.1 ✓ |
+
+**Enhanced in v8.1:**
+- `prepareChange` — Now supports `changeType: "move"` with `targetPath` for move/relocate analysis, and `changeType: "extract"` with `startLine`/`endLine` for tree-sitter flow analysis
 
 ---
 
@@ -2899,6 +2910,214 @@ Perform multiple symbol searches in a single call.
 | Specific reference lookup | `findReferences` | Targeted query is faster |
 | Single symbol details | `getSymbol` | No overhead from aggregation |
 | CI pipeline integration | Granular tools | More control over caching |
+
+---
+
+## Refactoring Intelligence Tools (v8.1)
+
+### findCycles
+
+Detect circular dependencies in module, directory, or file dependency graphs using Tarjan's strongly connected components algorithm.
+
+**Budget:** Heavy
+
+```json
+{
+  "granularity": "directory",
+  "targetPath": "internal/",
+  "maxCycles": 20
+}
+```
+
+**Parameters:**
+- `granularity`: Dependency graph level — `module` (default), `directory`, or `file`
+- `targetPath`: Optional path to scope the analysis
+- `maxCycles`: Maximum cycles to return (default: 20)
+
+**Output:**
+- `cycles`: Array of detected cycles
+  - `nodes`: Ordered list of nodes forming the cycle
+  - `severity`: `low` (size 2), `medium` (3-4), `high` (5+)
+  - `breakEdge`: Recommended edge to break (lowest coupling cost)
+    - `from`, `to`: Edge endpoints
+    - `cost`: Estimated cost to break
+- `totalCycles`: Total cycles found
+- `granularity`: Graph level used
+- `summary`: Counts by severity, largest cycle size, average size
+
+---
+
+### suggestRefactorings
+
+Proactive refactoring suggestions based on complexity, coupling, dead code, and extract candidates.
+
+**Budget:** Heavy
+
+```json
+{
+  "scope": "internal/query",
+  "minSeverity": "medium",
+  "limit": 20
+}
+```
+
+**Parameters:**
+- `scope`: Module or directory to analyze (optional, defaults to repo root)
+- `minSeverity`: Minimum severity — `low`, `medium` (default), `high`, `critical`
+- `limit`: Maximum suggestions (default: 20)
+
+**Output:**
+- `suggestions`: Array of refactoring suggestions
+  - `type`: `simplify_function`, `extract_function`, `reduce_coupling`, `remove_dead_code`
+  - `severity`: `low`, `medium`, `high`, `critical`
+  - `target`: File or symbol being flagged
+  - `title`: Short description
+  - `description`: Detailed explanation with rationale
+  - `rationale`: Array of reasons (e.g., "Cyclomatic complexity 19 exceeds threshold of 10")
+  - `effort`: `small`, `medium`, `large`
+  - `priority`: Numeric priority score (higher = more important)
+- `summary`: Counts by severity and type
+- `totalFound`: Total suggestions before filtering
+
+**Suggestion Types:**
+| Type | Trigger |
+|------|---------|
+| `simplify_function` | Cognitive complexity > 15 |
+| `extract_function` | Cyclomatic > 10 AND function > 50 lines |
+| `reduce_coupling` | > 4 files with co-change correlation > 0.7 |
+| `remove_dead_code` | No static references found |
+
+---
+
+### analyzeTestGaps
+
+Find functions that lack test coverage, sorted by complexity (highest-risk untested code first).
+
+**Budget:** Heavy
+
+```json
+{
+  "target": "internal/query",
+  "minLines": 3,
+  "limit": 50
+}
+```
+
+**Parameters:**
+- `target`: File or directory to analyze (required)
+- `minLines`: Minimum function lines to include (default: 3, skips trivial getters)
+- `limit`: Maximum gaps to return (default: 50)
+
+**Output:**
+- `gaps`: Array of untested functions sorted by complexity
+  - `name`: Function name
+  - `file`: File path
+  - `line`: Start line
+  - `lines`: Function length
+  - `complexity`: Cyclomatic complexity
+  - `hasTest`: Whether a matching test was found
+- `summary`: Total functions analyzed, gaps found, coverage percentage
+
+---
+
+### planRefactor
+
+Unified refactoring planner combining risk assessment, impact analysis, test gaps, and ordered steps. Aggregates `prepareChange` + `auditRisk` + `analyzeTestGaps`.
+
+**Budget:** Heavy
+
+```json
+{
+  "target": "internal/query/engine.go",
+  "changeType": "modify"
+}
+```
+
+**Parameters:**
+- `target`: File path or symbol ID to refactor (required)
+- `changeType`: `modify` (default), `rename`, `delete`, `extract`, `move`
+
+**Output:**
+```json
+{
+  "target": { "name": "engine.go", "kind": "file", "path": "..." },
+  "riskAssessment": {
+    "riskLevel": "medium",
+    "riskScore": 45.2,
+    "factors": [...],
+    "functionComplexity": [...]
+  },
+  "impactAnalysis": {
+    "directDependents": 8,
+    "transitiveClosure": 24,
+    "affectedFiles": 12
+  },
+  "testStrategy": {
+    "existingTests": 5,
+    "testGapCount": 3,
+    "coveragePercent": 62,
+    "highestRiskGap": "ProcessPayment"
+  },
+  "couplingAnalysis": {
+    "coChangeFiles": 6,
+    "highestCoupled": "refund.go"
+  },
+  "refactoringSteps": [
+    { "order": 1, "action": "Review dependents", "risk": "low" },
+    { "order": 2, "action": "Update implementation", "risk": "medium" },
+    { "order": 3, "action": "Run affected tests", "risk": "low" },
+    { "order": 4, "action": "Check coupling", "risk": "low" }
+  ]
+}
+```
+
+---
+
+### Enhanced prepareChange (v8.1)
+
+`prepareChange` now supports two additional change types:
+
+#### Move/Relocate (`changeType: "move"`)
+
+```json
+{
+  "target": "internal/query/engine.go",
+  "changeType": "move",
+  "targetPath": "internal/core/engine.go"
+}
+```
+
+**Additional output — `moveDetail`:**
+- `sourcePath`: Current file path
+- `targetPath`: Destination path
+- `affectedImports`: Import statements that need updating
+- `targetConflicts`: Files that already exist at the target
+- `packageChanges`: Number of package declaration changes needed
+
+#### Extract (`changeType: "extract"`)
+
+```json
+{
+  "target": "internal/query/engine.go",
+  "changeType": "extract",
+  "startLine": 70,
+  "endLine": 100
+}
+```
+
+**Additional parameters:**
+- `startLine`: Start line of extraction region (0 = whole file)
+- `endLine`: End line of extraction region (0 = whole file)
+
+**Additional output — `extractDetail`:**
+- `suggestedSignature`: Generated function signature (Go/JS/Python)
+- `parameters`: Variables defined before the region but used inside it
+  - `name`, `type` (inferred from tree-sitter AST), `line` (definition line)
+- `returns`: Variables defined inside the region but used after it
+  - `name`, `type`, `line` (first usage line after region)
+- `boundaryAnalysis`: Region boundaries with line count and language
+
+**Tree-sitter integration:** Uses CGO tree-sitter parsing for Go, JavaScript, TypeScript, and Python. Falls back to boundary-only analysis when CGO is unavailable.
 
 ---
 

@@ -2,7 +2,7 @@
 
 CKB exposes AI-native code navigation and architectural memory capabilities via the Model Context Protocol (MCP), enabling AI assistants like Claude Code to discover, understand, and navigate codebases with persistent knowledge.
 
-> **Looking for tool documentation?** See [[MCP-Tools]] for complete reference documentation of all 80+ MCP tools.
+> **Looking for tool documentation?** See [[MCP-Tools]] for complete reference documentation of all 90+ MCP tools.
 
 ## Quick Setup
 
@@ -236,13 +236,13 @@ ckb mcp --preset=review
 
 | Preset | Tools | Use Case |
 |--------|------:|----------|
-| `core` | 14 | Navigation and analysis (default) |
-| `review` | 19 | PR reviews, ownership |
-| `refactor` | 19 | Coupling, dead code |
-| `docs` | 20 | Documentation coverage |
-| `ops` | 25 | Jobs, webhooks, diagnostics |
-| `federation` | 28 | Multi-repo queries |
-| `full` | 76 | All tools |
+| `core` | 20 | Navigation and analysis (default) |
+| `review` | 25 | PR reviews, ownership |
+| `refactor` | 33 | Coupling, dead code, cycles, suggestions |
+| `docs` | 26 | Documentation coverage |
+| `ops` | 31 | Jobs, webhooks, diagnostics |
+| `federation` | 34 | Multi-repo queries |
+| `full` | 88 | All tools |
 
 The AI can dynamically expand tools mid-session using `expandToolset`.
 
@@ -290,7 +290,7 @@ Tools are classified by performance budget. See [[MCP-Tools]] for the complete l
 
 ### Response Envelope (v7.4)
 
-All 80+ MCP tools now return responses wrapped in a standardized envelope with metadata:
+All 90+ MCP tools now return responses wrapped in a standardized envelope with metadata:
 
 ```json
 {
@@ -537,6 +537,21 @@ federationAddRemote() → federationSyncRemote() → federationStatusRemote() �
 federationListRemote() → federationSearchSymbolsHybrid({ servers: [...] }) → federationListAllRepos()
 ```
 
+### Refactoring Planning (v8.1)
+```
+findCycles() → suggestRefactorings() → planRefactor() → prepareChange({ changeType: "extract" })
+```
+
+### Dependency Cycle Resolution (v8.1)
+```
+findCycles({ granularity: "directory" }) → [review breakEdge suggestions] → prepareChange({ changeType: "move" })
+```
+
+### Test Gap Prioritization (v8.1)
+```
+analyzeTestGaps() → planRefactor() → [write tests for highest-risk gaps]
+```
+
 ---
 
 ## Error Codes
@@ -747,7 +762,22 @@ All 74 MCP tool responses now include structured metadata:
 - `internal/envelope/envelope.go` — Core types and builder
 - `internal/mcp/tool_helpers.go` — MCP-specific response helpers
 
-**Total: 80+ MCP tools available**
+### v8.1 ✓ (Complete - Refactoring Intelligence)
+All v8.1 tools are implemented:
+
+**Dependency Analysis:** `findCycles`
+
+**Refactoring Suggestions:** `suggestRefactorings`
+
+**Test Gap Analysis:** `analyzeTestGaps`
+
+**Unified Planning:** `planRefactor`
+
+**Enhanced Tools:**
+- `prepareChange` — Now supports `changeType: "move"` with `targetPath` for move/relocate analysis
+- `prepareChange` — Now supports `changeType: "extract"` with `startLine`/`endLine` for tree-sitter flow analysis (parameter/return detection, signature generation)
+
+**Total: 90+ MCP tools available**
 
 ---
 
