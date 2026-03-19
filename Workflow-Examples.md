@@ -30,11 +30,12 @@ chmod +x .git/hooks/pre-commit
 
 | Workflow | File | Purpose |
 |----------|------|---------|
-| [Starter Template](#starter-template) | `starter-template.yml` | **Start here** - modular template, delete sections you don't need |
-| [Full Showcase](#full-showcase) | `full-showcase.yml` | **Complete demo** - all features, CKB's own workflow |
+| [**PR Review**](#pr-review) | `pr-review.yml` | **Recommended** — unified review with 14 checks, PR comment, SARIF |
+| [Starter Template](#starter-template) | `starter-template.yml` | Modular template, delete sections you don't need |
+| [Full Showcase](#full-showcase) | `full-showcase.yml` | Complete demo — all features, CKB's own workflow |
 | [Impact Comment](#impact-comment) | `impact-comment.yml` | Simple PR comment widget (minimal setup) |
 | [Impact Analysis](#impact-analysis) | `impact-analysis.yml` | Full impact analysis with risk gates |
-| [PR Analysis](#pr-analysis) | `pr-analysis.yml` | Risk assessment, reviewer suggestions, ownership drift |
+| [PR Analysis](#pr-analysis) | `pr-analysis.yml` | Legacy — risk assessment via HTTP API |
 | [Scheduled Refresh](#scheduled-refresh) | `scheduled-refresh.yml` | Daily architecture model updates |
 | [Incremental Indexing](#incremental-indexing) | `incremental-indexing.yml` | Fast CI with cached incremental indexes |
 | [Complexity Gate](#complexity-gate) | `complexity-gate.yml` | Block PRs exceeding complexity thresholds |
@@ -71,6 +72,44 @@ chmod +x .git/hooks/pre-commit
 | [Reusable Workflows](#reusable-workflows) | Secrets inherit, workflow outputs |
 | [Composite Actions](#composite-actions) | Local CKB setup action |
 | [Performance Tips](#performance-tips) | Indexing, caching, parallelization |
+
+---
+
+## PR Review
+
+**File:** [`examples/github-actions/pr-review.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-review.yml)
+
+The recommended workflow for PR review. Runs `ckb review` with all 14 quality checks: breaking changes, secrets, tests, complexity, code health, coupling gaps, hotspots, risk scoring, critical paths, traceability, reviewer independence, generated file detection, change classification, and PR split suggestion.
+
+### What It Does
+
+- Runs `ckb review --ci` and captures JSON output (verdict, score, findings)
+- Emits GitHub Actions inline annotations (warnings on changed files)
+- Posts a markdown PR comment with checks table, key risks, and collapsible details
+- Optionally uploads SARIF to GitHub Code Scanning
+- Writes a job summary table
+- Fails the pipeline based on review verdict
+
+### How to Use
+
+1. Copy `examples/github-actions/pr-review.yml` to `.github/workflows/pr-review.yml`
+2. Customize the `fail-on` level, checks, and critical paths
+3. The workflow runs automatically on PR open/update
+
+### GitHub Action Alternative
+
+Instead of the full workflow, use the composite action for simpler setup:
+
+```yaml
+- uses: SimplyLiz/CodeMCP/action/ckb-review@main
+  with:
+    fail-on: 'error'
+    comment: 'true'
+    sarif: 'true'
+    critical-paths: 'drivers/**'
+```
+
+See [[Code Review]] for full documentation of checks, policy, and output formats.
 
 ---
 

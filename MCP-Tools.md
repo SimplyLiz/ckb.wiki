@@ -82,6 +82,11 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 | `summarizePr` | Heavy | PR risk analysis & reviewers | v6.1 ✓ |
 | `getOwnershipDrift` | Heavy | CODEOWNERS vs actual ownership | v6.1 ✓ |
 
+### Unified PR Review (v8.2)
+| Tool | Budget | Purpose | Status |
+|------|--------|---------|--------|
+| `reviewPR` | Heavy | 14-check unified review with verdict, score, and findings | v8.2 ✓ |
+
 ### Daemon Mode (v6.2.1)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
@@ -940,6 +945,39 @@ Analyze a pull request for risk, affected modules, and suggested reviewers.
 - Number of modules affected
 - Breaking API changes
 - Missing test coverage
+
+---
+
+### reviewPR
+
+Run a comprehensive PR review with 14 quality checks. See [[Code Review]] for full documentation.
+
+**Budget:** Heavy
+
+```json
+{
+  "baseBranch": "main",
+  "headBranch": "feature/my-feature",
+  "checks": ["breaking", "secrets", "health"],
+  "failOnLevel": "error",
+  "criticalPaths": ["drivers/**", "protocol/**"]
+}
+```
+
+All parameters are optional. Default: all checks, fail on error, current branch as head.
+
+**Output:**
+- `verdict`: "pass" | "warn" | "fail"
+- `score`: 0-100 review score
+- `checks`: Array of check results with status, summary, and duration
+- `findings`: Array of per-file findings with severity, message, and rule ID
+- `healthReport`: Per-file health scores with before/after grades
+- `splitSuggestion`: Cluster analysis for large PRs
+- `changeBreakdown`: File classification (new/refactor/moved/test/config)
+- `reviewEffort`: Estimated review time and complexity rating
+- `reviewers`: Suggested reviewers from ownership data
+
+**Checks available:** `breaking`, `secrets`, `tests`, `complexity`, `health`, `coupling`, `hotspots`, `risk`, `critical`, `traceability`, `independence`, `generated`, `classify`, `split`
 
 ---
 

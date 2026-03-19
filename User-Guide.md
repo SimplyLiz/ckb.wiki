@@ -22,6 +22,7 @@
   - [Analysis](#ckb-contracts): contracts, telemetry, dead-code, explain, coupling, export, audit
   - [Documentation](#ckb-docs): docs
   - [Multi-Repo](#ckb-repo): repo
+  - [Review](#ckb-review): review (unified PR review with 14 checks)
   - [Advanced](#ckb-modules): modules, justify, callgraph, entrypoints, trace, hotspots, diff-summary, pr-summary, jobs, concepts, recent, complexity
 - [Working with Responses](#working-with-responses)
 - [CI/CD Integration](#cicd-integration)
@@ -1424,9 +1425,39 @@ ckb diff-summary --base=main --head=feature/my-branch
 ckb diff-summary --start=2024-01-01 --end=2024-06-30
 ```
 
+### `ckb review`
+
+Unified PR review with 14 quality checks, score, and verdict. See [[Code Review]] for full documentation.
+
+```bash
+# Review current branch vs main
+ckb review
+
+# Custom base branch and output format
+ckb review --base=develop --format=markdown
+
+# Only specific checks
+ckb review --checks=breaking,secrets,health
+
+# CI mode (exit 1=fail, 2=warn)
+ckb review --ci --format=json
+
+# Safety-critical paths and compliance
+ckb review --critical-paths="drivers/**" --require-trace --format=compliance
+
+# Baseline management
+ckb review baseline save --tag=v1.0
+ckb review baseline list
+ckb review baseline diff v1.0 v2.0
+```
+
+**Output formats:** `human` (default), `json`, `markdown`, `github-actions`, `sarif`, `codeclimate`, `compliance`
+
+**Checks:** `breaking`, `secrets`, `tests`, `complexity`, `health`, `coupling`, `hotspots`, `risk`, `critical`, `traceability`, `independence`, `generated`, `classify`, `split`
+
 ### `ckb pr-summary`
 
-Analyze a pull request with risk assessment.
+Analyze a pull request with risk assessment (lightweight alternative to `ckb review`).
 
 ```bash
 # Analyze current branch's PR

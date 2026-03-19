@@ -29,6 +29,9 @@ Quality gates are automated checks that enforce code standards in your CI pipeli
 | [Contract](#contract-gate) | API boundary changes | File pattern matching |
 | [Dead Code](#dead-code-gate) | Unused code detection | `ckb dead-code` |
 | [Eval](#eval-gate) | Search quality regression | `ckb eval` |
+| **[[Code Review\|Unified Review]]** | **All of the above + more** | **`ckb review`** |
+
+> **Tip:** `ckb review` orchestrates all quality gates in a single command with 14 checks, a composite score, and multiple output formats. If you're setting up CI from scratch, start with `ckb review` instead of wiring up individual gates. See [[Code Review]] for details.
 
 ---
 

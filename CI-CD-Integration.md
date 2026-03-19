@@ -16,10 +16,12 @@ Choose a workflow based on your needs:
 
 | I want to... | Platform | Workflow |
 |--------------|----------|----------|
-| Get started quickly | GitHub | [`pr-analysis.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-analysis.yml) |
+| **Unified PR review (recommended)** | GitHub | [`pr-review.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-review.yml) |
+| Use the composite GitHub Action | GitHub | [`action/ckb-review`](https://github.com/SimplyLiz/CodeMCP/tree/master/action/ckb-review) |
+| Individual analysis (legacy) | GitHub | [`pr-analysis.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-analysis.yml) |
 | Customize with optional features | GitHub | [`starter-template.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/starter-template.yml) |
 | See all CKB capabilities | GitHub | [`full-showcase.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/full-showcase.yml) |
-| Use GitLab CI | GitLab | [`ckb.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/gitlab-ci/ckb.yml) |
+| Use GitLab CI | GitLab | [`gitlab-ckb-review.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/ci/gitlab-ckb-review.yml) |
 
 Copy the workflow to your `.github/workflows/` (or `.gitlab-ci.yml`) and customize as needed.
 
@@ -28,11 +30,28 @@ Copy the workflow to your `.github/workflows/` (or `.gitlab-ci.yml`) and customi
 npm install -g @tastehub/ckb
 ckb init
 ckb index
-ckb serve --port 8080 &
 ```
 
-Then call the API (see workflows for full examples):
+**Unified review** (recommended — replaces the HTTP API approach):
 ```bash
+# Run all 14 checks, get JSON output
+ckb review --ci --base=main --format=json
+
+# PR comment-ready markdown
+ckb review --base=main --format=markdown
+
+# GitHub Actions annotations
+ckb review --base=main --format=github-actions
+
+# SARIF for Code Scanning
+ckb review --base=main --format=sarif
+```
+
+> See [[Code Review]] for full documentation of all checks, policy configuration, and output formats.
+
+**Legacy HTTP API** (still available):
+```bash
+ckb serve --port 8080 &
 curl -X POST http://localhost:8080/pr/summary \
   -H "Content-Type: application/json" \
   -d '{"baseBranch": "main", "headBranch": "HEAD"}'

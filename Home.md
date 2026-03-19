@@ -141,13 +141,18 @@ CKB provides:
 ### For Code Review
 
 ```
-You: "Who should review changes to internal/api?"
+You: "Review this PR"
+
+ckb review --format=markdown
 
 CKB provides:
-├── Primary owners from CODEOWNERS
-├── Recent contributors from git blame
-├── Related architectural decisions
-└── Historical hotspot trends
+├── Verdict: PASS/WARN/FAIL with score (0-100)
+├── 14 quality checks: breaking, secrets, tests, complexity, health, ...
+├── Key risks and per-file findings
+├── Code health grades (A-F) with before/after delta
+├── Suggested reviewers from CODEOWNERS + git blame
+├── PR split suggestion for large changesets
+└── Compliance output for regulated industries
 ```
 
 ## Key Capabilities
@@ -195,7 +200,8 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ## Who Should Use CKB?
 
 - **Developers using AI assistants** - Give your AI tools superpowers
-- **Teams with large codebases** - Navigate complexity efficiently
+- **Teams with large codebases** - Navigate complexity efficiently (see [[Enterprise Testing]])
+- **Enterprise teams evaluating CKB** - [[Enterprise Testing|Step-by-step testing guide]]
 - **Anyone doing refactoring** - Understand impact before changing
 - **Code reviewers** - See the full picture of changes
 - **Tech leads** - Track architectural health over time
@@ -205,6 +211,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Getting Started
 | Page | Description |
 |------|-------------|
+| **[[Enterprise Testing]]** | Evaluation guide for large codebases and monorepos |
 | **[[Features]]** | Complete feature guide organized by use case |
 | **[[Quick Start]]** | Installation for Windows, macOS, and Linux |
 | **[[Prompt Cookbook]]** | Real prompts for real problems |
@@ -220,6 +227,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[Presets]] | Tool presets for token optimization |
 | [[CI/CD Integration]] | GitHub Actions and automated analysis |
 | [[Workflow Examples]] | Production-ready CI/CD workflow templates |
+| [[Code Review]] | **Unified PR review with 14 quality checks** |
 | [[Quality Gates]] | Complexity, risk, coupling, and coverage gates |
 | [[Daemon Mode]] | Always-on service with webhooks |
 | [[Index Management]] | Automatic refresh, branch switching, freshness |
