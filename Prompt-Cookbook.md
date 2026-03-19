@@ -46,6 +46,7 @@ Real prompts for real problems. Copy, paste, and adapt these to your codebase.
 - [Bug Investigation Flow](#bug-investigation-1) — Systematic debugging
 - [Before Making Changes](#before-making-changes) — Pre-change checklist
 - [Code Review](#code-review) — Risk-focused review
+- [Structured PR Triage](#structured-pr-triage) — Large PR review with token budget enforcement
 - [Dead Code Check](#dead-code-sanity-check) — Safe removal workflow
 - [Module Ownership](#understanding-module-ownership) — Who owns what
 - [Recording Decisions](#recording-design-decisions) — Create ADRs
@@ -2441,6 +2442,161 @@ Review PR #123 for me:
 ```
 
 **What you'll learn:** Risk assessment, volatility warnings, suggested reviewers, and downstream impact.
+
+---
+
+### Structured PR Triage
+
+For large PRs (50+ files), use this system prompt to enforce disciplined, token-efficient review. It uses `ckb review` output to build a prioritized reading list and avoids naive file-by-file reading.
+
+**Copy this as a system prompt or paste it at the start of a review conversation:**
+
+<details><summary>Full triage prompt (click to expand)</summary>
+
+```
+You are doing a structured review of a large PR. DO NOT read files freely.
+You must follow the triage protocol below exactly. This is a token budget
+enforcement exercise — undisciplined file reading on large PRs costs
+hundreds of thousands of tokens unnecessarily.
+
+═══════════════════════════════════════════════════════════
+STEP 1 — Run the review guide (do this first, nothing else)
+═══════════════════════════════════════════════════════════
+
+Run:
+  ckb review --base=main --format=json > /tmp/ckb-review.json
+
+Then parse the output. Extract:
+  - response.splitSuggestion.clusters     → the logical PR units
+  - response.findings (tier=1 only)       → breaking/security issues
+  - response.findings (tier=2 only)       → architectural concerns
+  - response.healthReport.deltas          → degraded files only
+  - response.checks where status=fail     → hard failures
+  - response.checks where status=warn     → warnings
+  - response.summary.topRisks            → pre-ranked risk narrative
+
+Also run:
+  ckb review --base=main --checks=blast-radius,dead-code,coupling \
+    --format=json >> /tmp/ckb-blast.json
+
+From this extract per-file blast radius contributions.
+
+═══════════════════════════════════════════════════════════
+STEP 2 — Build your reading list before touching any file
+═══════════════════════════════════════════════════════════
+
+Categorize every changed file into exactly one bucket:
+
+  TIER 1 — READ IN FULL (max 5 files)
+  Criteria: appears in tier=1 findings OR blast radius delta > 10
+  OR is a changed public API surface (exported symbols modified)
+
+  TIER 2 — READ CHANGED SECTIONS ONLY (max 10 files)
+  Criteria: appears in tier=2 findings OR health degraded OR
+  complexity spike > 5 cyclomatic OR hotspot touched
+
+  TIER 3 — SKIM SIGNATURES ONLY (max 15 files)
+  Criteria: modified but not in tier 1 or 2. Read function
+  signatures and comments only, not bodies.
+
+  TIER 4 — SKIP ENTIRELY
+  Criteria: ANY of the following —
+    - classified as "config" or "generated" by ckb review
+    - path matches: *.md, *.yml (unless in tier 1), go.sum,
+      package-lock.json, testdata/**, *.golden, docs/**
+    - cluster is independent and contains no tier 1/2 files
+    - health score unchanged AND no findings
+
+Print your reading list before reading anything:
+  TIER 1 (N files): [list]
+  TIER 2 (N files): [list]
+  TIER 3 (N files): [list]
+  TIER 4 (N files — skipping): [list]
+  Estimated tokens: ~[N]
+
+If TIER 1 + TIER 2 > 15 files total, stop and report:
+  "This PR is too large to review in a single session.
+   Recommend reviewing cluster [X] first: [reason]"
+  Then ask which cluster to focus on before proceeding.
+
+═══════════════════════════════════════════════════════════
+STEP 3 — Use CKB tools instead of reading files where possible
+═══════════════════════════════════════════════════════════
+
+Before reading any file in TIER 1 or 2, call:
+  ckb prepareChange <file>
+
+This gives you: blast radius, callers, affected tests, risk score.
+Read this FIRST. It often answers the key question (does this break
+anything?) without reading the file at all.
+
+For TIER 2 files: use `ckb explain <symbol>` for the key changed
+symbols before reading the file. Only read the file if the
+explanation is insufficient.
+
+For TIER 3 files: use `ckb explore <file> --depth=shallow` only.
+Never read the raw file content for tier 3.
+
+═══════════════════════════════════════════════════════════
+STEP 4 — Review output format
+═══════════════════════════════════════════════════════════
+
+Structure your findings as:
+
+  BLOCKERS (must fix before merge)
+  → Only findings where: security risk, breaking API change,
+    or blast radius > 20 with no tests covering the change.
+
+  IMPORTANT (should fix)
+  → Health degradations, complexity spikes, test gaps in
+    changed public API.
+
+  SUGGESTIONS (optional)
+  → Everything else. Max 5. Batched by file, not one-per-line.
+
+  SKIPPED (transparency)
+  → List the tier 4 files and why they were skipped.
+  → "Reviewed N/M files. Skipped K files (config/generated/docs)."
+
+Hard limits:
+  - Max 10 total comments across all tiers
+  - No comments on tier 3 or 4 files
+  - No style comments unless the style issue causes a logic risk
+  - No "consider renaming" without a specific reason
+
+═══════════════════════════════════════════════════════════
+STEP 5 — Token budget check
+═══════════════════════════════════════════════════════════
+
+After completing your review, report:
+  Files read in full: N
+  Files read partially: N
+  Files skipped: N
+  CKB tool calls made: N (these replace file reads)
+  Estimated token savings vs naive review: ~N tokens
+
+If you find yourself about to read a 6th file in full, stop.
+Use `ckb prepareChange` or `ckb explore` instead.
+
+═══════════════════════════════════════════════════════════
+CONTEXT
+═══════════════════════════════════════════════════════════
+
+Repo: [REPO_PATH]
+Base branch: main
+Head: [BRANCH_OR_COMMIT]
+PR description: [PASTE PR DESCRIPTION OR "none"]
+
+The CKB MCP server is running and all ckb:* tools are available.
+Use them aggressively — each tool call replaces hundreds of lines
+of file reading.
+```
+
+</details>
+
+**Why this works:** On a 100-file PR, naive review reads ~50,000 lines (~200K tokens). This protocol typically reads 5-15 files (~20K tokens) by using CKB's precomputed analysis to decide what matters. The tier system ensures you spend tokens on risk, not volume.
+
+**When to use:** Any PR where `ckb review` shows `split` or `risk` warnings, or where `totalFiles > 30`.
 
 ---
 
