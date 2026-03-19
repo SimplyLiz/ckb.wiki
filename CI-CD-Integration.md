@@ -34,7 +34,7 @@ ckb index
 
 **Unified review** (recommended — replaces the HTTP API approach):
 ```bash
-# Run all 14 checks, get JSON output
+# Run all 17 checks, get JSON output
 ckb review --ci --base=main --format=json
 
 # PR comment-ready markdown

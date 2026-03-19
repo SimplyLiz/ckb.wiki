@@ -85,7 +85,7 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 ### Unified PR Review (v8.2)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `reviewPR` | Heavy | 14-check unified review with verdict, score, and findings | v8.2 ✓ |
+| `reviewPR` | Heavy | 17-check unified review with verdict, findings, and explain hints | v8.2 ✓ |
 
 ### Daemon Mode (v6.2.1)
 | Tool | Budget | Purpose | Status |
@@ -950,7 +950,7 @@ Analyze a pull request for risk, affected modules, and suggested reviewers.
 
 ### reviewPR
 
-Run a comprehensive PR review with 14 quality checks. See [[Code Review]] for full documentation.
+Run a comprehensive PR review with 17 quality checks. See [[Code Review]] for full documentation.
 
 **Budget:** Heavy
 
