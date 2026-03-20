@@ -31,7 +31,7 @@ Quality gates are automated checks that enforce code standards in your CI pipeli
 | [Eval](#eval-gate) | Search quality regression | `ckb eval` |
 | **[[Code Review\|Unified Review]]** | **All of the above + more** | **`ckb review`** |
 
-> **Tip:** `ckb review` orchestrates all quality gates in a single command with 17 checks and multiple output formats. If you're setting up CI from scratch, start with `ckb review` instead of wiring up individual gates. See [[Code Review]] for details.
+> **Tip:** `ckb review` orchestrates all quality gates in a single command with 19 checks and multiple output formats. If you're setting up CI from scratch, start with `ckb review` instead of wiring up individual gates. See [[Code Review]] for details.
 
 ---
 

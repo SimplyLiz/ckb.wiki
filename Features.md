@@ -34,7 +34,7 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 
 | Task | How CKB Helps |
 |------|---------------|
-| "Run a full code review" | `ckb review` runs 17 checks: breaking, secrets, complexity, health, coupling, dead-code, test-gaps, blast-radius, and more |
+| "Run a full code review" | `ckb review` runs 19 checks: breaking, secrets, complexity, health, coupling, dead-code, test-gaps, blast-radius, and more |
 | "How risky is this PR?" | `ckb review` returns a score (0-100), verdict, and key risks |
 | "Who should review this?" | `ckb reviewers` suggests reviewers from CODEOWNERS + git history |
 | "Is this PR too big?" | `ckb review` suggests how to split large PRs into independent clusters |

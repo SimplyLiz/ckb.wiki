@@ -1,6 +1,6 @@
 # Unified Code Review
 
-`ckb review` runs 17 quality checks in a single command and returns a verdict, findings, and suggested reviewers. It replaces the need to wire up individual gates manually.
+`ckb review` runs 19 quality checks in a single command and returns a verdict, findings, and suggested reviewers. It replaces the need to wire up individual gates manually.
 
 ## Architecture
 
@@ -43,7 +43,7 @@ ckb review --format=markdown
 
 ## Checks
 
-`ckb review` orchestrates 17 checks. All checks run concurrently; tree-sitter calls are serialized via a mutex so git subprocess work overlaps with analysis.
+`ckb review` orchestrates 19 checks. All checks run concurrently; tree-sitter calls are serialized via a mutex so git subprocess work overlaps with analysis.
 
 | Check | What It Does | Gate Type |
 |-------|-------------|-----------|
@@ -63,7 +63,9 @@ ckb review --format=markdown
 | `split` | Large PR split suggestion with cluster analysis | warn |
 | `dead-code` | Unreferenced symbols in changed files (SCIP) | warn |
 | `test-gaps` | Untested functions in changed files (tree-sitter) | info |
-| `blast-radius` | High fan-out symbol detection (SCIP) | warn |
+| `blast-radius` | High fan-out symbol detection; informational when no threshold set (SCIP) | warn |
+| `comment-drift` | Numeric constant vs comment mismatch detection | info |
+| `format-consistency` | Cross-formatter output consistency validation | info |
 
 ### Selecting Checks
 
