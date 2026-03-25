@@ -147,7 +147,7 @@ ckb review --format=markdown
 
 CKB provides:
 ├── Verdict: PASS/WARN/FAIL with score (0-100)
-├── 19 quality checks: breaking, secrets, tests, complexity, health, ...
+├── 20 quality checks: breaking, secrets, tests, complexity, health, bug-patterns, ...
 ├── Key risks and per-file findings
 ├── Code health grades (A-F) with before/after delta
 ├── Suggested reviewers from CODEOWNERS + git blame
@@ -227,7 +227,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[Presets]] | Tool presets for token optimization |
 | [[CI/CD Integration]] | GitHub Actions and automated analysis |
 | [[Workflow Examples]] | Production-ready CI/CD workflow templates |
-| [[Code Review]] | **Unified PR review with 19 quality checks** |
+| [[Code Review]] | **Unified PR review with 20 quality checks** |
 | [[Quality Gates]] | Complexity, risk, coupling, and coverage gates |
 | [[Daemon Mode]] | Always-on service with webhooks |
 | [[Index Management]] | Automatic refresh, branch switching, freshness |
@@ -236,6 +236,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | Page | Description |
 |------|-------------|
 | [[Security]] | Secret detection, credential scanning, allowlists |
+| [[Compliance-Audit]] | Map code findings to 20 regulatory frameworks |
 | [[Impact-Analysis]] | Blast radius, risk scoring, and change analysis |
 | [[Federation]] | Cross-repository queries and contracts |
 | [[Telemetry]] | Runtime observability with OpenTelemetry |

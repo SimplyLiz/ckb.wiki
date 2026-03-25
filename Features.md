@@ -34,7 +34,7 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 
 | Task | How CKB Helps |
 |------|---------------|
-| "Run a full code review" | `ckb review` runs 19 checks: breaking, secrets, complexity, health, coupling, dead-code, test-gaps, blast-radius, and more |
+| "Run a full code review" | `ckb review` runs 20 checks: breaking, secrets, complexity, health, coupling, dead-code, test-gaps, blast-radius, bug-patterns, and more |
 | "How risky is this PR?" | `ckb review` returns a score (0-100), verdict, and key risks |
 | "Who should review this?" | `ckb reviewers` suggests reviewers from CODEOWNERS + git history |
 | "Is this PR too big?" | `ckb review` suggests how to split large PRs into independent clusters |
@@ -541,6 +541,91 @@ CKB combines multiple signals:
 > "Who has been working on the search module?"
 
 **See also:** [[User-Guide#ckb-ownership]]
+
+---
+
+## Compliance Audit
+
+### Why This Matters
+
+**The Problem:** Regulated industries need every code change mapped to applicable regulations — GDPR, PCI DSS, HIPAA, SOC 2, and more. Teams run separate tools for each framework, manually tagging findings to regulation clauses. Audit prep takes weeks.
+
+**The Solution:** CKB maps every review finding to the 20 regulatory frameworks it violates. One scan replaces separate audits. A single hardcoded credential triggers PCI DSS Req 2.1, HIPAA 164.312(d), SOC 2 CC6.1, and ISO 27001 A.9.2.4 — automatically.
+
+### When to Use
+
+- Preparing for SOC 2, PCI DSS, or HIPAA audits
+- Gating CI/CD on compliance violations
+- Generating auditor-ready reports from code reviews
+- Mapping code changes to regulatory requirements
+- Tracking compliance posture over time
+
+### Features
+
+#### Compliance Review
+
+Run all 20 review checks with regulatory mapping:
+
+```bash
+ckb review --format=compliance
+ckb review --format=compliance --compliance-frameworks=pci-dss,hipaa
+```
+
+**Value:** Every finding includes the specific regulation clauses it violates. Auditors get structured evidence instead of raw tool output.
+
+#### Cross-Framework Mapping
+
+One finding maps to multiple regulations automatically:
+
+| Finding | Regulations |
+|---------|-------------|
+| Hardcoded credentials | PCI DSS Req 2.1, HIPAA 164.312(d), SOC 2 CC6.1, ISO 27001 A.9.2.4 |
+| PII in logs | GDPR Art. 5(1)(f), CCPA 1798.150, HIPAA 164.312(b) |
+| Breaking API change | PCI DSS Req 6.4, SOX Section 404, DORA Art. 9 |
+
+**Value:** Stop running separate scans for each regulation. One review covers all applicable frameworks.
+
+#### CI/CD Compliance Gate
+
+Fail builds on compliance violations:
+
+```bash
+ckb review --format=compliance --fail-on=high --ci
+```
+
+**Value:** Compliance is enforced automatically, not as a manual audit step.
+
+#### Auditor Export
+
+Generate structured JSON reports for audit evidence:
+
+```bash
+ckb review --format=compliance --output=audit-report.json
+```
+
+**Value:** Auditors get machine-readable evidence with regulation citations, file locations, and severity scores.
+
+### Supported Frameworks
+
+| Category | Frameworks |
+|----------|------------|
+| Data Privacy | GDPR, CCPA |
+| Financial | PCI DSS, SOX, DORA |
+| Healthcare | HIPAA |
+| Service Orgs | SOC 2 |
+| Information Security | ISO 27001 |
+| Government | NIST 800-53, NIST CSF, FedRAMP, FISMA, NIS2 |
+| Best Practices | CIS Controls, OWASP Top 10 |
+| Safety-Critical | IEC 62443, ISO 21434, DO-178C, IEC 61508, MISRA C |
+
+### Example Prompts
+
+> "Run a compliance review for PCI DSS and HIPAA"
+> "Which regulations does this PR violate?"
+> "Generate an audit report for our SOC 2 review"
+> "What compliance findings are critical?"
+
+**See also:** [[Compliance-Audit]] for full documentation, [[Code-Review]], [[Security]]
 
 ---
 
@@ -1071,7 +1156,7 @@ jobs:
 | Preset | Tools | Tokens | Best For |
 |--------|-------|--------|----------|
 | `core` | 14 | ~2k | General development (default) |
-| `review` | 19 | ~2k | PR reviews, ownership |
+| `review` | 20 | ~2k | PR reviews, ownership |
 | `refactor` | 19 | ~2k | Refactoring, dead code |
 | `docs` | 20 | ~2k | Documentation maintenance |
 | `ops` | 25 | ~2k | CKB administration |
