@@ -32,7 +32,7 @@ CKB tools are classified by performance budget:
 | Preset | Tools | Bytes | Tokens | vs Full |
 |--------|------:|------:|-------:|--------:|
 | `core` (default) | 14 | 6,127 | ~1,531 | **-83%** |
-| `review` | 19 | 9,177 | ~2,294 | -75% |
+| `review` | 20 | 9,177 | ~2,294 | -75% |
 | `refactor` | 19 | 8,864 | ~2,216 | -75% |
 | `docs` | 20 | 8,375 | ~2,093 | -77% |
 | `ops` | 25 | 9,464 | ~2,366 | -74% |

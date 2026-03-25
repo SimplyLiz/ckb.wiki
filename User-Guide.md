@@ -22,7 +22,7 @@
   - [Analysis](#ckb-contracts): contracts, telemetry, dead-code, explain, coupling, export, audit
   - [Documentation](#ckb-docs): docs
   - [Multi-Repo](#ckb-repo): repo
-  - [Review](#ckb-review): review (unified PR review with 19 checks)
+  - [Review](#ckb-review): review (unified PR review with 20 checks)
   - [Advanced](#ckb-modules): modules, justify, callgraph, entrypoints, trace, hotspots, diff-summary, pr-summary, jobs, concepts, recent, complexity
 - [Working with Responses](#working-with-responses)
 - [CI/CD Integration](#cicd-integration)
@@ -1427,7 +1427,7 @@ ckb diff-summary --start=2024-01-01 --end=2024-06-30
 
 ### `ckb review`
 
-Unified PR review with 19 quality checks and verdict. See [[Code Review]] for full documentation.
+Unified PR review with 20 quality checks and verdict. See [[Code Review]] for full documentation.
 
 ```bash
 # Review current branch vs main

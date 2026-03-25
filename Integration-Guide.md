@@ -538,7 +538,7 @@ The Model Context Protocol (MCP) is a standard for connecting AI assistants to e
 ckb mcp
 
 # Specific preset
-ckb mcp --preset=review    # 19 tools for code review
+ckb mcp --preset=review    # 20 tools for code review
 ckb mcp --preset=refactor  # 19 tools for refactoring
 ckb mcp --preset=full      # All 80+ tools
 
@@ -657,7 +657,7 @@ ckb mcp --list-presets
 # Output:
 # PRESET        TOOLS   TOKENS  DESCRIPTION
 # core             14   ~2k     Quick navigation, search, impact analysis (default)
-# review           19   ~2k     Code review with ownership and PR summaries
+# review           20   ~2k     Code review with ownership and PR summaries
 # refactor         19   ~2k     Refactoring analysis with coupling and dead code
 # docs             20   ~2k     Documentation-symbol linking and coverage
 # federation       28   ~3k     Multi-repo queries and cross-repo visibility
