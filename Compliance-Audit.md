@@ -1,205 +1,171 @@
 # Compliance Audit
 
-CKB maps every code finding to the regulatory frameworks it violates. Run `ckb review --format=compliance` and get a report that maps secrets, breaking changes, bug patterns, and health issues to 20 regulations — GDPR, PCI DSS, HIPAA, SOC 2, ISO 27001, and more.
+CKB audits your codebase against regulatory compliance frameworks. Run `ckb audit compliance --framework=gdpr` and get a structured report mapping findings to specific regulation articles, with severity scores, confidence levels, and CWE references.
 
-> **Key idea:** One finding, many regulations. A hardcoded credential violates PCI DSS Req 2.1, HIPAA 164.312(d), SOC 2 CC6.1, ISO 27001 A.9.2.4, and NIST 800-53 IA-5 — all surfaced automatically from a single `secrets` check.
+> **Key idea:** One finding, many regulations. A hardcoded credential violates PCI DSS 8.6.2, NIST 800-53 IA-5, SOC 2 CC6.1, OWASP ASVS V2.10.4, ISO 27001 A.8.4, and more — all surfaced automatically via cross-framework mapping.
 
 ---
 
 ## Quick Start
 
 ```bash
-# 1. Run compliance review
-ckb review --format=compliance
+# Audit against a specific framework
+ckb audit compliance --framework=gdpr
 
-# 2. Filter to specific frameworks
-ckb review --format=compliance --compliance-frameworks=pci-dss,hipaa
+# Multiple frameworks
+ckb audit compliance --framework=gdpr,iso27001,pci-dss
 
-# 3. Gate CI on compliance violations
-ckb review --format=compliance --fail-on=critical --ci
+# All 20 frameworks at once
+ckb audit compliance --framework=all
 
-# 4. Export for auditors
-ckb review --format=compliance --output=audit-report.json
+# CI mode — exit code 1 on failure
+ckb audit compliance --framework=gdpr --ci --fail-on=error
+
+# Machine-readable output
+ckb audit compliance --framework=all --format=json
+ckb audit compliance --framework=all --format=sarif
+ckb audit compliance --framework=all --format=markdown
 ```
 
 ---
 
 ## Supported Frameworks
 
-CKB ships with mappings for 20 regulatory frameworks across data privacy, financial, healthcare, government, security best practices, and safety-critical domains.
+CKB ships with 20 regulatory frameworks across data privacy, security, financial services, healthcare, AI governance, supply chain, and safety-critical domains.
 
-| Framework | Scope | What CKB Checks |
-|-----------|-------|------------------|
-| **GDPR** | Data privacy (EU) | PII handling, consent, data retention, right-to-erasure |
-| **PCI DSS** | Payment card data | Cardholder data exposure, encryption, access control |
-| **HIPAA** | Healthcare (US) | PHI access, audit trails, encryption at rest/transit |
-| **SOC 2** | Service organizations | Access control, change management, monitoring |
-| **ISO 27001** | Information security | Asset management, access control, cryptography |
-| **NIST 800-53** | Federal systems (US) | Security controls, continuous monitoring |
-| **NIST CSF** | Cybersecurity framework | Identify, protect, detect, respond, recover |
-| **FedRAMP** | Cloud services (US Gov) | Inherited controls, boundary protection |
-| **CCPA** | Consumer privacy (CA) | Data collection, opt-out, deletion requests |
-| **SOX** | Financial reporting | Change controls, audit logging, segregation of duties |
-| **DORA** | Financial services (EU) | ICT risk, incident reporting, resilience testing |
-| **NIS2** | Critical infrastructure (EU) | Risk management, incident handling, supply chain |
-| **FISMA** | Federal agencies (US) | Risk assessment, security authorization |
-| **CIS Controls** | Security best practices | Inventory, secure config, vulnerability mgmt |
-| **OWASP Top 10** | Web application security | Injection, auth, XSS, SSRF, misconfig |
-| **IEC 62443** | Industrial automation | Zone segmentation, access control, patch mgmt |
-| **ISO 21434** | Automotive cybersecurity | Threat analysis, risk treatment, validation |
-| **DO-178C** | Aviation software | Traceability, coverage, verification |
-| **IEC 61508** | Functional safety | SIL classification, V-model lifecycle, diagnostics |
-| **MISRA C** | Safety-critical C code | Coding rules, static analysis, deviations |
+### Privacy & Data Protection
+
+| Framework | ID | What CKB Checks |
+|-----------|-----|------------------|
+| **GDPR** | `gdpr` | PII handling, consent, data retention, right-to-erasure, encryption |
+| **CCPA** | `ccpa` | Consumer data rights, do-not-sell opt-out, data sharing, sensitive PI |
+| **ISO 27701** | `iso27701` | Privacy processing, data subject rights, privacy by design |
+
+### Security Standards
+
+| Framework | ID | What CKB Checks |
+|-----------|-----|------------------|
+| **ISO 27001** | `iso27001` | Cryptography, secure development, config management, data leakage |
+| **NIST 800-53** | `nist-800-53` | Access control, audit logging, input validation, crypto |
+| **OWASP ASVS** | `owasp-asvs` | Authentication, session mgmt, validation, crypto, communications |
+| **SOC 2** | `soc2` | Access control, change management, monitoring |
+
+### Industry Regulations
+
+| Framework | ID | What CKB Checks |
+|-----------|-----|------------------|
+| **PCI DSS** | `pci-dss` | PAN detection, secure coding, authentication |
+| **HIPAA** | `hipaa` | PHI detection, access control, audit trails |
+| **DORA** | `dora` | Change management, anomaly detection, resilience testing |
+| **NIS2** | `nis2` | Supply chain security, vulnerability management, crypto |
+| **FDA 21 CFR Part 11** | `fda-21cfr11` | Audit trails, electronic signatures, validation |
+
+### AI & Product Regulations
+
+| Framework | ID | What CKB Checks |
+|-----------|-----|------------------|
+| **EU AI Act** | `eu-ai-act` | Human oversight, logging, risk classification |
+| **EU Cyber Resilience Act** | `eu-cra` | Vulnerability handling, SBOM, secure defaults |
+
+### Supply Chain
+
+| Framework | ID | What CKB Checks |
+|-----------|-----|------------------|
+| **SBOM/SLSA** | `sbom-slsa` | SBOM presence, provenance attestation, dependency tracking |
+
+### Safety-Critical
+
+| Framework | ID | What CKB Checks |
+|-----------|-----|------------------|
+| **DO-178C** | `do-178c` | Requirements traceability, structural coverage, dead code |
+| **IEC 61508** | `iec61508` | SIL classification, defensive programming, structural coverage |
+| **ISO 26262** | `iso26262` | ASIL checks, defensive programming, coding standards |
+| **MISRA C** | `misra` | Control flow rules, type safety, memory safety |
+| **IEC 62443** | `iec62443` | Authentication, integrity verification, secure development |
 
 ---
 
 ## Cross-Framework Mapping
 
-Each of CKB's 20 review checks is tagged with the regulations it relates to. When a check fires, the compliance report lists every applicable regulation with its specific clause reference.
+Each finding is enriched with cross-references to every regulation it violates. This is powered by CKB's cross-mapping engine, which maps 16 finding categories (with CWE IDs) across all applicable frameworks.
 
-### Example: Hardcoded Credentials
+### Example: Hardcoded Credential (CWE-798)
 
-**Finding:** Hardcoded database credentials in `config/db.go:42`
-**Check:** `secrets` (critical)
-
-| Framework | Clause |
-|-----------|--------|
-| PCI DSS | Req 2.1 — Do not use vendor-supplied defaults |
-| HIPAA | 164.312(d) — Authentication mechanism |
-| SOC 2 | CC6.1 — Logical access security |
-| ISO 27001 | A.9.2.4 — Secret authentication management |
-| NIST 800-53 | IA-5 — Authenticator management |
-
-### Example: PII in Logs
-
-**Finding:** User email logged without redaction in `api/handler.go:118`
-**Check:** `bug-patterns` (high)
+A single hardcoded credential finding triggers references to:
 
 | Framework | Clause |
 |-----------|--------|
-| GDPR | Art. 5(1)(f) — Integrity and confidentiality |
-| CCPA | 1798.150 — Personal information safeguards |
-| HIPAA | 164.312(b) — Audit controls |
-| SOC 2 | CC6.1 — Logical access security |
+| PCI DSS | Req 8.6.2 PCI DSS 4.0 |
+| NIST 800-53 | IA-5(1) |
+| SOC 2 | CC6.1 |
+| OWASP ASVS | V2.10.4 |
+| ISO 27001 | A.8.4 |
+| NIS2 | Art. 21(2)(g) |
+| DORA | Art. 9(2) |
+| EU CRA | Art. 13 |
+| IEC 62443 | CR 1.1 |
 
-### Example: Breaking API Change
+### Mapped Finding Categories
 
-**Finding:** Public function `ProcessPayment()` removed from `api/v2`
-**Check:** `breaking` (critical)
-
-| Framework | Clause |
-|-----------|--------|
-| PCI DSS | Req 6.4 — Change control processes |
-| SOX | Section 404 — Internal controls over financial reporting |
-| DORA | Art. 9 — ICT change management |
+| Category | CWE | Frameworks Covered |
+|----------|-----|--------------------|
+| Hardcoded credentials | CWE-798 | 9 frameworks |
+| Weak cryptography | CWE-327 | 8 frameworks |
+| SQL injection | CWE-89 | 6 frameworks |
+| XSS | CWE-79 | 5 frameworks |
+| PII in logs | CWE-532 | 7 frameworks |
+| Missing TLS | CWE-319 | 8 frameworks |
+| Insecure random | CWE-338 | 4 frameworks |
+| Path traversal | CWE-22 | 4 frameworks |
+| Unsafe deserialization | CWE-502 | 4 frameworks |
+| Missing authentication | CWE-306 | 7 frameworks |
+| Missing audit trail | — | 8 frameworks |
+| Missing data deletion | — | 3 frameworks |
+| Missing consent | — | 3 frameworks |
+| goto usage | — | 4 frameworks |
+| Recursion | — | 3 frameworks |
+| Excessive complexity | — | 3 frameworks |
 
 ---
 
-## Check Details by Framework
+## CLI Reference
 
-### GDPR
+```bash
+ckb audit compliance [flags]
 
-CKB detects GDPR-relevant findings through these checks:
+Required:
+  --framework=FRAMEWORKS    Frameworks to audit (comma-separated or 'all')
 
-| Check | What It Catches |
-|-------|-----------------|
-| `secrets` | Exposed PII or credentials containing personal data |
-| `bug-patterns` | Unredacted personal data in logs, error messages |
-| `health` | Poor code quality in data-handling modules |
-| `test-gaps` | Untested data processing paths |
-| `blast-radius` | Changes to data-processing code with wide impact |
-
-### PCI DSS
-
-| Check | What It Catches |
-|-------|-----------------|
-| `secrets` | Hardcoded credentials, cardholder data exposure |
-| `breaking` | Changes to payment processing APIs without controls |
-| `complexity` | Overly complex payment logic prone to errors |
-| `health` | Degraded code quality in cardholder data environment |
-| `coupling` | Tight coupling between payment and non-payment code |
-
-### HIPAA
-
-| Check | What It Catches |
-|-------|-----------------|
-| `secrets` | Exposed PHI, unprotected health records |
-| `bug-patterns` | PHI in logs, missing audit trail patterns |
-| `test-gaps` | Untested access control paths |
-| `dead-code` | Orphaned code with PHI handling logic |
-| `critical-path` | Changes to authentication/authorization code |
-
-### SOC 2
-
-| Check | What It Catches |
-|-------|-----------------|
-| `secrets` | Credential management violations |
-| `breaking` | Unauthorized API changes (change management) |
-| `health` | Code quality degradation (monitoring) |
-| `independence` | Reviewer conflict detection (segregation of duties) |
-| `coupling` | Hidden dependencies affecting availability |
-
-### Safety-Critical (DO-178C, IEC 61508, MISRA C)
-
-| Check | What It Catches |
-|-------|-----------------|
-| `traceability` | Requirements-to-code traceability gaps |
-| `test-gaps` | Missing test coverage for safety functions |
-| `complexity` | Excessive complexity in safety-critical paths |
-| `dead-code` | Unreachable code violating coding standards |
-| `format-consistency` | Style violations in safety-critical code |
-
----
-
-## Configuration
-
-### Selecting Frameworks
-
-By default, all 20 frameworks are active. Restrict to specific frameworks in `.ckb/config.json`:
-
-```json
-{
-  "compliance": {
-    "frameworks": ["gdpr", "pci-dss", "hipaa", "soc-2"],
-    "failOn": "high",
-    "outputPath": "compliance-reports/"
-  }
-}
+Flags:
+  --format=FORMAT           Output format: human, json, markdown, sarif (default: human)
+  --scope=PATH              Path prefix filter
+  --ci                      CI mode: exit code 1 on failure
+  --fail-on=SEVERITY        Severity threshold: error, warning, none (default: error)
+  --min-confidence=FLOAT    Minimum confidence to include findings, 0.0-1.0 (default: 0.5)
+  --sil-level=INT           SIL level for IEC 61508 checks, 1-4 (default: 2)
+  --checks=IDS              Filter to specific check IDs (comma-separated)
 ```
 
-### Custom Framework Mappings
+### Examples
 
-Add your own regulation mappings in `.ckb/compliance.json`:
+```bash
+# Quick GDPR scan
+ckb audit compliance --framework=gdpr
 
-```json
-{
-  "customFrameworks": [
-    {
-      "id": "internal-policy",
-      "name": "Internal Security Policy",
-      "mappings": {
-        "secrets": { "ref": "ISP-4.2", "description": "Credential management" },
-        "breaking": { "ref": "ISP-6.1", "description": "Change control" }
-      }
-    }
-  ]
-}
-```
+# Full regulatory scan with high confidence
+ckb audit compliance --framework=all --min-confidence=0.7
 
-### Severity Thresholds
+# Safety-critical audit at SIL 3
+ckb audit compliance --framework=iec61508 --sil-level=3
 
-Configure which severity levels trigger compliance failures:
+# SARIF output for IDE integration
+ckb audit compliance --framework=iso27001 --format=sarif
 
-```json
-{
-  "compliance": {
-    "failOn": "high",
-    "severityOverrides": {
-      "pci-dss": "medium",
-      "hipaa": "medium"
-    }
-  }
-}
+# Scope to specific directory
+ckb audit compliance --framework=hipaa --scope=internal/patient/
+
+# CI gate: fail on errors only
+ckb audit compliance --framework=gdpr,pci-dss --ci --fail-on=error
 ```
 
 ---
@@ -226,15 +192,14 @@ jobs:
       - name: Index
         run: ckb index
 
-      - name: Compliance Review
-        run: ckb review --format=compliance --fail-on=high --ci
+      - name: Compliance Audit
+        run: ckb audit compliance --framework=gdpr,pci-dss --ci --fail-on=error --format=markdown
 
-      - name: Upload Report
+      - name: Upload SARIF
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: github/codeql-action/upload-sarif@v3
         with:
-          name: compliance-report
-          path: compliance-reports/
+          sarif_file: compliance.sarif
 ```
 
 ### GitLab CI
@@ -245,101 +210,105 @@ compliance:
   script:
     - npm install -g @tastehub/ckb
     - ckb index
-    - ckb review --format=compliance --fail-on=high --ci
-  artifacts:
-    paths:
-      - compliance-reports/
-    when: always
+    - ckb audit compliance --framework=all --ci --fail-on=error
 ```
 
-### Pre-commit Hook
+### Exit Codes
 
-```bash
-#!/bin/sh
-ckb review --format=compliance --fail-on=critical --checks=secrets,breaking
-```
+| Code | Meaning |
+|------|---------|
+| 0 | Pass — no findings at or above `--fail-on` threshold |
+| 1 | Fail — findings at or above `--fail-on` threshold |
 
 ---
 
-## CLI Reference
+## Output Format
 
-```bash
-# Full compliance review (all 20 frameworks)
-ckb review --format=compliance
+### Human Output (default)
 
-# Specific frameworks only
-ckb review --format=compliance --compliance-frameworks=gdpr,pci-dss,hipaa
+```
+======================================================================
+  CKB COMPLIANCE AUDIT REPORT
+======================================================================
 
-# Specific checks only
-ckb review --format=compliance --checks=secrets,breaking,bug-patterns
+  Repository:   myapp
+  Generated:    2026-03-25T14:30:00Z
+  Verdict:      WARN
+  Score:        72/100
+  Files:        245 scanned, 12 with issues
+  Findings:     18 total (3 errors, 8 warnings)
 
-# CI mode (exit code reflects pass/fail)
-ckb review --format=compliance --ci
-
-# Fail on severity threshold
-ckb review --format=compliance --fail-on=high
-
-# Custom base branch
-ckb review --format=compliance --base=develop
-
-# JSON output for tooling
-ckb review --format=compliance --output=report.json
-
-# Markdown output for PR comments
-ckb review --format=compliance --output=report.md --format=markdown
+FRAMEWORK COVERAGE
+----------------------------------------------------------------------
+  FRAMEWORK                             CHECKS   PASS   WARN   FAIL  SCORE
+  GDPR (Regulation (EU) 2016/679)           12      9      2      1   75%
+  ISO 27001:2022                            15     12      2      1   80%
 ```
 
-### MCP Tool
-
-The `reviewPR` MCP tool supports compliance output:
+### JSON Output
 
 ```json
 {
-  "tool": "reviewPR",
-  "params": {
-    "format": "compliance",
-    "complianceFrameworks": ["gdpr", "pci-dss", "hipaa"],
-    "failOn": "high"
+  "repo": "myapp",
+  "analyzedAt": "2026-03-25T14:30:00Z",
+  "frameworks": ["gdpr", "iso27001"],
+  "verdict": "warn",
+  "score": 72,
+  "checks": [
+    {
+      "name": "gdpr/pii-in-logs",
+      "status": "warn",
+      "severity": "warning",
+      "summary": "PII detected in 3 log statements"
+    }
+  ],
+  "findings": [
+    {
+      "check": "gdpr/pii-in-logs",
+      "severity": "warning",
+      "file": "api/handler.go",
+      "startLine": 118,
+      "message": "User email logged without redaction",
+      "ruleId": "gdpr/pii-in-logs",
+      "hint": "Also violates: HIPAA §164.312, ISO 27001 A.8.12, CCPA §1798.100",
+      "confidence": 0.85
+    }
+  ],
+  "coverage": [
+    {
+      "framework": "gdpr",
+      "name": "GDPR (Regulation (EU) 2016/679)",
+      "totalChecks": 12,
+      "passed": 9,
+      "warned": 2,
+      "failed": 1,
+      "score": 75
+    }
+  ],
+  "summary": {
+    "totalFindings": 18,
+    "bySeverity": { "error": 3, "warning": 8, "info": 7 },
+    "filesScanned": 245,
+    "filesWithIssues": 12
   }
 }
 ```
 
 ---
 
-## Output Format
+## Relationship to `ckb review`
 
-The compliance JSON output includes:
+`ckb audit compliance` and `ckb review` are separate commands with different purposes:
 
-```json
-{
-  "summary": {
-    "score": 34,
-    "verdict": "FAIL",
-    "totalFindings": 7,
-    "frameworkSummary": {
-      "pci-dss": { "critical": 2, "high": 1 },
-      "hipaa": { "critical": 1, "high": 1 },
-      "gdpr": { "high": 2 },
-      "soc-2": { "high": 1, "medium": 1 }
-    }
-  },
-  "findings": [
-    {
-      "id": "f-1",
-      "file": "config/db.go",
-      "line": 42,
-      "check": "secrets",
-      "severity": "critical",
-      "message": "Hardcoded database credentials",
-      "regulations": [
-        { "framework": "pci-dss", "ref": "Req 2.1", "description": "Do not use vendor-supplied defaults" },
-        { "framework": "hipaa", "ref": "164.312(d)", "description": "Authentication mechanism" }
-      ]
-    }
-  ]
-}
-```
+| | `ckb review` | `ckb audit compliance` |
+|---|---|---|
+| **Focus** | PR quality (20 checks) | Regulatory compliance |
+| **Scope** | Changed files (diff) | Entire codebase |
+| **Output** | Score, verdict, findings | Framework coverage, regulation mapping |
+| **Use case** | Every PR | Periodic audits, CI gates, audit prep |
+
+The `ckb review --format=compliance` flag exists but generates compliance *evidence* from the PR review (traceability, independence) — it does not run framework-specific checks.
 
 ---
 
-**See also:** [[Code Review]], [[Security]], [[Features#code-quality--risk]], [[CI-CD-Integration]]
+**See also:** [[Code Review]], [[CI-CD-Integration]], [[Features#compliance-audit]], [[Quality-Gates]]

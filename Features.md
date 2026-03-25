@@ -550,7 +550,7 @@ CKB combines multiple signals:
 
 **The Problem:** Regulated industries need every code change mapped to applicable regulations — GDPR, PCI DSS, HIPAA, SOC 2, and more. Teams run separate tools for each framework, manually tagging findings to regulation clauses. Audit prep takes weeks.
 
-**The Solution:** CKB maps every review finding to the 20 regulatory frameworks it violates. One scan replaces separate audits. A single hardcoded credential triggers PCI DSS Req 2.1, HIPAA 164.312(d), SOC 2 CC6.1, and ISO 27001 A.9.2.4 — automatically.
+**The Solution:** CKB audits your codebase against 20 regulatory frameworks with a single command. A hardcoded credential automatically triggers PCI DSS 8.6.2, NIST 800-53 IA-5, SOC 2 CC6.1, ISO 27001 A.8.4, and 5 more frameworks — via cross-framework mapping.
 
 ### When to Use
 
@@ -562,16 +562,17 @@ CKB combines multiple signals:
 
 ### Features
 
-#### Compliance Review
+#### Compliance Audit
 
-Run all 20 review checks with regulatory mapping:
+Audit your codebase against specific regulatory frameworks:
 
 ```bash
-ckb review --format=compliance
-ckb review --format=compliance --compliance-frameworks=pci-dss,hipaa
+ckb audit compliance --framework=gdpr
+ckb audit compliance --framework=gdpr,pci-dss,hipaa
+ckb audit compliance --framework=all
 ```
 
-**Value:** Every finding includes the specific regulation clauses it violates. Auditors get structured evidence instead of raw tool output.
+**Value:** Every finding includes the specific regulation articles it violates, with CWE references and confidence scores. Auditors get structured evidence instead of raw tool output.
 
 #### Cross-Framework Mapping
 
@@ -579,9 +580,9 @@ One finding maps to multiple regulations automatically:
 
 | Finding | Regulations |
 |---------|-------------|
-| Hardcoded credentials | PCI DSS Req 2.1, HIPAA 164.312(d), SOC 2 CC6.1, ISO 27001 A.9.2.4 |
-| PII in logs | GDPR Art. 5(1)(f), CCPA 1798.150, HIPAA 164.312(b) |
-| Breaking API change | PCI DSS Req 6.4, SOX Section 404, DORA Art. 9 |
+| Hardcoded credentials (CWE-798) | PCI DSS 8.6.2, NIST IA-5, SOC 2 CC6.1, ISO 27001 A.8.4, + 5 more |
+| PII in logs (CWE-532) | GDPR Art. 25/32, CCPA §1798.100, HIPAA §164.312, ISO 27701 A.7.4.5 |
+| Missing TLS (CWE-319) | OWASP ASVS V9.1.1, PCI DSS 4.2.1, GDPR Art. 32, HIPAA §164.312 |
 
 **Value:** Stop running separate scans for each regulation. One review covers all applicable frameworks.
 
@@ -590,33 +591,32 @@ One finding maps to multiple regulations automatically:
 Fail builds on compliance violations:
 
 ```bash
-ckb review --format=compliance --fail-on=high --ci
+ckb audit compliance --framework=gdpr,pci-dss --ci --fail-on=error
 ```
 
 **Value:** Compliance is enforced automatically, not as a manual audit step.
 
 #### Auditor Export
 
-Generate structured JSON reports for audit evidence:
+Generate structured reports in JSON, Markdown, or SARIF:
 
 ```bash
-ckb review --format=compliance --output=audit-report.json
+ckb audit compliance --framework=all --format=json
+ckb audit compliance --framework=all --format=sarif
 ```
 
-**Value:** Auditors get machine-readable evidence with regulation citations, file locations, and severity scores.
+**Value:** Auditors get machine-readable evidence with regulation citations, CWE references, file locations, and confidence scores.
 
 ### Supported Frameworks
 
 | Category | Frameworks |
 |----------|------------|
-| Data Privacy | GDPR, CCPA |
-| Financial | PCI DSS, SOX, DORA |
-| Healthcare | HIPAA |
-| Service Orgs | SOC 2 |
-| Information Security | ISO 27001 |
-| Government | NIST 800-53, NIST CSF, FedRAMP, FISMA, NIS2 |
-| Best Practices | CIS Controls, OWASP Top 10 |
-| Safety-Critical | IEC 62443, ISO 21434, DO-178C, IEC 61508, MISRA C |
+| Privacy & Data Protection | GDPR, CCPA, ISO 27701 |
+| AI & Product Regulations | EU AI Act, EU Cyber Resilience Act |
+| Security Standards | ISO 27001, NIST 800-53, OWASP ASVS, SOC 2 |
+| Industry Regulations | PCI DSS, HIPAA, DORA, NIS2, FDA 21 CFR Part 11 |
+| Supply Chain | SBOM/SLSA |
+| Safety-Critical | DO-178C, IEC 61508, ISO 26262, MISRA C, IEC 62443 |
 
 ### Example Prompts
 

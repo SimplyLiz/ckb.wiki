@@ -34,7 +34,7 @@ ckb index
 
 **Unified review** (recommended — replaces the HTTP API approach):
 ```bash
-# Run all 19 checks, get JSON output
+# Run all 20 checks, get JSON output
 ckb review --ci --base=main --format=json
 
 # PR comment-ready markdown
@@ -444,6 +444,27 @@ ckb audit --min-score=60 --limit=20 --format=json
 ```
 
 See [[Workflow Examples#risk-audit]] for weekly risk audits.
+
+---
+
+## Compliance Audit
+
+Gate CI on regulatory compliance violations across 20 frameworks (GDPR, PCI DSS, HIPAA, ISO 27001, and more):
+
+```bash
+# Fail on error-severity compliance findings
+ckb audit compliance --framework=gdpr,pci-dss --ci --fail-on=error
+
+# Full audit with SARIF output for IDE integration
+ckb audit compliance --framework=all --format=sarif
+
+# Scope to specific paths
+ckb audit compliance --framework=hipaa --scope=internal/patient/ --ci
+```
+
+Each finding maps to specific regulation articles with CWE references and confidence scores. Cross-framework mapping automatically surfaces all applicable regulations for a single finding.
+
+See [[Compliance-Audit]] for full documentation, supported frameworks, and output format.
 
 ---
 
