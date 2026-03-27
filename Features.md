@@ -1155,13 +1155,13 @@ jobs:
 
 | Preset | Tools | Tokens | Best For |
 |--------|-------|--------|----------|
-| `core` | 14 | ~2k | General development (default) |
-| `review` | 20 | ~2k | PR reviews, ownership |
-| `refactor` | 19 | ~2k | Refactoring, dead code |
+| `core` | 24 | ~3k | General development (default) |
+| `review` | 40 | ~5k | PR reviews, compliance, ownership |
+| `refactor` | 39 | ~5k | Refactoring, dead code, SRP analysis |
 | `docs` | 20 | ~2k | Documentation maintenance |
 | `ops` | 25 | ~2k | CKB administration |
 | `federation` | 28 | ~3k | Multi-repo work |
-| `full` | 80+ | ~9k | Everything |
+| `full` | 96 | ~13k | Everything |
 
 ```bash
 ckb mcp --preset=review
@@ -1294,8 +1294,11 @@ v8.0 introduces compound tools that aggregate multiple granular queries, reducin
 | `explore` | explainFile + searchSymbols + getCallGraph + getHotspots | Initial codebase exploration |
 | `understand` | searchSymbols + getSymbol + explainSymbol + findReferences + getCallGraph | Deep-dive into a symbol |
 | `prepareChange` | analyzeImpact + getAffectedTests + analyzeCoupling | Pre-change risk assessment |
-| `batchGet` | Multiple getSymbol calls | Fetch many symbols by ID |
+| `batchGet` | Multiple getSymbol calls | Fetch many symbols by ID (with `includeCounts` for fan-in/fan-out) |
 | `batchSearch` | Multiple searchSymbols calls | Search for multiple patterns |
+| `listSymbols` | searchSymbols("") + client filtering | Bulk symbol listing with complexity metrics |
+| `getSymbolGraph` | N serial getCallGraph calls | Batch call graph with complexity per node |
+| `auditCompliance` | CLI `ckb audit compliance` | Regulatory compliance audit via MCP |
 
 **Example:**
 ```json

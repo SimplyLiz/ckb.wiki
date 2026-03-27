@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-Complete documentation for all 90+ CKB MCP tools. For setup instructions, see [[MCP-Integration]].
+Complete documentation for all 96 CKB MCP tools. For setup instructions, see [[MCP-Integration]].
 
 ## Tools Overview
 
@@ -86,6 +86,9 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
 | `reviewPR` | Heavy | 20-check unified review with verdict, findings, and explain hints | v8.2 ✓ |
+| `auditCompliance` | Heavy | Regulatory compliance audit (20 frameworks, 131 checks) | v8.3 ✓ |
+| `listSymbols` | Cheap | Bulk symbol listing with complexity (no search query needed) | v8.3 ✓ |
+| `getSymbolGraph` | Heavy | Batch call graph for multiple symbols with complexity per node | v8.3 ✓ |
 
 ### Daemon Mode (v6.2.1)
 | Tool | Budget | Purpose | Status |
@@ -978,6 +981,70 @@ All parameters are optional. Default: all checks, fail on error, current branch 
 - `reviewers`: Suggested reviewers from ownership data
 
 **Checks available:** `breaking`, `secrets`, `tests`, `complexity`, `health`, `coupling`, `hotspots`, `risk`, `critical`, `traceability`, `independence`, `generated`, `classify`, `split`
+
+---
+
+### auditCompliance
+
+Audit codebase against regulatory compliance frameworks. Returns per-framework scores, findings mapped to regulation articles, and cross-framework references. See [[Compliance-Audit]] for full documentation.
+
+**Budget:** Heavy
+
+```json
+{
+  "frameworks": ["gdpr", "iso27001", "owasp-asvs"],
+  "scope": "internal/auth/",
+  "minConfidence": 0.7,
+  "failOn": "error"
+}
+```
+
+**Parameters:** `frameworks` (required, array or "all"), `scope`, `minConfidence` (0.0-1.0), `silLevel` (1-4), `checks`, `failOn` (error/warning/none).
+
+**Returns:** Verdict, score (0-100), per-framework coverage, findings with regulation article references and CWE IDs.
+
+---
+
+### listSymbols
+
+Bulk list symbols in a scope without search query. Returns functions, types, and classes with body ranges and complexity metrics. Use for complete symbol inventory — one call replaces exploring 40 files.
+
+**Budget:** Cheap
+
+```json
+{
+  "scope": "src/services/",
+  "kinds": ["function", "method"],
+  "minLines": 30,
+  "minComplexity": 5,
+  "sortBy": "complexity",
+  "limit": 50
+}
+```
+
+**Parameters:** `scope` (path prefix), `kinds` (default: function, method), `minLines`, `minComplexity`, `sortBy` (complexity/lines/name), `limit` (max 200).
+
+**Returns:** Symbols with `stableId`, `name`, `kind`, `location` (startLine, endLine), `lines`, `cyclomatic`, `cognitive`, `visibility`, `moduleId`.
+
+---
+
+### getSymbolGraph
+
+Batch call graph for multiple symbols. Returns deduplicated nodes and edges with complexity per node. One call replaces N serial `getCallGraph` calls.
+
+**Budget:** Heavy
+
+```json
+{
+  "symbolIds": ["scip-go gomod ... Engine#ReviewPR().", "scip-go gomod ... calculateReviewScore()."],
+  "depth": 1,
+  "direction": "callers"
+}
+```
+
+**Parameters:** `symbolIds` (max 30), `depth` (1-3), `direction` (callers/callees/both).
+
+**Returns:** `nodes` (symbolId, name, role, file, line, endLine, lines, cyclomatic, cognitive), `edges` (from, to), `symbolCount`.
 
 ---
 

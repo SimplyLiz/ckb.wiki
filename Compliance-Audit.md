@@ -133,10 +133,9 @@ A single hardcoded credential finding triggers references to:
 ```bash
 ckb audit compliance [flags]
 
-Required:
-  --framework=FRAMEWORKS    Frameworks to audit (comma-separated or 'all')
-
 Flags:
+  --framework=FRAMEWORKS    Frameworks to audit (comma-separated or 'all')
+  --recommend               Analyze codebase and recommend applicable frameworks
   --format=FORMAT           Output format: human, json, markdown, sarif (default: human)
   --scope=PATH              Path prefix filter
   --ci                      CI mode: exit code 1 on failure
