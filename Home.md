@@ -183,7 +183,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | Stable symbol identity | IDs survive renames, moves, and refactoring |
 | Smart compression | Token budgets, truncation, drilldown suggestions |
 | Three-tier caching | Query, view, and negative caches with auto-invalidation |
-| [[Presets\|Tool presets]] | Load 14-80+ tools based on task (83% token savings) |
+| [[Presets\|Tool presets]] | Load 14-96 tools based on task (83% token savings) |
 
 ## Use Cases
 
@@ -247,7 +247,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Reference
 | Page | Description |
 |------|-------------|
-| [[MCP Tools]] | Complete MCP tool reference (90+ tools) |
+| [[MCP Tools]] | Complete MCP tool reference (96 tools) |
 | [[API Reference]] | HTTP API documentation |
 | [[Configuration]] | All configuration options |
 | [[Authentication]] | API tokens and rate limiting |
@@ -321,7 +321,7 @@ ckb mcp
 
 ## MCP Tools
 
-CKB exposes 90+ tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
+CKB exposes 96 tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
 
 | Preset | Tools | Best For |
 |--------|-------|----------|

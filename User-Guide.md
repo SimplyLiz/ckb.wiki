@@ -711,7 +711,7 @@ ckb mcp --repo /path/to/repo
 
 **Tool Presets (v7.4):**
 
-Presets reduce token overhead by up to 83% by limiting exposed tools to task-relevant sets. Use `--list-presets` to see all options. The default `core` preset (14 tools) covers most workflows; the AI can expand mid-session if needed.
+Presets reduce token overhead by up to 83% by limiting exposed tools to task-relevant sets. Use `--list-presets` to see all options. The default `core` preset (24 tools) covers most workflows; the AI can expand mid-session if needed.
 
 See [[Presets]] for complete preset documentation including tool lists and configuration examples.
 

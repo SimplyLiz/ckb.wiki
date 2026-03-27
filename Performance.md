@@ -39,9 +39,9 @@ CKB tools are classified by performance budget:
 | `federation` | 28 | 12,488 | ~3,122 | -65% |
 | `full` | 76 | 36,172 | ~9,043 | baseline |
 
-**Before v7.4:** Every session loaded all 80+ tools (~9,000 tokens) before any work could begin.
+**Before v7.4:** Every session loaded all 96 tools (~9,000 tokens) before any work could begin.
 
-**After v7.4:** Default `core` preset loads 14 tools (~1,500 tokens). AI can expand dynamically with `expandToolset` if needed.
+**After v7.4:** Default `core` preset loads 24 tools (~3,000 tokens). AI can expand dynamically with `expandToolset` if needed.
 
 Token estimate: `bytes / 4` (conservative for structured JSON)
 

@@ -1,12 +1,12 @@
 # Tool Presets
 
-CKB exposes 90+ tools via MCP, but most sessions only need a subset. **Presets** group tools by workflow, reducing token overhead by up to 83% while maintaining full functionality.
+CKB exposes 96 tools via MCP, but most sessions only need a subset. **Presets** group tools by workflow, reducing token overhead by up to 83% while maintaining full functionality.
 
 ## Why Presets Matter
 
 > "My MCP tools were consuming 66,000+ tokens before I even started a conversation." — Community feedback
 
-Every MCP tool definition consumes context window tokens. With 80+ tools, the full `tools/list` response costs ~9,000 tokens before you even ask a question. Presets solve this by exposing only relevant tools.
+Every MCP tool definition consumes context window tokens. With 96 tools, the full `tools/list` response costs ~13,000 tokens before you even ask a question. Presets solve this by exposing only relevant tools.
 
 ## Quick Reference
 
@@ -24,13 +24,13 @@ Available presets:
 
   PRESET        TOOLS         TOKENS  DESCRIPTION
   ------        -----         ------  -----------
-  core             21     ~3k tokens  Quick navigation, search, impact analysis (default)
-  review           27     ~3k tokens  Code review with ownership and PR summaries
-  refactor         33     ~4k tokens  Refactoring analysis with coupling, dead code, cycles
+  core             24     ~3k tokens  Quick navigation, search, impact analysis (default)
+  review           40     ~5k tokens  Code review, compliance, ownership
+  refactor         39     ~5k tokens  Refactoring analysis with coupling, dead code, SRP
   federation       35     ~4k tokens  Multi-repo queries and cross-repo visibility
   docs             27     ~3k tokens  Documentation-symbol linking and coverage
   ops              33     ~4k tokens  Diagnostics, daemon, webhooks, jobs
-  full             92     ~11k tokens Complete feature set (all tools)
+  full             96     ~13k tokens Complete feature set (all tools)
 
 Use: ckb mcp --preset=<name>
 ```
@@ -58,7 +58,7 @@ The default preset enables the "Investigate & Assess Impact" workflow—sufficie
 
 ### `review`
 
-**27 tools | ~3k tokens** (core + 6 tools)
+**40 tools | ~5k tokens** (core + 6 tools)
 
 Code review workflow with ownership and PR analysis.
 
@@ -77,7 +77,7 @@ Code review workflow with ownership and PR analysis.
 
 ### `refactor`
 
-**33 tools | ~4k tokens** (core + 12 tools)
+**39 tools | ~5k tokens** (core + 15 tools)
 
 Refactoring analysis with coupling detection, dead code identification, cycle detection, and proactive suggestions.
 
@@ -103,7 +103,7 @@ Refactoring analysis with coupling detection, dead code identification, cycle de
 
 ### `docs`
 
-**27 tools | ~3k tokens** (core + 6 tools)
+**40 tools | ~5k tokens** (core + 6 tools)
 
 Documentation-symbol linking and coverage analysis.
 
@@ -122,7 +122,7 @@ Documentation-symbol linking and coverage analysis.
 
 ### `ops`
 
-**33 tools | ~4k tokens** (core + 12 tools)
+**39 tools | ~5k tokens** (core + 15 tools)
 
 Operational tools for daemon management, jobs, and webhooks.
 
@@ -141,7 +141,7 @@ Operational tools for daemon management, jobs, and webhooks.
 
 ### `federation`
 
-**35 tools | ~4k tokens** (core + 14 tools)
+**35 tools | ~4k tokens** (core + 11 tools)
 
 Multi-repository queries and cross-repo visibility.
 
