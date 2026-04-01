@@ -372,6 +372,23 @@ ckb serve --port 8080
 curl http://localhost:8080/health
 ```
 
+## Starting the A2A Server (Optional)
+
+If you're building a multi-agent system or need remote agent-to-agent access:
+
+```bash
+# Start the A2A protocol server
+ckb a2a --port 8081
+
+# Discover the agent card:
+curl http://localhost:8081/.well-known/agent-card.json
+
+# Check health and index status:
+curl http://localhost:8081/health
+```
+
+> **See [[A2A-Integration]]** for full A2A protocol documentation.
+
 ---
 
 ## Troubleshooting

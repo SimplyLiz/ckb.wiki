@@ -37,17 +37,17 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 
 📊 **Improve** — Dead code detection, tech debt tracking, documentation coverage
 
-🔗 **Integrate** — CLI, HTTP API, MCP for AI tools, CI/CD pipelines, custom scripts
+🔗 **Integrate** — CLI, HTTP API, MCP for AI tools, A2A for agent orchestration, CI/CD pipelines
 
 ### Works With Your Tools
 
-| AI Assistants | CI/CD | IDEs & Editors |
-|---------------|-------|----------------|
-| Claude Code | GitHub Actions | VS Code |
-| Cursor | GitLab CI | Any editor via CLI |
-| Windsurf | Jenkins | Custom extensions |
-| Grok | Any CI system | |
-| Any MCP client | | |
+| AI Assistants | Agent Platforms | CI/CD | IDEs & Editors |
+|---------------|-----------------|-------|----------------|
+| Claude Code | Vertex AI Agent Engine | GitHub Actions | VS Code |
+| Cursor | LangChain | GitLab CI | Any editor via CLI |
+| Windsurf | Any A2A agent | Jenkins | Custom extensions |
+| Grok | | Any CI system | |
+| Any MCP client | | | |
 
 ### Built for Scale
 

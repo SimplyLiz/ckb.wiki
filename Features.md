@@ -43,6 +43,20 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 
 > **See [[Code Review]]** for full documentation of the unified review engine, output formats, policy configuration, and CI integration.
 
+### Agent-to-Agent Orchestration
+
+**Scenario:** You're building a multi-agent system where one agent needs code intelligence from CKB.
+
+| Task | How CKB Helps |
+|------|---------------|
+| Discover CKB capabilities | Agent card at `/.well-known/agent-card.json` lists all 80+ skills |
+| Invoke CKB from another agent | A2A protocol (JSON-RPC + HTTP+JSON) with task lifecycle |
+| Stream long-running operations | SSE streaming for PR review, architecture refresh |
+| Get notified when tasks complete | Push notification webhooks |
+| Check if index is fresh | `/health` endpoint with `index.fresh` and `suggestions` |
+
+> **See [[A2A-Integration]]** for full A2A protocol documentation, setup, and integration examples.
+
 ### Reducing CI Time
 
 **Scenario:** Your test suite takes 30 minutes but you only changed one file.

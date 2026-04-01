@@ -48,6 +48,18 @@ CKB turns your codebase into a queryable knowledge base. Here are ideas to spark
 | **Architecture Explainer** | "Explain how authentication works in this codebase" | `traceUsage`, `explainSymbol` |
 | **Refactoring Planner** | "Help me safely rename UserService" with step-by-step plan | `analyzeImpact`, `findReferences` |
 
+### Multi-Agent Systems (A2A)
+
+| Idea | Description | CKB Features Used |
+|------|-------------|-------------------|
+| **Code-Aware Orchestrator** | Agent that queries CKB before generating code | A2A `explore`, `prepareChange` |
+| **Autonomous Code Reviewer** | Agent that auto-reviews PRs via A2A protocol | A2A `reviewPR`, `analyzeChange` |
+| **Migration Agent** | Agent that plans and tracks framework migrations | A2A `searchSymbols`, `findReferences` |
+| **Compliance Bot** | Agent that audits repos on schedule via A2A | A2A `auditCompliance` |
+| **Index Watcher** | Agent that monitors `/health` and triggers `reindex` when stale | A2A `/health`, `reindex` |
+
+> **See [[A2A-Integration]]** for A2A protocol setup, agent discovery, and integration examples.
+
 ### Team Workflows
 
 | Idea | Description | CKB Features Used |
