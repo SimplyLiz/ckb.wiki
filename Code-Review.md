@@ -1,6 +1,6 @@
 # Unified Code Review
 
-`ckb review` runs 20 quality checks in a single command and returns a verdict, findings, and suggested reviewers. It replaces the need to wire up individual gates manually.
+`ckb review` runs 21 quality checks in a single command and returns a verdict, findings, and suggested reviewers. It replaces the need to wire up individual gates manually.
 
 ## Architecture
 
@@ -49,7 +49,7 @@ ckb review --llm
 
 ## Checks
 
-`ckb review` orchestrates 20 checks in three priority tiers. All checks run concurrently; tree-sitter calls are serialized via a mutex so git subprocess work overlaps with analysis.
+`ckb review` orchestrates 21 checks in three priority tiers. All checks run concurrently; tree-sitter calls are serialized via a mutex so git subprocess work overlaps with analysis.
 
 ### Tier 1 — Blocking (Must Fix)
 
@@ -68,6 +68,7 @@ ckb review --llm
 | `risk` | Multi-factor risk score (file count, LOC, hotspots, module spread) | Heuristic | warn |
 | `coupling` | Missing co-changed files (≥70% correlation, 365-day window) | Git history | warn |
 | `dead-code` | Unreferenced symbols and constants in changed files | SCIP + reference counting | warn |
+| `unwired` | Exported symbols not reachable from entrypoints (built but never plugged in) | SCIP + BFS call graph | info |
 | `blast-radius` | High fan-out symbol detection; informational unless threshold set | SCIP AnalyzeImpact | warn/info |
 | `bug-patterns` | High-confidence Go AST bug patterns (10 rules, see below) | tree-sitter AST | warn |
 
@@ -576,7 +577,7 @@ Single numbers replace pages of analysis:
 
 ## Performance
 
-CKB Review is optimized for large PRs. The engine runs 20 checks in parallel with a mutex-based tree-sitter scheduler that overlaps git subprocess work with static analysis.
+CKB Review is optimized for large PRs. The engine runs 21 checks in parallel with a mutex-based tree-sitter scheduler that overlaps git subprocess work with static analysis.
 
 | PR Size | Runtime | Git Calls | Tree-Sitter Calls |
 |---------|---------|-----------|-------------------|

@@ -76,6 +76,7 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 | Find highest-risk code | `ckb hotspots` shows high-churn + high-complexity files |
 | Get quick wins | `ckb audit --quick-wins` finds high-impact, low-effort fixes |
 | Find dead code | `ckb dead-code` identifies unused symbols |
+| Find unwired modules | `ckb unwired` finds code that's built and tested but never called from entrypoints |
 | Find hidden coupling | `ckb coupling <file>` shows files that change together |
 
 ### Documentation Maintenance

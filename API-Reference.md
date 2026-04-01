@@ -1295,6 +1295,29 @@ Response:
 - **Cyclomatic** — Decision points (if, for, while, switch, &&, ||)
 - **Cognitive** — Nesting-weighted complexity for maintainability
 
+### Unwired Module Detection
+
+Find exported symbols not transitively reachable from application entrypoints.
+
+#### `GET /unwired`
+Detect the "built but never plugged in" pattern.
+
+**Query Parameters:**
+- `scope` - Limit to a specific package/path
+- `minConfidence` - Minimum confidence threshold (default: 0.80)
+- `limit` - Maximum results (default: 100)
+- `includeTypes` - Include type definitions (default: false)
+
+```bash
+curl "http://localhost:8080/unwired"
+curl "http://localhost:8080/unwired?scope=internal/cost&minConfidence=0.9"
+```
+
+Response includes:
+- `unwiredModules[]` — grouped by directory with per-symbol details
+- `summary` — total exported, reachable count, unwired count
+- `entrypoints` — detected entrypoint files used for analysis
+
 ### Contract Analysis (v6.3)
 
 Cross-repo API contract analysis for protobuf and OpenAPI specifications.
