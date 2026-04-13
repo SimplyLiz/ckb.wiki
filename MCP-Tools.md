@@ -1,13 +1,15 @@
 # MCP Tools Reference
 
-Complete documentation for all 96 CKB MCP tools. For setup instructions, see [[MCP-Integration]].
+Complete documentation for all CKB MCP tools (v9.0). For setup instructions, see [[MCP-Integration]].
+
+> **LIP-enhanced tools** — Several tools produce richer output when the [LIP v2.0](https://lip-sigma.vercel.app) semantic daemon is running ([docs](https://lip-sigma.vercel.app/docs)). These are marked ✦ below. All enhancements degrade silently when LIP is unavailable.
 
 ## Tools Overview
 
 ### Discovery & Search
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `searchSymbols` | Cheap | Search with filtering | v5.1 ✓ |
+| `searchSymbols` ✦ | Cheap | Search with filtering; LIP adds semantic fallback + re-ranking | v5.1 ✓ |
 | `getSymbol` | Cheap | Get symbol details | v5.1 ✓ |
 
 ### Flow & Runtime
@@ -20,7 +22,7 @@ Complete documentation for all 96 CKB MCP tools. For setup instructions, see [[M
 ### File Navigation
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `explainFile` | Cheap | File orientation | v5.2 ✓ |
+| `explainFile` ✦ | Cheap | File orientation; LIP adds semantic boundary detection | v5.2 ✓ |
 | `explainPath` | Cheap | Path role explanation | v5.2 ✓ |
 
 ### Change Awareness
@@ -31,7 +33,7 @@ Complete documentation for all 96 CKB MCP tools. For setup instructions, see [[M
 ### System Orientation
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `getArchitecture` | Heavy | Architecture overview | v5.2 ✓ |
+| `getArchitecture` ✦ | Heavy | Architecture overview; LIP adds semantic coupling matrix + repo centroid | v5.2 ✓ |
 | `getHotspots` | Heavy | Volatile areas with trends | v6.0 ✓ |
 | `listKeyConcepts` | Heavy | Domain concepts | v5.2 ✓ |
 | `recentlyRelevant` | Heavy | What matters now? | v5.2 ✓ |
@@ -85,7 +87,7 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 ### Unified PR Review (v8.2)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `reviewPR` | Heavy | 20-check unified review with verdict, findings, and explain hints | v8.2 ✓ |
+| `reviewPR` ✦ | Heavy | 21-check unified review with verdict, findings, and explain hints; LIP adds `semantic-novelty` check | v8.2 ✓ |
 | `auditCompliance` | Heavy | Regulatory compliance audit (20 frameworks, 131 checks) | v8.3 ✓ |
 | `listSymbols` | Cheap | Bulk symbol listing with complexity (no search query needed) | v8.3 ✓ |
 | `getSymbolGraph` | Heavy | Batch call graph for multiple symbols with complexity per node | v8.3 ✓ |

@@ -59,6 +59,10 @@ CKB (Code Knowledge Backend) is designed as a layered system that abstracts mult
 │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌───────────┐  │
 │  │  SCIP   │  │   LSP   │  │   Git   │  │Tree-sitter│  │
 │  └─────────┘  └─────────┘  └─────────┘  └───────────┘  │
+│  ┌──────────────────────────────────────────────────┐   │
+│  │  Cartographer (optional — CGo FFI, static lib)   │   │
+│  │  arch graph · health · git coupling · skeleton   │   │
+│  └──────────────────────────────────────────────────┘   │
 └─────────────────────────┬───────────────────────────────┘
                           │
 ┌─────────────────────────┼───────────────────────────────┐
@@ -141,6 +145,23 @@ Optimizes responses for LLM consumption:
 - Fallback for basic operations
 - File listing, blame, history
 - Always available in git repos
+
+#### Cartographer Backend (optional — build tag: `cartographer`)
+
+Cartographer is a Rust library embedded via **CGo FFI** (statically linked — no daemon, no IPC). When present, it replaces or augments several query paths with architectural intelligence:
+
+- **Dependency graph** — full file-level import graph with cycle and god-module detection
+- **Architectural health** — 0–100 composite score (bridges, cycles, god-modules, layer violations)
+- **Layer enforcement** — validates `layers.toml` boundaries
+- **Impact simulation** — predicts effects of a module signature change before you touch anything
+- **Skeleton maps** — token-optimised codebase views with PageRank ranking and BM25 retrieval
+- **Git coupling analysis** — temporal co-change, hidden coupling (co-change without import edge), shotgun surgery detection
+- **Blast radius** — graph-theoretic impact scope for a module or file
+- **Function-level semidiff** — structural diff between two commits, not just line-level
+
+All callers check `cartographer.Available()` and fall back to SCIP/git paths when it is absent — the build tag is purely additive.
+
+See **[[Cartographer]]** for build instructions, FFI details, and the full tool mapping.
 
 ### 4. Architectural Memory Layer (v6.0)
 

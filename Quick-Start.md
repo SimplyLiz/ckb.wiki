@@ -27,12 +27,17 @@ brew install ckb
 
 ### Option 3: Build from Source
 
-Requires Go 1.21+.
+Requires Go 1.21+. Rust is optional but enables architectural analysis (see [[Cartographer]]).
 
 ```bash
 git clone https://github.com/SimplyLiz/CodeMCP.git
-cd CodeMCP
+cd CodeMCP/src
+
+# Without Cartographer (no Rust required)
 go build -o ckb ./cmd/ckb
+
+# With Cartographer (full feature set — requires Rust)
+make build
 ```
 
 ## Setup
@@ -64,6 +69,30 @@ ckb setup --global
 
 That's it! Claude Code now has access to CKB's code intelligence tools.
 
+### Optional: Enable Semantic Search with LIP
+
+LIP is a local semantic embedding daemon that significantly improves search quality for natural-language queries. It's optional but **strongly recommended** for the best experience.
+
+Requires Rust/cargo ([install](https://rustup.rs/)). See [LIP website](https://lip-sigma.vercel.app) · [docs](https://lip-sigma.vercel.app/docs) · [crates.io](https://crates.io/crates/lip-cli):
+
+```bash
+cargo install lip-cli    # installs lip-cli v2.0 from crates.io
+
+# Code graph only (no embeddings needed for test discovery + basics):
+lip daemon --socket ~/.local/share/lip/lip.sock
+lip index .
+
+# Add semantic embeddings (needed for nearest-by-text, novelty, boundaries):
+# Set LIP_EMBEDDING_URL before starting the daemon:
+LIP_EMBEDDING_URL=http://localhost:11434/v1/embeddings \  # any OpenAI-compatible endpoint
+LIP_EMBEDDING_MODEL=nomic-embed-text \
+lip daemon --socket ~/.local/share/lip/lip.sock
+```
+
+Once running, CKB picks it up automatically. Run `ckb doctor` to verify coverage.
+
+> LIP enhances: test discovery (+semantic proximity), PR novelty detection, file boundary analysis, architecture coupling, and semantic search fallback. See [[Hybrid-Retrieval]] for details.
+
 ---
 
 ## Alternative: Build from Source
@@ -91,13 +120,17 @@ brew install go
 ```bash
 # Clone the repository
 git clone https://github.com/SimplyLiz/CodeMCP.git
-cd CodeMCP
+cd CodeMCP/src
 
-# Build CKB
+# Build CKB (without Cartographer — no Rust required)
 go build -o ckb ./cmd/ckb
 
+# Build with Cartographer for full architectural analysis (requires Rust)
+# brew install rustup && rustup install stable
+make build
+
 # Make it available everywhere (optional)
-sudo cp ckb /usr/local/bin/
+sudo cp bin/ckb /usr/local/bin/
 ```
 
 ### Step 3: Set Up Your Project
@@ -162,13 +195,17 @@ sudo apt install -y git
 ```bash
 # Clone the repository
 git clone https://github.com/SimplyLiz/CodeMCP.git
-cd CodeMCP
+cd CodeMCP/src
 
-# Build CKB
+# Build CKB (without Cartographer — no Rust required)
 go build -o ckb ./cmd/ckb
 
+# Build with Cartographer for full architectural analysis (requires Rust)
+# curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh && rustup install stable
+make build
+
 # Make it available everywhere (optional)
-sudo cp ckb /usr/local/bin/
+sudo cp bin/ckb /usr/local/bin/
 ```
 
 ### Step 4: Set Up Your Project

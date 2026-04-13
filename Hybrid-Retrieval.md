@@ -1,6 +1,6 @@
-# Hybrid Retrieval (v7.4)
+# Hybrid Retrieval (v7.4 / LIP v2.0)
 
-CKB v7.4 introduces hybrid retrieval that combines graph-based ranking with traditional text search to dramatically improve search quality.
+CKB v7.4 introduced hybrid retrieval that combines graph-based ranking with traditional text search to dramatically improve search quality. CKB v8.x extends this with **LIP v2.0** semantic embeddings for deeper integration: novelty detection in PRs, semantic test discovery, file boundary analysis, and architecture coupling signals.
 
 ## Overview
 
@@ -204,13 +204,131 @@ The `exportForLLM` tool now includes an **organizer** step that structures outpu
 - **Importance Ordering** - Most important symbols first
 - **Context Efficiency** - LLMs understand structure before details
 
+## Fast Tier: LIP Embedding Re-ranking
+
+When no SCIP index is available (LSP-only setup), PPR can't run — there's no symbol graph. CKB uses **LIP v2.0 semantic similarity** at two levels.
+
+### Level 1 — Re-ranking (FTS results exist)
+
+```
+FTS5 symbol search → lexical ranking
+                              ↓
+    LIP GetEmbeddingsBatch(all candidate file URIs)   ← single round-trip
+                              ↓
+         centroid of top-5 seed embeddings (L2-normalised)
+                              ↓
+  score = 0.6 × lexical_position + 0.4 × dot_product(vec, centroid)
+                              ↓
+                     re-sorted results
+```
+
+The centroid of the top lexically-ranked files acts as a "query neighbourhood" — results from semantically similar files rise, exactly as PPR lifts graph-adjacent symbols.
+
+### Level 2 — Semantic fallback (FTS found nothing)
+
+When no symbol name matches the query literally, CKB falls back to LIP's nearest-neighbour index:
+
+```
+LIP NearestByTextFiltered(query, top_k=20, filter="", min_score=0)
+                              ↓                  ← HNSW index on all repo files
+  for each matching file URI:
+      resolve symbols from FTS content table
+                              ↓
+  deduplicated symbol results, scored by LIP similarity
+                              ↓
+  LIP re-ranking pass (same centroid algorithm)
+```
+
+This is the path for queries like "connection pool with retry" or "rate limiter token bucket" where no symbol is named that literally. Works without SCIP, without LSP — LIP alone is sufficient.
+
+The `filter` parameter accepts glob patterns (e.g. `"internal/api/**"`) to restrict results to specific directory subtrees.
+
+### Graceful degradation
+
+All LIP calls degrade silently. If LIP is not running:
+- Re-ranking: lexical order is preserved (0.6 × position still dominates)
+- Semantic fallback: skipped, empty results returned
+- No errors, no configuration required
+
+### Activating LIP
+
+LIP is a separate persistent daemon. When it's running and has indexed your repo, CKB picks it up automatically — no configuration required for the code graph. Semantic embeddings require an extra env var.
+
+**Install** (requires Rust/cargo):
+
+```bash
+cargo install lip-cli          # installs lip-cli v2.0 from crates.io
+```
+
+**Start (code graph only — no embeddings required)**:
+
+```bash
+lip daemon --socket ~/.local/share/lip/lip.sock
+lip index .                    # index the current repo (tree-sitter, no HTTP)
+```
+
+**Enable semantic embeddings** (optional — required for nearest-by-text, novelty, boundaries):
+
+```bash
+# Set before starting the daemon. Use any OpenAI-compatible endpoint.
+# Ollama example (nomic-embed-text handles files up to ~8k tokens):
+export LIP_EMBEDDING_URL=http://localhost:11434/v1/embeddings
+export LIP_EMBEDDING_MODEL=nomic-embed-text    # matches your model name
+lip daemon --socket ~/.local/share/lip/lip.sock
+lip index .
+```
+
+> **Large files**: models with small context windows (8k tokens) will silently skip files over that limit. You'll see `N pending` in `ckb doctor`. Use a model with 32k+ context or a truncating proxy to reach 100% coverage.
+
+**Verify**:
+
+```bash
+ckb doctor
+# ✓ lip: LIP daemon running — 486 files indexed; 99% embedded (483/486 files)
+# ✗ lip: LIP daemon not running → cargo install lip-cli
+```
+
+LIP v2.0 is published as two crates. See the [LIP website](https://lip-sigma.vercel.app) and [documentation](https://lip-sigma.vercel.app/docs) for full details.
+
+| Crate | Purpose | Install |
+|-------|---------|---------|
+| [`lip-core`](https://crates.io/crates/lip-core) | Library (Rust API) | add to `Cargo.toml` |
+| [`lip-cli`](https://crates.io/crates/lip-cli) | CLI + daemon | `cargo install lip-cli` |
+
+---
+
+## LIP v2.0 Features Integrated in CKB
+
+Beyond basic embedding lookup, CKB v8.x uses the following LIP v2.0 functions:
+
+| LIP Function | CKB Integration |
+|---|---|
+| `NearestByTextFiltered` | `searchSymbols` — semantic fallback + re-ranking with optional file-glob filter |
+| `NearestByFileFiltered` | `getAffectedTests` — finds semantically proximate `*_test.go` files |
+| `FindBoundaries` | `explainFile` — appends `semantic_boundaries` (per-region shift magnitude) |
+| `NoveltyScore` | `reviewPR` — `semantic-novelty` check flags files with score ≥ 0.7 |
+| `SimilarityMatrix` | `getArchitecture` — emits `semantic_coupling` matrix across modules |
+| `GetCentroid` | `getArchitecture` — computes repo-level embedding centroid |
+| `Coverage` | `doctor` — reports `%` of repo files embedded |
+| `StaleEmbeddings` | `doctor` — counts files with outdated embeddings |
+| `ExplainMatch` | Available directly via `lip.ExplainMatch` for custom tooling |
+| `BatchNearestByText` | Available for batch semantic search |
+| `Cluster` | Available for grouping semantically similar files |
+| `SemanticDiff` | Available for comparing text blobs by embedding distance |
+| `NearestByContrast` | Available for contrast-based retrieval (like X but not Y) |
+| `Outliers` | Available for finding semantically isolated files |
+| `ExtractTerminology` | Available for domain term extraction |
+
+All calls degrade silently — CKB never errors if LIP is unavailable.
+
+---
+
 ## Configuration
 
-No configuration required. Hybrid retrieval is automatic when:
+No configuration required. Hybrid retrieval is automatic:
 
-1. SCIP index is available (`ckb index` was run)
-2. Search returns more than 3 results
-3. Symbol graph has nodes
+- **Standard tier** (SCIP available): PPR over symbol graph, activates when result count > 3
+- **Fast tier** (LSP-only): LIP embedding re-ranking, activates when result count > 3 and LIP is running
 
 ### Disabling PPR
 
@@ -240,11 +358,12 @@ Hybrid retrieval is based on 2024-2025 research:
 
 Per CKB's "structured over semantic" principle:
 
-| Feature | Why Skipped |
-|---------|-------------|
-| Embeddings | Adds complexity, PPR sufficient for code navigation |
-| Learned reranker | Deterministic scoring works well |
-| External vector DB | Violates single-binary principle |
+| Feature | Status | Rationale |
+|---------|--------|-----------|
+| Embeddings (Standard tier) | Not used | PPR over SCIP graph is sufficient and deterministic |
+| Embeddings (Fast tier) | Used via LIP | Graph unavailable; LIP similarity fills the gap |
+| Learned reranker | Not used | Deterministic scoring is auditable and reproducible |
+| External vector DB | Not used | Violates single-binary principle; LIP is a local daemon |
 
 ## Troubleshooting
 

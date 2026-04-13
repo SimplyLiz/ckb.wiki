@@ -4,18 +4,69 @@ Honest guidance on what CKB does well, where it struggles, and how to validate r
 
 > **TL;DR:** CKB is excellent for static code navigation and comprehension. It's not magic—it has blind spots around dynamic behavior, and you should always verify critical decisions by opening the actual code.
 
-> **Note:** This page assumes you have a SCIP index. For language-specific support levels and how to set up indexing, see [[Language Support]].
+> **Note:** This page covers both SCIP-indexed (Standard tier) and LSP-only (Fast tier) setups. For language-specific support levels and how to set up indexing, see [[Language Support]].
 
 ---
 
 ## Table of Contents
 
+- [Before You Have a SCIP Index](#before-you-have-a-scip-index) — Fast tier expectations
 - [Best-Fit Tasks](#best-fit-tasks) — Where CKB shines
 - [Low-Impact Tasks](#low-impact-tasks) — Where CKB adds less value
 - [Known Blind Spots](#known-blind-spots) — What CKB can miss
 - [Confidence Levels](#confidence-levels) — What the numbers mean
 - [How to Validate](#how-to-validate) — Always verify critical decisions
 - [When to Trust Results](#when-to-trust-results) — Rules of thumb
+
+---
+
+## Before You Have a SCIP Index
+
+If you haven't run `ckb index` yet — or if you're using a language with no SCIP indexer — CKB operates in **Fast tier**: LSP for structural queries, Git for history, and semantic search via LIP if you have it running.
+
+This is a perfectly usable baseline. Here's what changes:
+
+| Capability | Standard (SCIP) | Fast (LSP-only) |
+|---|---|---|
+| Symbol search ranking | PPR over call graph | LIP embedding similarity (if available), else lexical |
+| Reference finding | Complete, cross-file | Within LSP workspace scope |
+| Call graphs | Full static callgraph | Limited to what gopls / tsserver reports |
+| Impact analysis confidence | High (0.90+) | Low (0.50–0.70) |
+| Dead code detection | Yes | No |
+| Search speed | Instant (index lookup) | 100–500ms (LSP round-trip) |
+
+### Search quality in Fast tier
+
+Without the SCIP symbol graph, PPR re-ranking can't run. CKB instead uses **LIP embedding similarity** as a second ranking signal: it fetches embedding vectors for candidate files from the LIP daemon and re-ranks by semantic similarity to the top lexical hits. If LIP isn't running, search falls back to pure lexical ranking — still useful, just not as precise.
+
+To check which tier you're in:
+
+```bash
+ckb status
+# SCIP: not available → Fast tier
+# SCIP: available     → Standard tier
+```
+
+### Getting to Standard tier
+
+```bash
+# Go
+go install github.com/sourcegraph/scip-go/cmd/scip-go@latest
+scip-go --repository-root=.
+
+# TypeScript / JS
+npm install -g @sourcegraph/scip-typescript
+scip-typescript index
+
+# Python
+pip install scip-python
+scip-python index .
+
+# Then load the index
+ckb index
+```
+
+Indexing a typical 10k-file repo takes under a minute. Once it's done, all features become available immediately without restarting.
 
 ---
 

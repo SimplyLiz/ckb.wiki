@@ -56,9 +56,18 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 - **Token-optimized** — 83% reduction in LLM context usage with presets
 - **Language-agnostic** — Go, TypeScript, Python, Rust, Java, and more
 
-### What's New in v8.1
+### What's New in v9.0
 
-v8.1 adds **refactoring intelligence** — tools that help you plan and execute refactoring safely:
+v9.0 adds **LIP v2.0 semantic integration** — deep embedding-based intelligence across the tool suite, plus the refactoring tools from v8.1:
+
+**Semantic layer (v9.0, requires [LIP v2.0](https://lip-sigma.vercel.app)):**
+- **Semantic search re-ranking** — `searchSymbols` uses LIP nearest-neighbour for natural-language queries
+- **PR novelty detection** — `reviewPR` adds `semantic-novelty` check (files with no semantic neighbours flagged)
+- **Semantic test discovery** — `getAffectedTests` finds test files by embedding proximity
+- **File boundary analysis** — `explainFile` appends per-region shift magnitude (`semantic_boundaries`)
+- **Architecture coupling matrix** — `getArchitecture` adds `semantic_coupling` across modules
+
+**Refactoring intelligence (v8.1):**
 
 - **Dependency cycle detection** — `findCycles` uses Tarjan's SCC algorithm to find circular dependencies at module, directory, or file level
 - **Proactive refactoring suggestions** — `suggestRefactorings` identifies complexity, coupling, dead code, and extract candidates
@@ -179,11 +188,12 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 
 | Feature | Description |
 |---------|-------------|
-| Multi-backend orchestration | Routes queries to SCIP, LSP, or Git automatically |
+| Multi-backend orchestration | Routes queries to SCIP, LSP, Git, or LIP automatically |
 | Stable symbol identity | IDs survive renames, moves, and refactoring |
 | Smart compression | Token budgets, truncation, drilldown suggestions |
 | Three-tier caching | Query, view, and negative caches with auto-invalidation |
 | [[Presets\|Tool presets]] | Load 14-96 tools based on task (83% token savings) |
+| [[Hybrid Retrieval\|LIP semantic layer]] | Optional [LIP v2.0](https://lip-sigma.vercel.app) embedding daemon for semantic search, novelty, test discovery, boundaries |
 
 ## Use Cases
 
@@ -242,7 +252,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[Telemetry]] | Runtime observability with OpenTelemetry |
 | [[Doc-Symbol Linking]] | Documentation-code linking |
 | [[Incremental Indexing]] | Fast index updates (Go) |
-| [[Hybrid Retrieval]] | Graph-based search ranking |
+| [[Hybrid Retrieval]] | Graph-based search ranking + LIP v2.0 semantic embeddings |
 
 ### Reference
 | Page | Description |
@@ -252,6 +262,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[Configuration]] | All configuration options |
 | [[Authentication]] | API tokens and rate limiting |
 | [[Architecture]] | System design |
+| [[Cartographer]] | Architectural intelligence — what it adds and how to build with it |
 | [[Performance]] | Latency targets and benchmarks |
 | [[Contributing]] | Development guidelines |
 
@@ -321,7 +332,7 @@ ckb mcp
 
 ## MCP Tools
 
-CKB exposes 96 tools through the Model Context Protocol. Use [[Presets]] to load only what you need:
+CKB exposes 96+ tools through the Model Context Protocol (v9.0). Use [[Presets]] to load only what you need:
 
 | Preset | Tools | Best For |
 |--------|-------|----------|
