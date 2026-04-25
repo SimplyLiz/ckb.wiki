@@ -1,8 +1,8 @@
 # MCP Tools Reference
 
-Complete documentation for all CKB MCP tools (v9.0). For setup instructions, see [[MCP-Integration]].
+Complete documentation for all CKB MCP tools (v9.2). For setup instructions, see [[MCP-Integration]].
 
-> **LIP-enhanced tools** — Several tools produce richer output when the [LIP v2.0](https://lip-sigma.vercel.app) semantic daemon is running ([docs](https://lip-sigma.vercel.app/docs)). These are marked ✦ below. All enhancements degrade silently when LIP is unavailable.
+> **LIP-enhanced tools** — Several tools produce richer output when the [LIP v2.3+](https://lip-sigma.vercel.app) semantic daemon is running ([docs](https://lip-sigma.vercel.app/docs)). These are marked ✦ below. All enhancements degrade silently when LIP is unavailable.
 
 ## Tools Overview
 
@@ -34,6 +34,7 @@ Complete documentation for all CKB MCP tools (v9.0). For setup instructions, see
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
 | `getArchitecture` ✦ | Heavy | Architecture overview; LIP adds semantic coupling matrix + repo centroid | v5.2 ✓ |
+| `renderArchitecture` | Heavy | Render module graph as Mermaid or Graphviz DOT (Cartographer 3.0.0) | v9.2 ✓ |
 | `getHotspots` | Heavy | Volatile areas with trends | v6.0 ✓ |
 | `listKeyConcepts` | Heavy | Domain concepts | v5.2 ✓ |
 | `recentlyRelevant` | Heavy | What matters now? | v5.2 ✓ |
@@ -46,8 +47,10 @@ Complete documentation for all CKB MCP tools (v9.0). For setup instructions, see
 | `explainSymbol` | Cheap | AI-friendly explanation | v5.1 ✓ |
 | `justifySymbol` | Heavy | Keep/remove verdict | v5.1 ✓ |
 | `findReferences` | Heavy | Find all usages | v5.1 ✓ |
-| `analyzeImpact` | Heavy | Change risk (single symbol) | v5.1 ✓ |
+| `analyzeImpact` ✦ | Heavy | Change risk (single symbol); LIP v2.3+ adds semantic coupling | v5.1 ✓ |
 | `analyzeChange` | Heavy | Change risk (git diff) | v7.5 ✓ |
+| `analyzeOutgoingImpact` ✦ | Heavy | Cross-repo blast radius via LIP `query_outgoing_impact` | v9.2 ✓ |
+| `symbolExists` | Cheap | Fast yes/no existence probe with confidence | v9.2 ✓ |
 
 See [[Impact-Analysis]] for comprehensive documentation on both tools.
 
@@ -955,7 +958,7 @@ Analyze a pull request for risk, affected modules, and suggested reviewers.
 
 ### reviewPR
 
-Run a comprehensive PR review with 20 quality checks. See [[Code Review]] for full documentation.
+Run a comprehensive PR review with 21 quality checks. See [[Code Review]] for full documentation.
 
 **Budget:** Heavy
 

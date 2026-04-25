@@ -34,7 +34,7 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 
 | Task | How CKB Helps |
 |------|---------------|
-| "Run a full code review" | `ckb review` runs 20 checks: breaking, secrets, complexity, health, coupling, dead-code, test-gaps, blast-radius, bug-patterns, and more |
+| "Run a full code review" | `ckb review` runs 21 checks: breaking, secrets, complexity, health, coupling, dead-code, test-gaps, blast-radius, bug-patterns, and more |
 | "How risky is this PR?" | `ckb review` returns a score (0-100), verdict, and key risks |
 | "Who should review this?" | `ckb reviewers` suggests reviewers from CODEOWNERS + git history |
 | "Is this PR too big?" | `ckb review` suggests how to split large PRs into independent clusters |
@@ -49,7 +49,7 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 
 | Task | How CKB Helps |
 |------|---------------|
-| Discover CKB capabilities | Agent card at `/.well-known/agent-card.json` lists all 80+ skills |
+| Discover CKB capabilities | Agent card at `/.well-known/agent-card.json` lists all 110+ skills |
 | Invoke CKB from another agent | A2A protocol (JSON-RPC + HTTP+JSON) with task lifecycle |
 | Stream long-running operations | SSE streaming for PR review, architecture refresh |
 | Get notified when tasks complete | Push notification webhooks |
@@ -305,6 +305,26 @@ ckb impact diff --depth=3
 
 **See:** [[Impact-Analysis]] for full documentation.
 
+#### Cross-Repo Outgoing Impact (v9.2)
+Trace a symbol's blast radius across federated repositories — not just inside the current repo.
+
+```bash
+# Available via MCP tool: analyzeOutgoingImpact
+# Routes through LIP query_outgoing_impact
+```
+
+**Value:** A public API in repo A may have callers in repos B, C, D. Outgoing impact follows those edges through LIP and returns aggregated risk + per-repo caller counts. Pairs with federation for true monorepo/polyrepo refactors.
+
+#### Symbol Existence Probe (v9.2)
+Fast yes/no with confidence — useful before expensive impact or reference lookups.
+
+```bash
+# MCP tool: symbolExists
+# Returns: { exists: bool, confidence: 0.0-1.0, alias_chain?: [...] }
+```
+
+**Value:** Agents that plan multi-step refactors can branch cheaply. A 0.95-confidence "yes" lets you skip a full `searchSymbols` round-trip; a 0.4-confidence answer signals you should ask for a fingerprint or path hint.
+
 #### Risk Audit
 Multi-factor risk scoring based on 8 weighted signals.
 
@@ -423,6 +443,19 @@ ckb arch
 ```
 
 **Value:** Get a map of the system in seconds. See how modules connect without reading every import statement.
+
+#### Architecture Diagrams (v9.2)
+Render the live module graph as Mermaid or Graphviz, no external tooling required.
+
+```bash
+# Mermaid (renders inline in GitHub, GitLab, Notion)
+ckb arch render --format=mermaid > architecture.mmd
+
+# Graphviz DOT (pipe to dot for SVG/PNG)
+ckb arch render --format=dot | dot -Tsvg > architecture.svg
+```
+
+**Value:** Diagrams stay in sync with the code — Cartographer 3.0.0 walks the same graph that powers `ckb arch`, so renames and new modules show up the next time you run it. Available as MCP tool `renderArchitecture`.
 
 #### Module Overview
 Boundaries, responsibilities, and owners for any module.

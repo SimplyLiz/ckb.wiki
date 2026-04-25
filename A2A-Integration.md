@@ -215,7 +215,7 @@ All 80+ CKB tools are automatically exposed as A2A skills. Skills are invoked by
 | `explore` | Comprehensive area exploration (compound) |
 | `understand` | Deep-dive into a function or type (compound) |
 | `prepareChange` | Impact analysis before modifying code (compound) |
-| `reviewPR` | Run 20 quality checks on a PR |
+| `reviewPR` | Run 21 quality checks on a PR |
 | `auditCompliance` | Run compliance audit (GDPR, SOC2, etc.) |
 | `reindex` | Trigger index refresh |
 | `getStatus` | System health and index freshness |

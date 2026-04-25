@@ -460,6 +460,25 @@ Risk levels:
 - **High** 0.6-0.8
 - **Critical** > 0.8
 
+### Cross-Repo Outgoing Impact (v9.2)
+
+`analyzeImpact` answers "who depends on this symbol *inside this repo*". `analyzeOutgoingImpact` extends that across federated repos by routing through LIP's `query_outgoing_impact` RPC.
+
+**MCP tool:** `analyzeOutgoingImpact`
+
+```json
+{
+  "symbol": "ckb:repo-a:sym:abc123",
+  "depth": 2
+}
+```
+
+Returns per-repo caller counts, aggregated risk, and the LIP edges traversed. Only meaningful when LIP v2.3+ is running across multiple federated repos. Degrades silently to single-repo `analyzeImpact` semantics if no remote LIPs are reachable.
+
+### Symbol Existence Probe (v9.2)
+
+`symbolExists` is a cheap pre-flight check: returns `{ exists, confidence, alias_chain? }` without loading the full symbol record. Use it in agent planning loops before expensive `analyzeImpact` or `findReferences` calls.
+
 ---
 
 ## Git Diff Impact Analysis

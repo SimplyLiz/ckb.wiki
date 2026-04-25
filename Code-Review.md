@@ -708,7 +708,7 @@ The full `ReviewPRResponse` contains:
 | `verdict` | string | `"pass"`, `"warn"`, or `"fail"` |
 | `score` | int | 0-100 review score |
 | `summary` | object | File counts, LOC, modules, languages |
-| `checks` | array | 20 check results with status, severity, duration |
+| `checks` | array | 21 check results with status, severity, duration |
 | `findings` | array | Actionable items with file, line, message, suggestion, tier |
 | `reviewers` | array | Suggested reviewers from CODEOWNERS + git blame |
 | `generated` | array | Detected generated files with reasons |

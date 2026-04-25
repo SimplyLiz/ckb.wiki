@@ -30,7 +30,7 @@ chmod +x .git/hooks/pre-commit
 
 | Workflow | File | Purpose |
 |----------|------|---------|
-| [**PR Review**](#pr-review) | `pr-review.yml` | **Recommended** — unified review with 20 checks, PR comment, SARIF |
+| [**PR Review**](#pr-review) | `pr-review.yml` | **Recommended** — unified review with 21 checks, PR comment, SARIF |
 | [Starter Template](#starter-template) | `starter-template.yml` | Modular template, delete sections you don't need |
 | [Full Showcase](#full-showcase) | `full-showcase.yml` | Complete demo — all features, CKB's own workflow |
 | [Impact Comment](#impact-comment) | `impact-comment.yml` | Simple PR comment widget (minimal setup) |
@@ -79,7 +79,7 @@ chmod +x .git/hooks/pre-commit
 
 **File:** [`examples/github-actions/pr-review.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-review.yml)
 
-The recommended workflow for PR review. Runs `ckb review` with all 20 quality checks: breaking changes, secrets, tests, complexity, code health, coupling gaps, hotspots, risk scoring, critical paths, traceability, reviewer independence, generated file detection, change classification, PR split suggestion, dead code, test gaps, blast radius, comment drift, format consistency, and bug patterns.
+The recommended workflow for PR review. Runs `ckb review` with all 21 quality checks: breaking changes, secrets, tests, complexity, code health, coupling gaps, hotspots, risk scoring, critical paths, traceability, reviewer independence, generated file detection, change classification, PR split suggestion, dead code, unwired modules, test gaps, blast radius, comment drift, format consistency, and bug patterns.
 
 ### What It Does
 

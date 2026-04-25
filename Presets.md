@@ -1,12 +1,12 @@
 # Tool Presets
 
-CKB exposes 96 tools via MCP, but most sessions only need a subset. **Presets** group tools by workflow, reducing token overhead by up to 83% while maintaining full functionality.
+CKB exposes 110 tools via MCP, but most sessions only need a subset. **Presets** group tools by workflow, reducing token overhead by up to 77% while maintaining full functionality.
 
 ## Why Presets Matter
 
 > "My MCP tools were consuming 66,000+ tokens before I even started a conversation." — Community feedback
 
-Every MCP tool definition consumes context window tokens. With 96 tools, the full `tools/list` response costs ~13,000 tokens before you even ask a question. Presets solve this by exposing only relevant tools.
+Every MCP tool definition consumes context window tokens. With 110 tools, the full `tools/list` response costs ~17,000 tokens before you even ask a question. Presets solve this by exposing only relevant tools.
 
 ## Quick Reference
 
@@ -24,13 +24,13 @@ Available presets:
 
   PRESET        TOOLS         TOKENS  DESCRIPTION
   ------        -----         ------  -----------
-  core             24     ~3k tokens  Quick navigation, search, impact analysis (default)
-  review           40     ~5k tokens  Code review, compliance, ownership
-  refactor         39     ~5k tokens  Refactoring analysis with coupling, dead code, SRP
-  federation       35     ~4k tokens  Multi-repo queries and cross-repo visibility
-  docs             27     ~3k tokens  Documentation-symbol linking and coverage
-  ops              33     ~4k tokens  Diagnostics, daemon, webhooks, jobs
-  full             96     ~13k tokens Complete feature set (all tools)
+  core             25     ~4k tokens  Quick navigation, search, impact analysis (default)
+  review           42     ~8k tokens  Code review, compliance, ownership
+  refactor         42     ~8k tokens  Refactoring analysis with coupling, dead code, SRP
+  federation       46     ~7k tokens  Multi-repo queries and cross-repo visibility
+  docs             34     ~5k tokens  Documentation-symbol linking and coverage
+  ops              43     ~6k tokens  Diagnostics, daemon, webhooks, jobs
+  full            110    ~17k tokens  Complete feature set (all tools)
 
 Use: ckb mcp --preset=<name>
 ```
@@ -39,7 +39,7 @@ Use: ckb mcp --preset=<name>
 
 ### `core` (Default)
 
-**21 tools | ~3k tokens**
+**25 tools | ~4k tokens**
 
 The default preset enables the "Investigate & Assess Impact" workflow—sufficient for most coding sessions.
 
@@ -58,7 +58,7 @@ The default preset enables the "Investigate & Assess Impact" workflow—sufficie
 
 ### `review`
 
-**40 tools | ~5k tokens** (core + 6 tools)
+**42 tools | ~8k tokens** (core + review-specific tools)
 
 Code review workflow with ownership and PR analysis.
 
@@ -77,7 +77,7 @@ Code review workflow with ownership and PR analysis.
 
 ### `refactor`
 
-**39 tools | ~5k tokens** (core + 15 tools)
+**42 tools | ~8k tokens** (core + refactor-specific tools)
 
 Refactoring analysis with coupling detection, dead code identification, cycle detection, and proactive suggestions.
 
@@ -103,7 +103,7 @@ Refactoring analysis with coupling detection, dead code identification, cycle de
 
 ### `docs`
 
-**40 tools | ~5k tokens** (core + 6 tools)
+**34 tools | ~5k tokens** (core + docs-specific tools)
 
 Documentation-symbol linking and coverage analysis.
 
@@ -122,7 +122,7 @@ Documentation-symbol linking and coverage analysis.
 
 ### `ops`
 
-**39 tools | ~5k tokens** (core + 15 tools)
+**43 tools | ~6k tokens** (core + ops-specific tools)
 
 Operational tools for daemon management, jobs, and webhooks.
 
@@ -141,7 +141,7 @@ Operational tools for daemon management, jobs, and webhooks.
 
 ### `federation`
 
-**35 tools | ~4k tokens** (core + 11 tools)
+**46 tools | ~7k tokens** (core + federation-specific tools)
 
 Multi-repository queries and cross-repo visibility.
 
@@ -165,7 +165,7 @@ Multi-repository queries and cross-repo visibility.
 
 ### `full`
 
-**92 tools | ~11k tokens**
+**110 tools | ~17k tokens**
 
 All available tools. Use when you need capabilities not covered by other presets.
 
@@ -231,9 +231,9 @@ This means you can start with `core` and let the AI expand when needed, rather t
 CKB shows token savings at startup:
 
 ```
-CKB MCP Server v7.5.0
-  Active tools: 14 / 76 (18%)
-  Estimated context: ~2k tokens
+CKB MCP Server v9.2.0
+  Active tools: 25 / 110 (23%)
+  Estimated context: ~4k tokens
   Preset: core
 ```
 
@@ -243,12 +243,12 @@ The `getStatus` tool also returns token efficiency metrics:
 {
   "preset": {
     "active": "core",
-    "exposed": 14,
-    "total": 76,
+    "exposed": 25,
+    "total": 110,
     "expanded": false,
-    "estimatedTokens": 1529,
-    "fullPresetTokens": 9040,
-    "tokenSavings": "83%"
+    "estimatedTokens": 4000,
+    "fullPresetTokens": 17000,
+    "tokenSavings": "77%"
   }
 }
 ```

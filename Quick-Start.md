@@ -371,7 +371,7 @@ If you prefer manual setup, add to `.mcp.json` in your project:
 }
 ```
 
-Available presets: `core` (default, 24 tools), `review`, `refactor`, `docs`, `ops`, `federation`, `full` (96 tools). See [[Presets]] for details.
+Available presets: `core` (default, 25 tools), `review`, `refactor`, `docs`, `ops`, `federation`, `full` (110 tools). See [[Presets]] for details.
 
 **Using local binary (build from source):**
 ```json

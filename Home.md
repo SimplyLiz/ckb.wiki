@@ -53,14 +53,26 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 
 - **Incremental indexing** — Update in seconds, not minutes
 - **Multi-repo federation** — Query across all your repositories
-- **Token-optimized** — 83% reduction in LLM context usage with presets
+- **Token-optimized** — 77% reduction in LLM context usage with presets
 - **Language-agnostic** — Go, TypeScript, Python, Rust, Java, and more
 
-### What's New in v9.0
+### What's New in v9.2
 
-v9.0 adds **LIP v2.0 semantic integration** — deep embedding-based intelligence across the tool suite, plus the refactoring tools from v8.1:
+v9.2 expands impact analysis and architectural intelligence:
 
-**Semantic layer (v9.0, requires [LIP v2.0](https://lip-sigma.vercel.app)):**
+**v9.2 — Outgoing impact + architecture rendering:**
+- **Cross-repo outgoing impact** — `analyzeOutgoingImpact` traces a symbol's blast radius across federated repos via LIP `query_outgoing_impact`
+- **Symbol existence probe** — `symbolExists` returns a fast yes/no (with confidence) before expensive lookups
+- **Architecture diagrams** — `renderArchitecture` (Cartographer 3.0.0) emits Mermaid/Graphviz from the live module graph
+- **LIP v2.3 semantic coupling** — `analyzeImpact` blast radius enriched with semantic coupling scores
+
+**v9.1 — LIP utilisation + index UX:**
+- `stream_context`, `query_expansion`, `explain_match` wired into the query path
+- Index status surfaces freshness tier, commits-behind, and human-readable age
+- Bug-pattern detection sharper (fewer false positives on test fixtures)
+- Removed heavy dist/ noise from review and audit scans
+
+**LIP v2.3+ semantic layer (requires [LIP](https://lip-sigma.vercel.app)):**
 - **Semantic search re-ranking** — `searchSymbols` uses LIP nearest-neighbour for natural-language queries
 - **PR novelty detection** — `reviewPR` adds `semantic-novelty` check (files with no semantic neighbours flagged)
 - **Semantic test discovery** — `getAffectedTests` finds test files by embedding proximity
@@ -156,7 +168,7 @@ ckb review --format=markdown
 
 CKB provides:
 ├── Verdict: PASS/WARN/FAIL with score (0-100)
-├── 20 quality checks: breaking, secrets, tests, complexity, health, bug-patterns, ...
+├── 21 quality checks: breaking, secrets, tests, complexity, health, bug-patterns, ...
 ├── Key risks and per-file findings
 ├── Code health grades (A-F) with before/after delta
 ├── Suggested reviewers from CODEOWNERS + git blame
@@ -192,8 +204,8 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | Stable symbol identity | IDs survive renames, moves, and refactoring |
 | Smart compression | Token budgets, truncation, drilldown suggestions |
 | Three-tier caching | Query, view, and negative caches with auto-invalidation |
-| [[Presets\|Tool presets]] | Load 14-96 tools based on task (83% token savings) |
-| [[Hybrid Retrieval\|LIP semantic layer]] | Optional [LIP v2.0](https://lip-sigma.vercel.app) embedding daemon for semantic search, novelty, test discovery, boundaries |
+| [[Presets\|Tool presets]] | Load 25-110 tools based on task (77% token savings) |
+| [[Hybrid Retrieval\|LIP semantic layer]] | Optional [LIP v2.3+](https://lip-sigma.vercel.app) embedding daemon for semantic search, novelty, test discovery, boundaries, outgoing impact |
 
 ## Use Cases
 
@@ -237,7 +249,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[Presets]] | Tool presets for token optimization |
 | [[CI/CD Integration]] | GitHub Actions and automated analysis |
 | [[Workflow Examples]] | Production-ready CI/CD workflow templates |
-| [[Code Review]] | **Unified PR review with 20 quality checks** |
+| [[Code Review]] | **Unified PR review with 21 quality checks** |
 | [[Quality Gates]] | Complexity, risk, coupling, and coverage gates |
 | [[Daemon Mode]] | Always-on service with webhooks |
 | [[Index Management]] | Automatic refresh, branch switching, freshness |
@@ -252,12 +264,12 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[Telemetry]] | Runtime observability with OpenTelemetry |
 | [[Doc-Symbol Linking]] | Documentation-code linking |
 | [[Incremental Indexing]] | Fast index updates (Go) |
-| [[Hybrid Retrieval]] | Graph-based search ranking + LIP v2.0 semantic embeddings |
+| [[Hybrid Retrieval]] | Graph-based search ranking + LIP v2.3+ semantic embeddings |
 
 ### Reference
 | Page | Description |
 |------|-------------|
-| [[MCP Tools]] | Complete MCP tool reference (96 tools) |
+| [[MCP Tools]] | Complete MCP tool reference (110 tools) |
 | [[API Reference]] | HTTP API documentation |
 | [[Configuration]] | All configuration options |
 | [[Authentication]] | API tokens and rate limiting |
@@ -332,16 +344,17 @@ ckb mcp
 
 ## MCP Tools
 
-CKB exposes 96+ tools through the Model Context Protocol (v9.0). Use [[Presets]] to load only what you need:
+CKB exposes 110 tools through the Model Context Protocol (v9.2). Use [[Presets]] to load only what you need:
 
 | Preset | Tools | Best For |
 |--------|-------|----------|
-| `core` | 21 | General development (default) |
-| `review` | 27 | PR reviews, ownership |
-| `refactor` | 33 | Refactoring, dead code, cycles |
-| `docs` | 27 | Documentation maintenance |
-| `federation` | 35 | Multi-repo work |
-| `full` | 92 | Everything |
+| `core` | 25 | General development (default) |
+| `review` | 42 | PR reviews, ownership |
+| `refactor` | 42 | Refactoring, dead code, cycles |
+| `docs` | 34 | Documentation maintenance |
+| `federation` | 46 | Multi-repo work |
+| `ops` | 43 | Daemon, jobs, webhooks |
+| `full` | 110 | Everything |
 
 ```bash
 ckb mcp --preset=review

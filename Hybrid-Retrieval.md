@@ -1,6 +1,6 @@
-# Hybrid Retrieval (v7.4 / LIP v2.0)
+# Hybrid Retrieval (v7.4 / LIP v2.3+)
 
-CKB v7.4 introduced hybrid retrieval that combines graph-based ranking with traditional text search to dramatically improve search quality. CKB v8.x extends this with **LIP v2.0** semantic embeddings for deeper integration: novelty detection in PRs, semantic test discovery, file boundary analysis, and architecture coupling signals.
+CKB v7.4 introduced hybrid retrieval that combines graph-based ranking with traditional text search to dramatically improve search quality. CKB v8.x extends this with **LIP v2.3+** semantic embeddings for deeper integration: novelty detection in PRs, semantic test discovery, file boundary analysis, and architecture coupling signals.
 
 ## Overview
 
@@ -206,7 +206,7 @@ The `exportForLLM` tool now includes an **organizer** step that structures outpu
 
 ## Fast Tier: LIP Embedding Re-ranking
 
-When no SCIP index is available (LSP-only setup), PPR can't run — there's no symbol graph. CKB uses **LIP v2.0 semantic similarity** at two levels.
+When no SCIP index is available (LSP-only setup), PPR can't run — there's no symbol graph. CKB uses **LIP v2.3+ semantic similarity** at two levels.
 
 ### Level 1 — Re-ranking (FTS results exist)
 
@@ -288,7 +288,7 @@ ckb doctor
 # ✗ lip: LIP daemon not running → cargo install lip-cli
 ```
 
-LIP v2.0 is published as two crates. See the [LIP website](https://lip-sigma.vercel.app) and [documentation](https://lip-sigma.vercel.app/docs) for full details.
+LIP v2.3+ is published as two crates. See the [LIP website](https://lip-sigma.vercel.app) and [documentation](https://lip-sigma.vercel.app/docs) for full details.
 
 | Crate | Purpose | Install |
 |-------|---------|---------|
@@ -297,9 +297,9 @@ LIP v2.0 is published as two crates. See the [LIP website](https://lip-sigma.ver
 
 ---
 
-## LIP v2.0 Features Integrated in CKB
+## LIP v2.3+ Features Integrated in CKB
 
-Beyond basic embedding lookup, CKB v8.x uses the following LIP v2.0 functions:
+Beyond basic embedding lookup, CKB v8.x uses the following LIP v2.3+ functions:
 
 | LIP Function | CKB Integration |
 |---|---|
