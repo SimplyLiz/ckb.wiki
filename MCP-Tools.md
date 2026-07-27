@@ -1,8 +1,10 @@
 # MCP Tools Reference
 
-Complete documentation for all CKB MCP tools (v9.2). For setup instructions, see [[MCP-Integration]].
+Complete documentation for all CKB MCP tools (v9.3). For setup instructions, see [[MCP-Integration]].
 
 > **LIP-enhanced tools** — Several tools produce richer output when the [LIP v2.3+](https://lip-sigma.vercel.app) semantic daemon is running ([docs](https://lip-sigma.vercel.app/docs)). These are marked ✦ below. All enhancements degrade silently when LIP is unavailable.
+
+> **Cartographer-enhanced tools** — Others gain a fast, SCIP-free structural tier when the binary is linked against the Cartographer engine. macOS and Linux release builds include it; Windows ships the stub. Run `ckb doctor` to confirm, and see [[Cartographer]] for the full tool-by-tool breakdown.
 
 ## Tools Overview
 
@@ -470,6 +472,61 @@ Analyze the impact of changing a symbol. Returns direct callers, transitive call
 **v6.5:** Added `relatedDecisions` showing ADRs that affect impacted modules.
 **v7.3:** Added `docsToUpdate` listing documentation that references this symbol.
 **v7.6:** Added `blastRadius` summary and real `transitiveImpact` via call graph analysis.
+**v9.2:** Risk score is weighted by **bridge centrality**. The weighted-mean score is multiplied by `1 + max(bridgeScore)/1000`, capped at 2.0, so a change landing on a critical architectural path (high betweenness) scores riskier than the same-shape change in a leaf module. When the multiplier fires, an informational `bridge_centrality` factor appears in `riskScore.factors` with `weight: 0` — it applies multiplicatively, not as a weighted-mean input. Requires a Cartographer-linked build; otherwise the multiplier is 1.0 and no factor is appended.
+**v9.2:** Tier-1 tree-sitter callers discovered by LIP are folded into `directImpact` / `transitiveImpact`, deduplicated by `(file, name)`. This recovers callers that `scip-go` misses entirely — notably Go method dispatch, where it emits no `Call` roles.
+
+### analyzeOutgoingImpact
+
+Mirror of `analyzeImpact` in the forward direction: *what does this symbol call?* Returns direct and transitive **callees**, plus embedding-similar semantically coupled symbols.
+
+**Budget:** Heavy
+
+```json
+{ "symbolId": "...", "minScore": 0.6 }
+```
+
+**Parameters:**
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `symbolId` | string | required | The stable symbol ID to analyze |
+| `minScore` | number | 0.6 | Minimum cosine similarity for semantic callees. `0` disables semantic enrichment |
+
+Results flow through the same `ImpactItem` pipeline as the incoming side, with `direct-callee` and `transitive-callee` kinds replacing the caller kinds.
+
+**Requires LIP** — a daemon advertising `query_outgoing_impact` (LIP v2.3.5+). When LIP is unavailable the response is **empty with a provenance warning, never an error**, so callers don't need to branch on daemon availability. JSON consumers read these via the `ProvenanceCLI.Warnings` field.
+
+CLI equivalent:
+
+```bash
+ckb impact outgoing <symbolId>
+ckb impact outgoing <symbolId> --min-score=0.6
+```
+
+**v9.2:** Added.
+
+### symbolExists
+
+Boolean oracle for LLM grounding: does a bare symbol name have *any* declaration in the index? Built so an assistant can verify a reference **before** citing it in generated code, without spending tokens on a 20-result `searchSymbols` payload.
+
+**Budget:** Cheap — no locations, no ranking. Cheaper than both `searchSymbols` and `getSymbol` for existence checks.
+
+```json
+{ "name": "saveReport", "kinds": ["method", "function"], "scope": "packages/server/src/" }
+```
+
+**Parameters:**
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `name` | string | required | Bare symbol name to look up (e.g. `"saveReport"`, `"ENV_PATH"`) |
+| `kinds` | array | — | Optional kind filter (e.g. `["method", "function", "class", "property"]`) |
+| `scope` | string | — | Optional file-path prefix to restrict the search |
+| `includeExternal` | boolean | false | Include symbols from `node_modules` |
+
+Returns `exists`, a `matches` count, the distinct `kinds` found, and receiver names for methods and properties.
+
+Uses **exact matching rather than FTS ranking**, which is the point: `searchSymbols` may fail to match class methods or record properties by bare name, so it is not a reliable existence oracle. `symbolExists` is.
+
+**v9.2:** Added.
 
 ### getStatus
 
@@ -625,9 +682,23 @@ For incremental scope:
 
 ### doctor
 
+Run environment diagnostics and return per-check status with suggested fixes.
+
 ```json
 {}
 ```
+
+Each check reports `pass`, `warn`, or `fail` plus a message, and may carry `suggestedFixes` with a runnable command.
+
+**v9.3:** Added the `cartographer` check, reporting whether the fast structural tier (dependents, blast-radius, rollup — no SCIP index required) is linked into this binary:
+
+```
+✓ cartographer: Cartographer engine linked (v4.0.2) — fast structural tier active
+⚠ cartographer: Cartographer engine not linked — fast structural tier unavailable
+                (this build is CGO-free). Structural navigation falls back to SCIP/LSP.
+```
+
+macOS and Linux release builds link it in; Windows ships the stub. See [[Cartographer]].
 
 ---
 

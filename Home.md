@@ -56,9 +56,15 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 - **Token-optimized** — 77% reduction in LLM context usage with presets
 - **Language-agnostic** — Go, TypeScript, Python, Rust, Java, and more
 
-### What's New in v9.2
+### What's New in v9.3
 
-v9.2 expands impact analysis and architectural intelligence:
+v9.3 is a reliability and transparency release for the structural engine:
+
+**v9.3 — Fast tier, visible and hardened:**
+- **`ckb doctor` reports the Cartographer tier** — a new `cartographer` check states plainly whether the fast, SCIP-free structural tier is linked into your binary. Previously a build could silently run without it with no way to confirm.
+- **macOS/Linux release binaries ship the fast tier** — npm and Homebrew builds for `darwin` and `linux` link a pinned, checksum-verified Cartographer **v4.0.2**. Windows ships the pure-Go stub tier. See [[Cartographer]].
+- **No longer crashes on very large repos** — two unbounded recursions in the graph engine could overflow the stack and abort the whole CKB process via the FFI on a full Linux-kernel checkout (~64k files). Fixed with a 256 MB-stack pool, iterative cycle detection, and a hard depth ceiling.
+- **Accurate Go dependency edges** — import resolution is now `go.mod`-aware, eliminating fabricated dependency edges.
 
 **v9.2 — Outgoing impact + architecture rendering:**
 - **Cross-repo outgoing impact** — `analyzeOutgoingImpact` traces a symbol's blast radius across federated repos via LIP `query_outgoing_impact`

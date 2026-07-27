@@ -112,15 +112,48 @@ Cartographer is additive. If you don't build with it, you lose the architectural
 
 ---
 
+## Do You Already Have It?
+
+**On macOS and Linux, yes** — the released binaries ship with Cartographer linked in. Since v9.3 the release pipeline builds `darwin/arm64`, `darwin/amd64`, `linux/amd64` and `linux/arm64` with CGo on native runners, linking a pinned, checksum-verified prebuilt library (currently **v4.0.2**). That covers both distribution channels:
+
+```bash
+npm install -g @tastehub/ckb        # fast tier included (macOS/Linux)
+brew install simplyliz/ckb/ckb      # fast tier included (macOS/Linux)
+```
+
+**Windows ships the pure-Go stub tier** — there is no prebuilt Cartographer library for Windows upstream. Everything still works; the architectural intelligence layer degrades as described in [Without Cartographer](#without-cartographer).
+
+You only need the source build below if you're on Windows, developing CKB itself, or pinning a different Cartographer version.
+
+### Verify Which Tier You Have
+
+```bash
+ckb doctor
+```
+
+Since v9.3 `doctor` reports the tier explicitly:
+
+```
+✓ cartographer: Cartographer engine linked (v4.0.2) — fast structural tier active
+⚠ cartographer: Cartographer engine not linked — fast structural tier unavailable
+                (this build is CGO-free). Structural navigation falls back to SCIP/LSP.
+```
+
+Before v9.3 a binary could silently run without the fast tier with no way to confirm it.
+
+---
+
 ## Building with Cartographer
 
-Cartographer requires a Rust toolchain (`stable` channel). The library lives in `third_party/cartographer/`.
+Building from source requires a Rust toolchain (`stable` channel). The library lives in `third_party/cartographer/`.
 
 ### Prerequisites
 
 - Go 1.21+
 - Rust (`rustup install stable`)
 - A C compiler (Xcode Command Line Tools on macOS, `build-essential` on Debian/Ubuntu)
+
+> To skip Rust entirely, `scripts/fetch-cartographer-lib.sh <goos> <goarch>` downloads the same pinned, checksum-verified static library the release pipeline uses, then build with `-tags cartographer`.
 
 ### Build
 
@@ -147,6 +180,8 @@ go build -o bin/ckb ./cmd/ckb/...
 The stub (`internal/cartographer/bridge_stub.go`) is compiled instead: every function returns an "unavailable" error, and all callers in the query engine check `cartographer.Available()` before calling through.
 
 ### Verify
+
+`ckb doctor` is the direct check (see [Verify Which Tier You Have](#verify-which-tier-you-have)). `ckb status` shows the same thing from the analysis side:
 
 ```bash
 ckb status
@@ -207,9 +242,22 @@ src/
       types.go         ← shared Go types
 ```
 
-The Rust sources are a git subtree of the Cartographer repository. To update them:
+The Rust sources are a vendored snapshot of the CodeCartographer repository. `scripts/sync-cartographer.sh` is the **only supported path** for updating them — manual file-by-file copies drift silently (before v9.2 the vendored tree had fallen 391 lines behind on `diagram.rs` alone):
 
 ```bash
-git subtree pull --prefix src/third_party/cartographer \
-  https://github.com/SimplyLiz/Cartographer.git main --squash
+scripts/sync-cartographer.sh <path-to-upstream-cartographer-checkout>
 ```
+
+It rsyncs an explicit path list and prints the next-step commands. The prebuilt static library used by release builds is fetched separately and pinned by `scripts/fetch-cartographer-lib.sh` (currently v4.0.2), which verifies a sha256 before staging.
+
+---
+
+## Large-Repository Robustness (v9.3)
+
+Cartographer 4.0.0 hardened the recursive graph passes after the engine aborted the whole CKB process — via the FFI — on a full Linux-kernel checkout (~64k C/H files). Two unbounded recursions overflowed the stack. The fixes:
+
+- Recursive tree-sitter walkers on deeply nested (often macro-generated) C now run on a **256 MB-stack pool**.
+- Recursive `tarjan_scc` cycle detection was replaced with an **iterative** implementation.
+- The walkers carry a hard **depth ceiling of 50,000** as a belt against adversarial or generated input. For reference, the Linux kernel's measured real peak is 3,348.
+
+Because the bridge is CGo, a panic on the Rust side takes the host process with it — so this class of bug is fatal rather than degrading. `Health("/tmp/linux")` through the FFI now completes without crashing, covered by a regression test in `internal/cartographer`.
