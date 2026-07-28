@@ -58,9 +58,10 @@ npx @tastehub/ckb --help
 
 **Homebrew (macOS/Linux):**
 ```bash
-brew tap SimplyLiz/ckb
-brew install ckb
+brew install simplyliz/ckb/ckb
 ```
+
+> Use the fully-qualified name — Homebrew 6.0 requires third-party taps to be trusted, and this form grants it automatically. See [[Quick-Start]].
 
 **Build from source:**
 ```bash

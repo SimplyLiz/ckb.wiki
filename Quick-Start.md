@@ -21,9 +21,15 @@ npx @tastehub/ckb --help
 ### Option 2: Homebrew (macOS/Linux)
 
 ```bash
-brew tap SimplyLiz/ckb
-brew install ckb
+brew install simplyliz/ckb/ckb
 ```
+
+Use the fully-qualified name. Homebrew 6.0 requires third-party taps to be
+trusted before it will load them, and installing by fully-qualified name grants
+that trust for this one formula automatically. Tapping first and installing by
+short name (`brew tap simplyliz/ckb && brew install ckb`) fails with
+`Refusing to load formula ... from untrusted tap`. After the first install the
+formula is trusted, so `brew upgrade ckb` works normally.
 
 ### Option 3: Build from Source
 
