@@ -1,6 +1,6 @@
 # Tool Presets
 
-CKB exposes 110 tools via MCP, but most sessions only need a subset. **Presets** group tools by workflow, reducing token overhead by up to 77% while maintaining full functionality.
+CKB exposes 110 tools via MCP, but most sessions only need a subset. **Presets** group tools by workflow, reducing token overhead by up to 76% while maintaining full functionality.
 
 ## Why Presets Matter
 
@@ -248,7 +248,7 @@ The `getStatus` tool also returns token efficiency metrics:
     "expanded": false,
     "estimatedTokens": 4000,
     "fullPresetTokens": 17000,
-    "tokenSavings": "77%"
+    "tokenSavings": "76%"
   }
 }
 ```

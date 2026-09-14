@@ -6,7 +6,7 @@ CKB becomes your **single source of truth for change risk** in CI/CD pipelines. 
 >
 > **Want to enforce code standards?** See [[Quality Gates]] for configuring complexity, risk, coupling, and coverage gates.
 >
-> All workflow files are in the [`examples/`](https://github.com/SimplyLiz/CodeMCP/tree/master/examples) directory.
+> All workflow files are in the [`examples/`](https://github.com/SimplyLiz/ckb/tree/main/examples) directory.
 
 ---
 
@@ -16,12 +16,12 @@ Choose a workflow based on your needs:
 
 | I want to... | Platform | Workflow |
 |--------------|----------|----------|
-| **Unified PR review (recommended)** | GitHub | [`pr-review.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-review.yml) |
-| Use the composite GitHub Action | GitHub | [`action/ckb-review`](https://github.com/SimplyLiz/CodeMCP/tree/master/action/ckb-review) |
-| Individual analysis (legacy) | GitHub | [`pr-analysis.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-analysis.yml) |
-| Customize with optional features | GitHub | [`starter-template.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/starter-template.yml) |
-| See all CKB capabilities | GitHub | [`full-showcase.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/full-showcase.yml) |
-| Use GitLab CI | GitLab | [`gitlab-ckb-review.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/ci/gitlab-ckb-review.yml) |
+| **Unified PR review (recommended)** | GitHub | [`pr-review.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/pr-review.yml) |
+| Use the composite GitHub Action | GitHub | [`action/ckb-review`](https://github.com/SimplyLiz/ckb/tree/main/action/ckb-review) |
+| Individual analysis (legacy) | GitHub | [`pr-analysis.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/pr-analysis.yml) |
+| Customize with optional features | GitHub | [`starter-template.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/starter-template.yml) |
+| See all CKB capabilities | GitHub | [`full-showcase.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/full-showcase.yml) |
+| Use GitLab CI | GitLab | [`gitlab-ckb-review.yml`](https://github.com/SimplyLiz/ckb/blob/main/ci/gitlab-ckb-review.yml) |
 
 Copy the workflow to your `.github/workflows/` (or `.gitlab-ci.yml`) and customize as needed.
 
@@ -134,7 +134,7 @@ When you call `ckb pr-summary`, CKB:
 **Pre-built binary:**
 ```yaml
 - run: |
-    curl -sSL https://github.com/SimplyLiz/CodeMCP/releases/latest/download/ckb_linux_amd64.tar.gz | tar xz
+    curl -sSL https://github.com/SimplyLiz/ckb/releases/latest/download/ckb_linux_amd64.tar.gz | tar xz
     sudo mv ckb /usr/local/bin/
 ```
 
@@ -145,7 +145,7 @@ When you call `ckb pr-summary`, CKB:
     go-version: '1.22'
 
 - run: |
-    git clone https://github.com/SimplyLiz/CodeMCP.git /tmp/codemcp
+    git clone https://github.com/SimplyLiz/ckb.git /tmp/codemcp
     cd /tmp/codemcp && go build -o /usr/local/bin/ckb ./cmd/ckb
 ```
 
@@ -648,7 +648,7 @@ See [[Authentication]] for token configuration.
 
 ## Workflow Templates
 
-Ready-to-use workflow files are available in the [`examples/`](https://github.com/SimplyLiz/CodeMCP/tree/master/examples) directory:
+Ready-to-use workflow files are available in the [`examples/`](https://github.com/SimplyLiz/ckb/tree/main/examples) directory:
 
 | Directory | Contents |
 |-----------|----------|

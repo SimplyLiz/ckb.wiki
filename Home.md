@@ -53,7 +53,7 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 
 - **Incremental indexing** — Update in seconds, not minutes
 - **Multi-repo federation** — Query across all your repositories
-- **Token-optimized** — 77% reduction in LLM context usage with presets
+- **Token-optimized** — 76% reduction in LLM context usage with presets
 - **Language-agnostic** — Go, TypeScript, Python, Rust, Java, and more
 
 ### What's New in v9.3
@@ -210,7 +210,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | Stable symbol identity | IDs survive renames, moves, and refactoring |
 | Smart compression | Token budgets, truncation, drilldown suggestions |
 | Three-tier caching | Query, view, and negative caches with auto-invalidation |
-| [[Presets\|Tool presets]] | Load 25-110 tools based on task (77% token savings) |
+| [[Presets\|Tool presets]] | Load 25-110 tools based on task (76% token savings) |
 | [[Hybrid Retrieval\|LIP semantic layer]] | Optional [LIP v2.3+](https://lip-sigma.vercel.app) embedding daemon for semantic search, novelty, test discovery, boundaries, outgoing impact |
 
 ## Use Cases
@@ -307,7 +307,7 @@ brew install simplyliz/ckb/ckb
 ### Build from Source
 
 ```bash
-git clone https://github.com/SimplyLiz/CodeMCP.git
+git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP
 go build -o ckb ./cmd/ckb
 ```
@@ -381,4 +381,4 @@ CKB provides three ways to interact:
 
 ## License
 
-Free for personal use. Commercial/enterprise use requires a license. See [LICENSE](https://github.com/SimplyLiz/CodeMCP/blob/main/LICENSE) for details.
+Free for personal use. Commercial/enterprise use requires a license. See [LICENSE](https://github.com/SimplyLiz/ckb/blob/main/LICENSE) for details.

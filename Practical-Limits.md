@@ -390,7 +390,7 @@ Smaller scope = faster + more accurate:
 
 ### Report issues
 
-If CKB consistently misses something, it might be a bug or missing feature. Check [GitHub Issues](https://github.com/SimplyLiz/CodeMCP/issues).
+If CKB consistently misses something, it might be a bug or missing feature. Check [GitHub Issues](https://github.com/SimplyLiz/ckb/issues).
 
 ---
 

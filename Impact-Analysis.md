@@ -1135,7 +1135,7 @@ Make executable: `chmod +x .git/hooks/pre-commit`
 | [`examples/hooks/pre-commit`](examples/hooks/pre-commit) | Git pre-commit hook |
 | [`examples/hooks/husky/`](examples/hooks/husky/) | Husky integration for JS/TS |
 
-See [[CI-CD-Integration]] for more CI templates and [examples/README](https://github.com/SimplyLiz/CodeMCP/blob/main/examples/README.md) for installation instructions.
+See [[CI-CD-Integration]] for more CI templates and [examples/README](https://github.com/SimplyLiz/ckb/blob/main/examples/README.md) for installation instructions.
 
 ---
 

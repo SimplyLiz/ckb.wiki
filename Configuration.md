@@ -1267,7 +1267,7 @@ export CKB_NO_UPDATE_CHECK=1
 ```
 ╭─────────────────────────────────────────────────────╮
 │  Update available: 7.3.0 → 7.4.0                    │
-│  https://github.com/SimplyLiz/CodeMCP/releases      │
+│  https://github.com/SimplyLiz/ckb/releases      │
 ╰─────────────────────────────────────────────────────╯
 ```
 

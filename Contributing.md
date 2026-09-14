@@ -15,7 +15,7 @@ Thank you for your interest in contributing to CKB!
 
 ```bash
 # Clone the repository
-git clone https://github.com/SimplyLiz/CodeMCP.git
+git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP/src
 
 # Install Go dependencies

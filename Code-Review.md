@@ -4,7 +4,7 @@
 
 ## Architecture
 
-![Review Architecture](https://raw.githubusercontent.com/SimplyLiz/CodeMCP/master/docs/plans/ckb_review_architecture.svg)
+![Review Architecture](https://raw.githubusercontent.com/SimplyLiz/ckb/main/docs/plans/ckb_review_architecture.svg)
 
 > **Quick links:** [[CI-CD-Integration]] for GitHub Action setup · [[Quality Gates]] for individual gate thresholds · [[Workflow Examples]] for production templates
 
@@ -609,7 +609,7 @@ Lock-free checks typically complete within 200ms while tree-sitter checks proces
 CKB provides a composite action at `action/ckb-review`:
 
 ```yaml
-- uses: SimplyLiz/CodeMCP/action/ckb-review@main
+- uses: SimplyLiz/ckb/action/ckb-review@main
   with:
     fail-on: 'error'         # or 'warning' / 'none'
     comment: 'true'          # post PR comment
@@ -626,7 +626,7 @@ CKB provides a composite action at `action/ckb-review`:
 
 **Outputs:** `verdict` (pass/warn/fail), `score` (0-100), `findings` (count)
 
-For a complete workflow example, see the [pr-review.yml](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-review.yml) template or [[Workflow Examples#pr-review]].
+For a complete workflow example, see the [pr-review.yml](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/pr-review.yml) template or [[Workflow Examples#pr-review]].
 
 ---
 

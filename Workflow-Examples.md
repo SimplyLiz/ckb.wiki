@@ -2,7 +2,7 @@
 
 Production-ready CI/CD workflows for GitHub Actions, GitLab CI, and local git hooks.
 
-All workflow files are available in the [`examples/`](https://github.com/SimplyLiz/CodeMCP/tree/master/examples) directory of the repository.
+All workflow files are available in the [`examples/`](https://github.com/SimplyLiz/ckb/tree/main/examples) directory of the repository.
 
 > **Want to enforce code standards?** See [[Quality Gates]] for configuring thresholds, warn vs fail modes, and combining multiple gates.
 
@@ -77,7 +77,7 @@ chmod +x .git/hooks/pre-commit
 
 ## PR Review
 
-**File:** [`examples/github-actions/pr-review.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-review.yml)
+**File:** [`examples/github-actions/pr-review.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/pr-review.yml)
 
 The recommended workflow for PR review. Runs `ckb review` with all 21 quality checks: breaking changes, secrets, tests, complexity, code health, coupling gaps, hotspots, risk scoring, critical paths, traceability, reviewer independence, generated file detection, change classification, PR split suggestion, dead code, unwired modules, test gaps, blast radius, comment drift, format consistency, and bug patterns.
 
@@ -101,7 +101,7 @@ The recommended workflow for PR review. Runs `ckb review` with all 21 quality ch
 Instead of the full workflow, use the composite action for simpler setup:
 
 ```yaml
-- uses: SimplyLiz/CodeMCP/action/ckb-review@main
+- uses: SimplyLiz/ckb/action/ckb-review@main
   with:
     fail-on: 'error'
     comment: 'true'
@@ -115,7 +115,7 @@ See [[Code Review]] for full documentation of checks, policy, and output formats
 
 ## Starter Template
 
-**File:** [`examples/github-actions/starter-template.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/starter-template.yml)
+**File:** [`examples/github-actions/starter-template.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/starter-template.yml)
 
 A modular CI workflow with all CKB features as optional sections. Copy this file and delete the sections you don't need.
 
@@ -195,7 +195,7 @@ For a non-modular reference, see [Full Showcase](#full-showcase).
 
 ## Full Showcase
 
-**File:** [`examples/github-actions/full-showcase.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/full-showcase.yml)
+**File:** [`examples/github-actions/full-showcase.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/full-showcase.yml)
 
 The complete feature demonstration workflow - this is the actual workflow CKB uses on itself. It showcases every feature in a single, comprehensive workflow.
 
@@ -285,7 +285,7 @@ Use this workflow when you want:
 
 ## Impact Comment
 
-**File:** [`examples/github-actions/impact-comment.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/impact-comment.yml)
+**File:** [`examples/github-actions/impact-comment.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/impact-comment.yml)
 
 The simplest way to get CKB analysis on your PRs. Just 45 lines - posts impact analysis as a sticky PR comment.
 
@@ -334,7 +334,7 @@ Use this workflow when you want:
 
 ## Impact Analysis
 
-**File:** [`examples/github-actions/impact-analysis.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/impact-analysis.yml)
+**File:** [`examples/github-actions/impact-analysis.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/impact-analysis.yml)
 
 Full change impact analysis with risk gates, automatic reviewer assignment, and PR comments.
 
@@ -386,7 +386,7 @@ Use this workflow when you want:
 
 ## PR Analysis
 
-**File:** [`examples/github-actions/pr-analysis.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/pr-analysis.yml)
+**File:** [`examples/github-actions/pr-analysis.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/pr-analysis.yml)
 
 Comprehensive pull request analysis that posts a detailed comment with risk assessment, suggested reviewers, and ownership drift warnings.
 
@@ -440,7 +440,7 @@ Comprehensive pull request analysis that posts a detailed comment with risk asse
 
 ## Scheduled Refresh
 
-**File:** [`examples/github-actions/scheduled-refresh.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/scheduled-refresh.yml)
+**File:** [`examples/github-actions/scheduled-refresh.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/scheduled-refresh.yml)
 
 Daily job that refreshes CKB's architectural model, recomputes hotspots, and generates reports.
 
@@ -468,7 +468,7 @@ Daily job that refreshes CKB's architectural model, recomputes hotspots, and gen
 
 ## Incremental Indexing
 
-**File:** [`examples/github-actions/incremental-indexing.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/incremental-indexing.yml)
+**File:** [`examples/github-actions/incremental-indexing.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/incremental-indexing.yml)
 
 Optimized workflow using incremental indexing for fast CI runs.
 
@@ -496,7 +496,7 @@ Optimized workflow using incremental indexing for fast CI runs.
 
 ## Complexity Gate
 
-**File:** [`examples/github-actions/complexity-gate.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/complexity-gate.yml)
+**File:** [`examples/github-actions/complexity-gate.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/complexity-gate.yml)
 
 Quality gate that fails PRs when changed files exceed complexity thresholds.
 
@@ -551,7 +551,7 @@ Quality gate that fails PRs when changed files exceed complexity thresholds.
 
 ## Affected Tests
 
-**File:** [`examples/github-actions/affected-tests.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/affected-tests.yml)
+**File:** [`examples/github-actions/affected-tests.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/affected-tests.yml)
 
 Smart test selection that runs only tests affected by code changes.
 
@@ -596,7 +596,7 @@ Smart test selection that runs only tests affected by code changes.
 
 ## Dead Code Detection
 
-**File:** [`examples/github-actions/dead-code-detection.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/dead-code-detection.yml)
+**File:** [`examples/github-actions/dead-code-detection.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/dead-code-detection.yml)
 
 Weekly scan for potentially unused code.
 
@@ -640,7 +640,7 @@ Weekly scan for potentially unused code.
 
 ## Hotspot Monitor
 
-**File:** [`examples/github-actions/hotspot-monitor.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/hotspot-monitor.yml)
+**File:** [`examples/github-actions/hotspot-monitor.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/hotspot-monitor.yml)
 
 Continuous monitoring of code hotspots with alerts.
 
@@ -675,7 +675,7 @@ Extra review recommended for changes to high-churn files.
 
 ## CODEOWNERS Sync
 
-**File:** [`examples/github-actions/codeowners-sync.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/codeowners-sync.yml)
+**File:** [`examples/github-actions/codeowners-sync.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/codeowners-sync.yml)
 
 Automated CODEOWNERS maintenance based on git history.
 
@@ -719,7 +719,7 @@ This PR updates CODEOWNERS based on actual commit history.
 
 ## Contract Check
 
-**File:** [`examples/github-actions/contract-check.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/contract-check.yml)
+**File:** [`examples/github-actions/contract-check.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/contract-check.yml)
 
 Detects changes to API contracts and warns about cross-boundary impact.
 
@@ -760,7 +760,7 @@ This PR modifies API contract files. Cross-boundary impact analysis:
 
 ## Doc Quality
 
-**File:** [`examples/github-actions/doc-quality.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/doc-quality.yml)
+**File:** [`examples/github-actions/doc-quality.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/doc-quality.yml)
 
 Enforces documentation coverage and detects stale symbol references.
 
@@ -797,7 +797,7 @@ The following documentation references symbols that may have changed:
 
 ## Risk Audit
 
-**File:** [`examples/github-actions/risk-audit.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/risk-audit.yml)
+**File:** [`examples/github-actions/risk-audit.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/risk-audit.yml)
 
 Comprehensive 8-factor codebase risk analysis.
 
@@ -857,7 +857,7 @@ Comprehensive 8-factor codebase risk analysis.
 
 ## Slack Notifications
 
-**File:** [`examples/github-actions/slack-notifications.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/slack-notifications.yml)
+**File:** [`examples/github-actions/slack-notifications.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/slack-notifications.yml)
 
 Team notifications for high-risk changes and daily summaries.
 
@@ -898,7 +898,7 @@ Generated by CKB analysis
 
 ## Reusable Analysis
 
-**File:** [`examples/github-actions/reusable-analysis.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/reusable-analysis.yml)
+**File:** [`examples/github-actions/reusable-analysis.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/reusable-analysis.yml)
 
 Standardized analysis workflow for organization-wide use.
 
@@ -946,7 +946,7 @@ jobs:
 
 ## Eval Suite
 
-**File:** [`examples/github-actions/eval-suite.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/eval-suite.yml)
+**File:** [`examples/github-actions/eval-suite.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/eval-suite.yml)
 
 Regression testing for CKB search quality. Ensures code intelligence accuracy doesn't degrade over time.
 
@@ -1011,7 +1011,7 @@ Create JSON files in `.ckb/fixtures/`:
 
 ## Coupling Analysis
 
-**File:** [`examples/github-actions/coupling-analysis.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/coupling-analysis.yml)
+**File:** [`examples/github-actions/coupling-analysis.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/coupling-analysis.yml)
 
 Detects files that frequently change together. Catches incomplete changes and identifies refactoring opportunities.
 
@@ -1086,7 +1086,7 @@ Files with high coupling often need to change together. Consider:
 
 ## Language Quality
 
-**File:** [`examples/github-actions/language-quality.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/language-quality.yml)
+**File:** [`examples/github-actions/language-quality.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/language-quality.yml)
 
 Monitors indexer quality per language and alerts on degradation.
 
@@ -1161,7 +1161,7 @@ These languages have quality below 70%:
 
 ## Telemetry Dead Code
 
-**File:** [`examples/github-actions/telemetry-dead-code.yml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/github-actions/telemetry-dead-code.yml)
+**File:** [`examples/github-actions/telemetry-dead-code.yml`](https://github.com/SimplyLiz/ckb/blob/main/examples/github-actions/telemetry-dead-code.yml)
 
 Combines static analysis with production telemetry for high-confidence dead code detection.
 
@@ -1246,7 +1246,7 @@ These symbols are unused in both static analysis AND production:
 
 ## GitLab CI
 
-**Directory:** [`examples/gitlab-ci/`](https://github.com/SimplyLiz/CodeMCP/tree/master/examples/gitlab-ci)
+**Directory:** [`examples/gitlab-ci/`](https://github.com/SimplyLiz/ckb/tree/main/examples/gitlab-ci)
 
 Complete GitLab CI/CD configuration.
 
@@ -1285,7 +1285,7 @@ include:
 
 ## Git Hooks
 
-**Directory:** [`examples/hooks/`](https://github.com/SimplyLiz/CodeMCP/tree/master/examples/hooks)
+**Directory:** [`examples/hooks/`](https://github.com/SimplyLiz/ckb/tree/main/examples/hooks)
 
 Local development hooks for pre-commit and pre-push validation.
 
@@ -1346,7 +1346,7 @@ Fix the errors above or use 'git commit --no-verify' to bypass.
 
 ## Pre-commit Framework
 
-**File:** [`examples/hooks/.pre-commit-config.yaml`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/hooks/.pre-commit-config.yaml)
+**File:** [`examples/hooks/.pre-commit-config.yaml`](https://github.com/SimplyLiz/ckb/blob/main/examples/hooks/.pre-commit-config.yaml)
 
 Integration with [pre-commit.com](https://pre-commit.com/).
 
@@ -1368,7 +1368,7 @@ pre-commit install
 
 ## Husky + lint-staged
 
-**Files:** [`examples/hooks/husky-pre-commit`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/hooks/husky-pre-commit), [`examples/hooks/ckb-check.js`](https://github.com/SimplyLiz/CodeMCP/blob/master/examples/hooks/ckb-check.js)
+**Files:** [`examples/hooks/husky-pre-commit`](https://github.com/SimplyLiz/ckb/blob/main/examples/hooks/husky-pre-commit), [`examples/hooks/ckb-check.js`](https://github.com/SimplyLiz/ckb/blob/main/examples/hooks/ckb-check.js)
 
 Integration for Node.js projects using Husky and lint-staged.
 

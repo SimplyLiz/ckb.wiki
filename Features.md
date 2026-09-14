@@ -1230,7 +1230,7 @@ Start with `core` and let the AI expand mid-session:
 }
 ```
 
-**Value:** 83% token savings while maintaining full functionality.
+**Value:** 76% token savings while maintaining full functionality.
 
 **See also:** [[Presets]], [[MCP-Integration]]
 

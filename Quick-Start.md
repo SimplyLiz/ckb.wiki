@@ -36,7 +36,7 @@ formula is trusted, so `brew upgrade ckb` works normally.
 Requires Go 1.21+. Rust is optional but enables architectural analysis (see [[Cartographer]]).
 
 ```bash
-git clone https://github.com/SimplyLiz/CodeMCP.git
+git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP/src
 
 # Without Cartographer (no Rust required)
@@ -125,7 +125,7 @@ brew install go
 
 ```bash
 # Clone the repository
-git clone https://github.com/SimplyLiz/CodeMCP.git
+git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP/src
 
 # Build CKB (without Cartographer — no Rust required)
@@ -200,7 +200,7 @@ sudo apt install -y git
 
 ```bash
 # Clone the repository
-git clone https://github.com/SimplyLiz/CodeMCP.git
+git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP/src
 
 # Build CKB (without Cartographer — no Rust required)
@@ -265,7 +265,7 @@ Open PowerShell and run:
 
 ```powershell
 # Clone the repository
-git clone https://github.com/SimplyLiz/CodeMCP.git
+git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP
 
 # Build CKB

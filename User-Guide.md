@@ -65,7 +65,7 @@ brew install simplyliz/ckb/ckb
 
 **Build from source:**
 ```bash
-git clone https://github.com/SimplyLiz/CodeMCP.git
+git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP
 go build -o ckb ./cmd/ckb
 
@@ -712,7 +712,7 @@ ckb mcp --repo /path/to/repo
 
 **Tool Presets (v7.4):**
 
-Presets reduce token overhead by up to 83% by limiting exposed tools to task-relevant sets. Use `--list-presets` to see all options. The default `core` preset (24 tools) covers most workflows; the AI can expand mid-session if needed.
+Presets reduce token overhead by up to 76% by limiting exposed tools to task-relevant sets. Use `--list-presets` to see all options. The default `core` preset (25 tools) covers most workflows; the AI can expand mid-session if needed.
 
 See [[Presets]] for complete preset documentation including tool lists and configuration examples.
 

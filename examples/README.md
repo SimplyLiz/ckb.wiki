@@ -20,19 +20,19 @@ Ready-to-use templates for CI/CD integration and local development hooks.
 ```bash
 # GitHub Actions - Simple PR comment
 curl -o .github/workflows/impact-comment.yml \
-  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/github-actions/impact-comment.yml
+  https://raw.githubusercontent.com/SimplyLiz/ckb/main/examples/github-actions/impact-comment.yml
 
 # GitHub Actions - Full workflow
 curl -o .github/workflows/impact-analysis.yml \
-  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/github-actions/impact-analysis.yml
+  https://raw.githubusercontent.com/SimplyLiz/ckb/main/examples/github-actions/impact-analysis.yml
 
 # GitLab CI
 curl -o .gitlab/ci/ckb.yml \
-  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/gitlab-ci/ckb.yml
+  https://raw.githubusercontent.com/SimplyLiz/ckb/main/examples/gitlab-ci/ckb.yml
 
 # Pre-commit hook
 curl -o .git/hooks/pre-commit \
-  https://raw.githubusercontent.com/SimplyLiz/CodeMCP/main/examples/hooks/pre-commit
+  https://raw.githubusercontent.com/SimplyLiz/ckb/main/examples/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
 ```
 
