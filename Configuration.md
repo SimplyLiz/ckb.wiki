@@ -723,6 +723,28 @@ Configure documentation indexing for doc-symbol linking. See [[Doc-Symbol Linkin
 }
 ```
 
+### paths (9.4)
+
+Declares paths that hold generated files or checked-in data rather than code. Files in them drop out of history-based analyses: `getHotspots` / `ckb hotspots`, co-change coupling (`analyzeCoupling`, `ckb coupling`), `auditRisk` (neither scored nor counted in `co_change_coupling`) and `assessChange`'s `coChangeCheck`. Each response says what it left out, in a `leftOut` field (`count`, `byClass`, a few `examples`) and a line such as "12 files in data/generated paths left out".
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `generated` | []string | [] | Globs for tool output. Also feeds the review's `generated` check, alongside `review.generatedPatterns` |
+| `data` | []string | [] | Globs for data: measurements, exports, fixtures |
+
+Globs: `*` crosses directories (`*.pb.go` matches at any depth), `**` matches any number of directories, and a plain directory name (`bench-data` or `bench-data/`) covers everything under it.
+
+Always applied, without configuration: the review's built-in generated patterns (`*.pb.go`, `*.min.js`, `**/dist/*.js`, `*_generated.go`, ...), `review.generatedPatterns`, and a size rule — a `.json`, `.jsonl`, `.ndjson`, `.csv` or `.tsv` file of 256 KiB or more counts as data.
+
+```json
+{
+  "paths": {
+    "generated": ["gen/**", "web/src/api/**"],
+    "data": ["bench-data/**", "results"]
+  }
+}
+```
+
 ---
 
 ## Index Server Configuration (v7.3)
