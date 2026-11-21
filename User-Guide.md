@@ -22,7 +22,7 @@
   - [Analysis](#ckb-contracts): contracts, telemetry, dead-code, explain, coupling, export, audit
   - [Documentation](#ckb-docs): docs
   - [Multi-Repo](#ckb-repo): repo
-  - [Review](#ckb-review): review (unified PR review with 21 checks)
+  - [Review](#ckb-review): review (unified PR review with 23 checks)
   - [Advanced](#ckb-modules): modules, justify, callgraph, entrypoints, trace, hotspots, diff-summary, pr-summary, jobs, concepts, recent, complexity
 - [Working with Responses](#working-with-responses)
 - [CI/CD Integration](#cicd-integration)
@@ -712,7 +712,7 @@ ckb mcp --repo /path/to/repo
 
 **Tool Presets (v7.4):**
 
-Presets reduce token overhead by up to 76% by limiting exposed tools to task-relevant sets. Use `--list-presets` to see all options. The default `core` preset (25 tools) covers most workflows; the AI can expand mid-session if needed.
+Presets reduce token overhead by up to 69% by limiting exposed tools to task-relevant sets. Use `--list-presets` to see all options. The default `core` preset (27 tools) covers most workflows; the AI can expand mid-session if needed.
 
 See [[Presets]] for complete preset documentation including tool lists and configuration examples.
 
@@ -1428,7 +1428,7 @@ ckb diff-summary --start=2024-01-01 --end=2024-06-30
 
 ### `ckb review`
 
-Unified PR review with 21 quality checks and verdict. See [[Code Review]] for full documentation.
+Unified PR review with 23 quality checks and verdict. See [[Code Review]] for full documentation.
 
 ```bash
 # Review current branch vs main

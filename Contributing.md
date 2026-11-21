@@ -9,7 +9,6 @@ Thank you for your interest in contributing to CKB!
 - Go 1.21 or later
 - Git
 - Make (optional)
-- **Rust** (`rustup install stable`) — only required for the Cartographer integration
 
 ### Setup
 
@@ -21,23 +20,15 @@ cd CodeMCP/src
 # Install Go dependencies
 go mod download
 
-# Build without Cartographer (no Rust required — fastest for contributors)
-make build-fast
-# or: go build -o bin/ckb ./cmd/ckb
-
-# Build with Cartographer (full feature set — requires Rust)
+# Build (no Rust needed; Cartographer was removed in 9.4.0)
 make build
-# This runs: cargo build --release in third_party/cartographer, then go build -tags cartographer
+# or: go build -o bin/ckb ./cmd/ckb
 
 # Run tests
 go test ./...
-
-# Run tests with Cartographer compiled in
-make test-cartographer
 ```
 
-> **Which build should I use?**
-> Use `make build-fast` for most contributions — everything except architectural analysis and git coupling features works without Cartographer. Use `make build` when working on `internal/cartographer/`, the query layer, or anything in the [[Cartographer]] integration.
+> **Cartographer:** the optional Rust engine was removed in 9.4.0, so there is one build and no build tags. See [[Cartographer]].
 
 ## Development Workflow
 

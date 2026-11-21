@@ -1,6 +1,6 @@
 # Unified Code Review
 
-`ckb review` runs 21 quality checks in a single command and returns a verdict, findings, and suggested reviewers. It replaces the need to wire up individual gates manually.
+`ckb review` runs 23 quality checks in a single command and returns a verdict, findings, and suggested reviewers. It replaces the need to wire up individual gates manually.
 
 ## Architecture
 
@@ -49,7 +49,7 @@ ckb review --llm
 
 ## Checks
 
-`ckb review` orchestrates 21 checks in three priority tiers. All checks run concurrently; tree-sitter calls are serialized via a mutex so git subprocess work overlaps with analysis.
+`ckb review` orchestrates 23 checks in three priority tiers. All checks run concurrently; tree-sitter calls are serialized via a mutex so git subprocess work overlaps with analysis.
 
 ### Tier 1 — Blocking (Must Fix)
 
@@ -68,6 +68,7 @@ ckb review --llm
 | `risk` | Multi-factor risk score (file count, LOC, hotspots, module spread) | Heuristic | warn |
 | `coupling` | Missing co-changed files (≥70% correlation, 365-day window) | Git history | warn |
 | `dead-code` | Unreferenced symbols and constants in changed files | SCIP + reference counting | warn |
+| `arch-health` | Runtime import cycles the change takes part in (from the SCIP import graph; TypeScript, JavaScript, Python), plus god modules (warn) and bridges (info) among the changed files | SCIP file graph | warn/info |
 | `unwired` | Exported symbols not reachable from entrypoints (built but never plugged in) | SCIP + BFS call graph | info |
 | `blast-radius` | High fan-out symbol detection; informational unless threshold set | SCIP AnalyzeImpact | warn/info |
 | `bug-patterns` | High-confidence Go AST bug patterns (10 rules, see below) | tree-sitter AST | warn |
@@ -84,6 +85,7 @@ ckb review --llm
 | `generated` | Generated file detection and exclusion from all checks | Glob + header markers | info |
 | `traceability` | Commit-to-ticket linkage (e.g., JIRA-\d+) | Regex + branch name | warn |
 | `independence` | Author != reviewer enforcement (regulated industries) | Commit author extraction | warn |
+| `semantic-novelty` | Files that are semantically novel (score ≥ 0.7) and may need tests or docs. Skipped silently when LIP is unavailable | LIP | warn |
 | `classify` | Change classification (new/refactor/moved/churn/test/config) | Heuristics | — |
 | `split` | Large PR split suggestion with cluster analysis | BFS graph clustering | warn |
 
@@ -577,7 +579,7 @@ Single numbers replace pages of analysis:
 
 ## Performance
 
-CKB Review is optimized for large PRs. The engine runs 21 checks in parallel with a mutex-based tree-sitter scheduler that overlaps git subprocess work with static analysis.
+CKB Review is optimized for large PRs. The engine runs 23 checks in parallel with a mutex-based tree-sitter scheduler that overlaps git subprocess work with static analysis.
 
 | PR Size | Runtime | Git Calls | Tree-Sitter Calls |
 |---------|---------|-----------|-------------------|
@@ -588,7 +590,7 @@ CKB Review is optimized for large PRs. The engine runs 21 checks in parallel wit
 ### Parallelization Strategy
 
 **Without lock (run in parallel):**
-breaking, secrets, tests, hotspots, risk, coupling, dead-code, blast-radius, critical, traceability, independence
+breaking, secrets, tests, hotspots, risk, coupling, dead-code, blast-radius, critical, traceability, independence, arch-health, semantic-novelty
 
 **With tree-sitter mutex (serialized):**
 complexity, health, test-gaps, bug-patterns, comment-drift, format-consistency
@@ -708,7 +710,7 @@ The full `ReviewPRResponse` contains:
 | `verdict` | string | `"pass"`, `"warn"`, or `"fail"` |
 | `score` | int | 0-100 review score |
 | `summary` | object | File counts, LOC, modules, languages |
-| `checks` | array | 21 check results with status, severity, duration |
+| `checks` | array | 23 check results with status, severity, duration |
 | `findings` | array | Actionable items with file, line, message, suggestion, tier |
 | `reviewers` | array | Suggested reviewers from CODEOWNERS + git blame |
 | `generated` | array | Detected generated files with reasons |

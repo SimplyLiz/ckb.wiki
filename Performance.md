@@ -27,26 +27,26 @@ CKB tools are classified by performance budget:
 
 ### v7.4 Tool Discovery Token Optimization
 
-[[Presets|Tool presets]] reduce the token cost of MCP `tools/list` by up to 76%.
+[[Presets|Tool presets]] reduce the token cost of MCP `tools/list` by up to 69%.
 
-Measured on v9.3.1 by serialising the actual `tools/list` response per preset;
-tokens are bytes/4. Re-measure when presets change — the table below replaced a
-v7.4 one that still claimed 83% off a 14-of-76-tool baseline that no longer exists.
+Measured on v9.4.0 by serialising the full paginated `tools/list` response per preset;
+tokens are bytes/4. Re-measure when presets change. The tables grew against 9.3.1
+(core was ~4,125 tokens) mainly because tools now carry MCP annotations.
 
 | Preset | Tools | Bytes | Tokens | vs Full |
 |--------|------:|------:|-------:|--------:|
-| `core` (default) | 25 | 16,499 | ~4,125 | **-76%** |
-| `docs` | 34 | 21,521 | ~5,380 | -68% |
-| `ops` | 43 | 22,776 | ~5,694 | -66% |
-| `federation` | 46 | 26,858 | ~6,714 | -60% |
-| `refactor` | 42 | 30,188 | ~7,547 | -55% |
-| `review` | 42 | 32,628 | ~8,157 | -52% |
-| `full` | 110 | 67,817 | ~16,954 | baseline |
+| `core` (default) | 27 | 23,245 | ~5,811 | **-69%** |
+| `docs` | 36 | 28,799 | ~7,200 | -62% |
+| `ops` | 44 | 30,072 | ~7,518 | -60% |
+| `federation` | 48 | 34,961 | ~8,740 | -54% |
+| `refactor` | 44 | 38,333 | ~9,583 | -49% |
+| `review` | 44 | 41,095 | ~10,274 | -46% |
+| `full` | 106 | 75,500 | ~18,875 | baseline |
 
-**Without presets:** every session loads all 110 tools (~17,000 tokens) before any
+**Without presets:** every session loads all 106 tools (~18,900 tokens) before any
 work can begin.
 
-**With the default `core` preset:** 25 tools (~4,100 tokens). The AI expands
+**With the default `core` preset:** 27 tools (~5,800 tokens). The AI expands
 dynamically with `expandToolset` when a task needs more.
 
 Token estimate: `bytes / 4` (conservative for structured JSON)

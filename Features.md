@@ -34,7 +34,7 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 
 | Task | How CKB Helps |
 |------|---------------|
-| "Run a full code review" | `ckb review` runs 21 checks: breaking, secrets, complexity, health, coupling, dead-code, test-gaps, blast-radius, bug-patterns, and more |
+| "Run a full code review" | `ckb review` runs 23 checks: breaking, secrets, complexity, health, coupling, dead-code, test-gaps, blast-radius, bug-patterns, and more |
 | "How risky is this PR?" | `ckb review` returns a score (0-100), verdict, and key risks |
 | "Who should review this?" | `ckb reviewers` suggests reviewers from CODEOWNERS + git history |
 | "Is this PR too big?" | `ckb review` suggests how to split large PRs into independent clusters |
@@ -49,7 +49,7 @@ CKB (Code Knowledge Backend) gives AI assistants deep understanding of your code
 
 | Task | How CKB Helps |
 |------|---------------|
-| Discover CKB capabilities | Agent card at `/.well-known/agent-card.json` lists all 110+ skills |
+| Discover CKB capabilities | Agent card at `/.well-known/agent-card.json` lists all 106 skills |
 | Invoke CKB from another agent | A2A protocol (JSON-RPC + HTTP+JSON) with task lifecycle |
 | Stream long-running operations | SSE streaming for PR review, architecture refresh |
 | Get notified when tasks complete | Push notification webhooks |
@@ -455,7 +455,7 @@ ckb arch render --format=mermaid > architecture.mmd
 ckb arch render --format=dot | dot -Tsvg > architecture.svg
 ```
 
-**Value:** Diagrams stay in sync with the code — Cartographer 3.0.0 walks the same graph that powers `ckb arch`, so renames and new modules show up the next time you run it. Available as MCP tool `renderArchitecture`.
+**Value:** Diagrams stay in sync with the code. *Removed in 9.4.0:* `renderArchitecture` depended on Cartographer and is no longer available (see [[Cartographer]]).
 
 #### Module Overview
 Boundaries, responsibilities, and owners for any module.
@@ -1230,7 +1230,7 @@ Start with `core` and let the AI expand mid-session:
 }
 ```
 
-**Value:** 76% token savings while maintaining full functionality.
+**Value:** up to 69% token savings while maintaining full functionality.
 
 **See also:** [[Presets]], [[MCP-Integration]]
 

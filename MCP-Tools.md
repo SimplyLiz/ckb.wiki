@@ -1,10 +1,10 @@
 # MCP Tools Reference
 
-Complete documentation for all CKB MCP tools (v9.3). For setup instructions, see [[MCP-Integration]].
+Complete documentation for all CKB MCP tools (v9.4, 106 tools in the full preset). For setup instructions, see [[MCP-Integration]].
 
 > **LIP-enhanced tools** — Several tools produce richer output when the [LIP v2.3+](https://lip-sigma.vercel.app) semantic daemon is running ([docs](https://lip-sigma.vercel.app/docs)). These are marked ✦ below. All enhancements degrade silently when LIP is unavailable.
 
-> **Cartographer-enhanced tools** — Others gain a fast, SCIP-free structural tier when the binary is linked against the Cartographer engine. macOS and Linux release builds include it; Windows ships the stub. Run `ckb doctor` to confirm, and see [[Cartographer]] for the full tool-by-tool breakdown.
+> **Cartographer removed in 9.4.0** — cycles, co-change, bridges and god modules come from CKB's own SCIP index and git history in every build. The tools `queryContext`, `contextHealth`, `getArchitecturalEvolution`, `getBlastRadius` and `renderArchitecture` were removed with it. See [[Cartographer]].
 
 ## Tools Overview
 
@@ -36,7 +36,6 @@ Complete documentation for all CKB MCP tools (v9.3). For setup instructions, see
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
 | `getArchitecture` ✦ | Heavy | Architecture overview; LIP adds semantic coupling matrix + repo centroid | v5.2 ✓ |
-| `renderArchitecture` | Heavy | Render module graph as Mermaid or Graphviz DOT (Cartographer 3.0.0) | v9.2 ✓ |
 | `getHotspots` | Heavy | Volatile areas with trends | v6.0 ✓ |
 | `listKeyConcepts` | Heavy | Domain concepts | v5.2 ✓ |
 | `recentlyRelevant` | Heavy | What matters now? | v5.2 ✓ |
@@ -92,7 +91,7 @@ See [[Impact-Analysis]] for comprehensive documentation on both tools.
 ### Unified PR Review (v8.2)
 | Tool | Budget | Purpose | Status |
 |------|--------|---------|--------|
-| `reviewPR` ✦ | Heavy | 21-check unified review with verdict, findings, and explain hints; LIP adds `semantic-novelty` check | v8.2 ✓ |
+| `reviewPR` ✦ | Heavy | 23-check unified review with verdict, findings, and explain hints; the `semantic-novelty` check needs LIP and is skipped silently without it | v8.2 ✓ |
 | `auditCompliance` | Heavy | Regulatory compliance audit (20 frameworks, 131 checks) | v8.3 ✓ |
 | `listSymbols` | Cheap | Bulk symbol listing with complexity (no search query needed) | v8.3 ✓ |
 | `getSymbolGraph` | Heavy | Batch call graph for multiple symbols with complexity per node | v8.3 ✓ |
@@ -472,7 +471,7 @@ Analyze the impact of changing a symbol. Returns direct callers, transitive call
 **v6.5:** Added `relatedDecisions` showing ADRs that affect impacted modules.
 **v7.3:** Added `docsToUpdate` listing documentation that references this symbol.
 **v7.6:** Added `blastRadius` summary and real `transitiveImpact` via call graph analysis.
-**v9.2:** Risk score is weighted by **bridge centrality**. The weighted-mean score is multiplied by `1 + max(bridgeScore)/1000`, capped at 2.0, so a change landing on a critical architectural path (high betweenness) scores riskier than the same-shape change in a leaf module. When the multiplier fires, an informational `bridge_centrality` factor appears in `riskScore.factors` with `weight: 0` — it applies multiplicatively, not as a weighted-mean input. Requires a Cartographer-linked build; otherwise the multiplier is 1.0 and no factor is appended.
+**v9.4:** Risk score is multiplied by `1 + min(cut, 50)/50`, capped at 2.0, where `cut` is the number of files a bridge cuts off (a bridge is an articulation point of the file graph that cuts off at least 3 files, computed by CKB from the SCIP index). The informational factor is named `bridge_cut` (was `bridge_centrality` in v9.2, when it came from Cartographer). A runtime import cycle through the file, a bridge or a god module are named as risk factors in `prepareChange`.
 **v9.2:** Tier-1 tree-sitter callers discovered by LIP are folded into `directImpact` / `transitiveImpact`, deduplicated by `(file, name)`. This recovers callers that `scip-go` misses entirely — notably Go method dispatch, where it emits no `Call` roles.
 
 ### analyzeOutgoingImpact
@@ -690,16 +689,7 @@ Run environment diagnostics and return per-check status with suggested fixes.
 
 Each check reports `pass`, `warn`, or `fail` plus a message, and may carry `suggestedFixes` with a runnable command.
 
-**v9.3:** Added the `cartographer` check, reporting whether the fast structural tier (dependents, blast-radius, rollup — no SCIP index required) is linked into this binary:
-
-```
-✓ cartographer: Cartographer engine linked (v4.0.2) — fast structural tier active
-⚠ cartographer: Cartographer engine not linked — fast structural tier unavailable
-                (this build is CGO-free). Structural navigation falls back to SCIP/LSP.
-```
-
-macOS and Linux release builds link it in; Windows ships the stub. See [[Cartographer]].
-
+**v9.3:** Added a `cartographer` check reporting whether the fast structural tier was linked into the binary. **v9.4.0:** removed together with Cartographer, along with the Cartographer entry in `ckb status`. See [[Cartographer]].
 ---
 
 ## Architectural Memory Tools (v6.0)
@@ -1029,7 +1019,7 @@ Analyze a pull request for risk, affected modules, and suggested reviewers.
 
 ### reviewPR
 
-Run a comprehensive PR review with 21 quality checks. See [[Code Review]] for full documentation.
+Run a comprehensive PR review with 23 quality checks. See [[Code Review]] for full documentation.
 
 **Budget:** Heavy
 

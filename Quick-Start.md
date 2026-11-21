@@ -33,17 +33,13 @@ formula is trusted, so `brew upgrade ckb` works normally.
 
 ### Option 3: Build from Source
 
-Requires Go 1.21+. Rust is optional but enables architectural analysis (see [[Cartographer]]).
+Requires Go 1.21+. No Rust is needed (Cartographer was removed in 9.4.0, see [[Cartographer]]).
 
 ```bash
 git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP/src
 
-# Without Cartographer (no Rust required)
 go build -o ckb ./cmd/ckb
-
-# With Cartographer (full feature set — requires Rust)
-make build
 ```
 
 ## Setup
@@ -128,12 +124,8 @@ brew install go
 git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP/src
 
-# Build CKB (without Cartographer — no Rust required)
+# Build CKB
 go build -o ckb ./cmd/ckb
-
-# Build with Cartographer for full architectural analysis (requires Rust)
-# brew install rustup && rustup install stable
-make build
 
 # Make it available everywhere (optional)
 sudo cp bin/ckb /usr/local/bin/
@@ -203,12 +195,8 @@ sudo apt install -y git
 git clone https://github.com/SimplyLiz/ckb.git
 cd CodeMCP/src
 
-# Build CKB (without Cartographer — no Rust required)
+# Build CKB
 go build -o ckb ./cmd/ckb
-
-# Build with Cartographer for full architectural analysis (requires Rust)
-# curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh && rustup install stable
-make build
 
 # Make it available everywhere (optional)
 sudo cp bin/ckb /usr/local/bin/
@@ -377,7 +365,7 @@ If you prefer manual setup, add to `.mcp.json` in your project:
 }
 ```
 
-Available presets: `core` (default, 25 tools), `review`, `refactor`, `docs`, `ops`, `federation`, `full` (110 tools). See [[Presets]] for details.
+Available presets: `core` (default, 27 tools), `review`, `refactor`, `docs`, `ops`, `federation`, `full` (106 tools). See [[Presets]] for details.
 
 **Using local binary (build from source):**
 ```json

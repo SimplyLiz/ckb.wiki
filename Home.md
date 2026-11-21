@@ -53,23 +53,31 @@ CKB isn't just another code search tool. It's a **complete code intelligence pla
 
 - **Incremental indexing** — Update in seconds, not minutes
 - **Multi-repo federation** — Query across all your repositories
-- **Token-optimized** — 76% reduction in LLM context usage with presets
+- **Token-optimized** — up to 69% reduction in LLM context usage with presets
 - **Language-agnostic** — Go, TypeScript, Python, Rust, Java, and more
+
+### What's New in v9.4
+
+- **Cartographer removed.** No `-tags cartographer`, no prebuilt static library, no `third_party/cartographer`. Cycles, co-change, bridges, god modules and dispersion now come from CKB's own SCIP index and git history in every build and language. See [[Cartographer]].
+- **106 MCP tools** (was 111): `queryContext`, `contextHealth`, `getArchitecturalEvolution`, `getBlastRadius` and `renderArchitecture` are gone.
+- **`ckb review` runs 23 checks** by default; see [[Code Review]].
+- **Preset sizes re-measured** on the 9.4.0 binary; see [[Presets]] and [[Performance]].
+
+Full list in the project CHANGELOG.
 
 ### What's New in v9.3
 
 v9.3 is a reliability and transparency release for the structural engine:
 
 **v9.3 — Fast tier, visible and hardened:**
-- **`ckb doctor` reports the Cartographer tier** — a new `cartographer` check states plainly whether the fast, SCIP-free structural tier is linked into your binary. Previously a build could silently run without it with no way to confirm.
-- **macOS/Linux release binaries ship the fast tier** — npm and Homebrew builds for `darwin` and `linux` link a pinned, checksum-verified Cartographer **v4.0.2**. Windows ships the pure-Go stub tier. See [[Cartographer]].
+- **`ckb doctor` reported the Cartographer tier** — a `cartographer` check stated whether the fast structural tier was linked into the binary. Cartographer was removed in 9.4.0 (the check went with it); see [[Cartographer]].
 - **No longer crashes on very large repos** — two unbounded recursions in the graph engine could overflow the stack and abort the whole CKB process via the FFI on a full Linux-kernel checkout (~64k files). Fixed with a 256 MB-stack pool, iterative cycle detection, and a hard depth ceiling.
 - **Accurate Go dependency edges** — import resolution is now `go.mod`-aware, eliminating fabricated dependency edges.
 
 **v9.2 — Outgoing impact + architecture rendering:**
 - **Cross-repo outgoing impact** — `analyzeOutgoingImpact` traces a symbol's blast radius across federated repos via LIP `query_outgoing_impact`
 - **Symbol existence probe** — `symbolExists` returns a fast yes/no (with confidence) before expensive lookups
-- **Architecture diagrams** — `renderArchitecture` (Cartographer 3.0.0) emits Mermaid/Graphviz from the live module graph
+- **Architecture diagrams** — `renderArchitecture` emitted Mermaid/Graphviz from the module graph (removed in 9.4.0 with Cartographer)
 - **LIP v2.3 semantic coupling** — `analyzeImpact` blast radius enriched with semantic coupling scores
 
 **v9.1 — LIP utilisation + index UX:**
@@ -174,7 +182,7 @@ ckb review --format=markdown
 
 CKB provides:
 ├── Verdict: PASS/WARN/FAIL with score (0-100)
-├── 21 quality checks: breaking, secrets, tests, complexity, health, bug-patterns, ...
+├── 23 quality checks: breaking, secrets, tests, complexity, health, bug-patterns, ...
 ├── Key risks and per-file findings
 ├── Code health grades (A-F) with before/after delta
 ├── Suggested reviewers from CODEOWNERS + git blame
@@ -210,7 +218,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | Stable symbol identity | IDs survive renames, moves, and refactoring |
 | Smart compression | Token budgets, truncation, drilldown suggestions |
 | Three-tier caching | Query, view, and negative caches with auto-invalidation |
-| [[Presets\|Tool presets]] | Load 25-110 tools based on task (76% token savings) |
+| [[Presets\|Tool presets]] | Load 27-106 tools based on task (up to 69% token savings) |
 | [[Hybrid Retrieval\|LIP semantic layer]] | Optional [LIP v2.3+](https://lip-sigma.vercel.app) embedding daemon for semantic search, novelty, test discovery, boundaries, outgoing impact |
 
 ## Use Cases
@@ -255,7 +263,7 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 | [[Presets]] | Tool presets for token optimization |
 | [[CI/CD Integration]] | GitHub Actions and automated analysis |
 | [[Workflow Examples]] | Production-ready CI/CD workflow templates |
-| [[Code Review]] | **Unified PR review with 21 quality checks** |
+| [[Code Review]] | **Unified PR review with 23 quality checks** |
 | [[Quality Gates]] | Complexity, risk, coupling, and coverage gates |
 | [[Daemon Mode]] | Always-on service with webhooks |
 | [[Index Management]] | Automatic refresh, branch switching, freshness |
@@ -275,12 +283,12 @@ CKB provides deep code intelligence across six areas. See **[[Features]]** for d
 ### Reference
 | Page | Description |
 |------|-------------|
-| [[MCP Tools]] | Complete MCP tool reference (110 tools) |
+| [[MCP Tools]] | Complete MCP tool reference (106 tools) |
 | [[API Reference]] | HTTP API documentation |
 | [[Configuration]] | All configuration options |
 | [[Authentication]] | API tokens and rate limiting |
 | [[Architecture]] | System design |
-| [[Cartographer]] | Architectural intelligence — what it adds and how to build with it |
+| [[Cartographer]] | Removed in 9.4.0 — where cycles, co-change and bridges come from now |
 | [[Performance]] | Latency targets and benchmarks |
 | [[Contributing]] | Development guidelines |
 
@@ -351,17 +359,17 @@ ckb mcp
 
 ## MCP Tools
 
-CKB exposes 110 tools through the Model Context Protocol (v9.2). Use [[Presets]] to load only what you need:
+CKB exposes 106 tools through the Model Context Protocol (v9.4). Use [[Presets]] to load only what you need:
 
 | Preset | Tools | Best For |
 |--------|-------|----------|
-| `core` | 25 | General development (default) |
-| `review` | 42 | PR reviews, ownership |
-| `refactor` | 42 | Refactoring, dead code, cycles |
-| `docs` | 34 | Documentation maintenance |
-| `federation` | 46 | Multi-repo work |
-| `ops` | 43 | Daemon, jobs, webhooks |
-| `full` | 110 | Everything |
+| `core` | 27 | General development (default) |
+| `review` | 44 | PR reviews, ownership |
+| `refactor` | 44 | Refactoring, dead code, cycles |
+| `docs` | 36 | Documentation maintenance |
+| `federation` | 48 | Multi-repo work |
+| `ops` | 44 | Daemon, jobs, webhooks |
+| `full` | 106 | Everything |
 
 ```bash
 ckb mcp --preset=review

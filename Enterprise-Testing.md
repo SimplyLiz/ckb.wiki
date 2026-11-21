@@ -218,8 +218,8 @@ Both tools work together. SonarQube tells you *what's wrong*. CKB tells you *wha
 - **[[Quick Start]]** — Detailed installation guide
 - **[[Features]]** — Complete feature overview
 - **[[Prompt Cookbook]]** — Real prompts for real problems
-- **[[MCP Tools]]** — Full tool reference (110 tools)
+- **[[MCP Tools]]** — Full tool reference (106 tools)
 - **[[Workflow Examples]]** — Production-ready CI/CD templates
-- **[[Presets]]** — Load only the tools you need (76% token savings)
+- **[[Presets]]** — Load only the tools you need (up to 69% token savings)
 
 > Need help with evaluation or enterprise licensing? See the [Enterprise page](https://ckb.dev/enterprise) or reach out directly.

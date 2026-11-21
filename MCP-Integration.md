@@ -224,7 +224,7 @@ If you built from source or installed globally, use the binary directly:
 
 ## Tool Presets (v7.4)
 
-CKB exposes 110 tools, but most sessions only need a subset. Presets reduce token overhead by up to 76% by limiting exposed tools to task-relevant sets.
+CKB exposes 106 tools, but most sessions only need a subset. Presets reduce token overhead by up to 69% by limiting exposed tools to task-relevant sets.
 
 ```bash
 # List available presets

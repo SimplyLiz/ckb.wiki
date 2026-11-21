@@ -301,7 +301,7 @@ FRAMEWORK COVERAGE
 
 | | `ckb review` | `ckb audit compliance` |
 |---|---|---|
-| **Focus** | PR quality (21 checks) | Regulatory compliance |
+| **Focus** | PR quality (23 checks) | Regulatory compliance |
 | **Scope** | Changed files (diff) | Entire codebase |
 | **Output** | Score, verdict, findings | Framework coverage, regulation mapping |
 | **Use case** | Every PR | Periodic audits, CI gates, audit prep |

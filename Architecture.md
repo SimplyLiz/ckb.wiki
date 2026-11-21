@@ -59,10 +59,6 @@ CKB (Code Knowledge Backend) is designed as a layered system that abstracts mult
 │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌───────────┐  │
 │  │  SCIP   │  │   LSP   │  │   Git   │  │Tree-sitter│  │
 │  └─────────┘  └─────────┘  └─────────┘  └───────────┘  │
-│  ┌──────────────────────────────────────────────────┐   │
-│  │  Cartographer (optional — CGo FFI, static lib)   │   │
-│  │  arch graph · health · git coupling · skeleton   │   │
-│  └──────────────────────────────────────────────────┘   │
 └─────────────────────────┬───────────────────────────────┘
                           │
 ┌─────────────────────────┼───────────────────────────────┐
@@ -146,22 +142,9 @@ Optimizes responses for LLM consumption:
 - File listing, blame, history
 - Always available in git repos
 
-#### Cartographer Backend (optional — build tag: `cartographer`)
+#### Structural analysis (formerly Cartographer)
 
-Cartographer is a Rust library embedded via **CGo FFI** (statically linked — no daemon, no IPC). When present, it replaces or augments several query paths with architectural intelligence:
-
-- **Dependency graph** — full file-level import graph with cycle and god-module detection
-- **Architectural health** — 0–100 composite score (bridges, cycles, god-modules, layer violations)
-- **Layer enforcement** — validates `layers.toml` boundaries
-- **Impact simulation** — predicts effects of a module signature change before you touch anything
-- **Skeleton maps** — token-optimised codebase views with PageRank ranking and BM25 retrieval
-- **Git coupling analysis** — temporal co-change, hidden coupling (co-change without import edge), shotgun surgery detection
-- **Blast radius** — graph-theoretic impact scope for a module or file
-- **Function-level semidiff** — structural diff between two commits, not just line-level
-
-All callers check `cartographer.Available()` and fall back to SCIP/git paths when it is absent — the build tag is purely additive.
-
-See **[[Cartographer]]** for build instructions, FFI details, and the full tool mapping.
+Cartographer, an optional Rust library, was removed in 9.4.0. Import cycles, bridges and god modules are computed from the SCIP index (`internal/query/import_graph.go`, `bridges.go`, `god_modules.go`), and co-change, hidden coupling and shotgun surgery from git history (`internal/coupling`), in every build. See **[[Cartographer]]**.
 
 ### 4. Architectural Memory Layer (v6.0)
 
